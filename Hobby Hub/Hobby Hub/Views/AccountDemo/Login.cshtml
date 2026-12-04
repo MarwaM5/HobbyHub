@@ -1,0 +1,181 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Hobby_Hub.ViewModels.Accounts.LoginViewModel
+@{
+    Layout = null;
+    string? FieldError(string field) => ViewData.ModelState[field]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var loginError = FieldError(string.Empty);
+    var loginMessage = TempData["LoginMessage"] as string;
+    var forgotError = TempData["ForgotError"] as string;
+    var forgotMessage = TempData["ForgotMessage"] as string;
+    var showForgot = forgotError is not null || forgotMessage is not null;
+    var resetForm = ViewData["ResetPassword"] as Hobby_Hub.ViewModels.Accounts.ResetPasswordViewModel;
+}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FFF8F1">
+  <title>@(resetForm is null ? "Log in" : "Reset password") | HobbyHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="../../shared/css/base.css" rel="stylesheet">
+  <link href="../../shared/css/components.css" rel="stylesheet">
+  <link href="../../shared/css/layout.css" rel="stylesheet">
+  <link href="login.css" rel="stylesheet">
+  <link href="../../animation/shared/auth-scene.css" rel="stylesheet">
+  <link href="../../animation/login/login-animation.css" rel="stylesheet">
+  <link rel="stylesheet" href="../../animation/shared/hobby-studio.css" />
+  <link rel="preload" as="image" href="../../animation/assets/studio-cat-poses.webp" />
+<link rel="preload" href="../../animation/assets/studio-cat-motion-v2.webp" as="image">
+</head>
+<body data-page="login" data-root="../../">
+  <main class="loginPage" inert="@(resetForm is not null)">
+    <div class="loginShell">
+      <section class="loginFormPanel" aria-labelledby="loginTitle">
+        <a class="loginBackLink" id="btnBackHome" data-route="home" href="../../pages/home/home.html">
+          <span aria-hidden="true">←</span><img src="../../shared/assets/logo/logo-icon.svg" alt=""> Back to Home
+        </a>
+
+        <div class="loginFormInner">
+          <div class="loginMobileMark" aria-hidden="true">
+            <span class="loginMarkIcon">✿</span>
+          </div>
+          <p class="loginEyebrow">WELCOME BACK</p>
+          <h1 id="loginTitle">Good to see you again<span class="loginTitleDot">.</span></h1>
+          <p class="loginIntro">One account for discovering, learning and growing.</p>
+
+          <form id="loginForm" method="post" action="/pages/login/login.html" novalidate>
+            @Html.AntiForgeryToken()
+            <input name="returnUrl" type="hidden" value="@Model.ReturnUrl">
+            <div class="loginFieldGroup">
+              <label for="loginEmail" class="loginLabel">Email address</label>
+              <div class="loginInputWrap">
+                <span class="loginInputIcon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></svg>
+                </span>
+                <input id="loginEmail" name="email" value="@Model.Email" type="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="emailError">
+              </div>
+              <small class="loginError" id="emailError" aria-live="polite">@FieldError("Email")</small>
+            </div>
+
+            <div class="loginFieldGroup">
+              <div class="loginLabelRow">
+                <label for="loginPassword" class="loginLabel">Password</label>
+                <button class="loginTextButton" type="button" id="btnForgotPassword">Forgot password?</button>
+              </div>
+              <div class="loginInputWrap">
+                <span class="loginInputIcon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v2"/></svg>
+                </span>
+                <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required aria-describedby="passwordError">
+                <button class="loginShowPassword" type="button" id="btnTogglePassword" aria-label="Show password" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                </button>
+              </div>
+              <small class="loginError" id="passwordError" aria-live="polite">@FieldError("Password")</small>
+            </div>
+
+            <div class="loginNotice @(loginError is null ? "" : "isError")" id="loginNotice" role="status" aria-live="polite" hidden="@(loginError is null && loginMessage is null)">@(loginError ?? loginMessage)</div>
+            <button class="hhBtn hhBtnPrimary loginSubmit" id="btnLogin" type="submit">
+              <span>Log in</span><span class="loginSubmitArrow" aria-hidden="true">→</span>
+            </button>
+          </form>
+
+          <p class="loginSignupPrompt">New to HobbyHub? <a id="linkCreateAccount" data-route="signup" href="../../pages/signup/signup.html">Create an account</a></p>
+          <p class="loginPrivacyNote"><span aria-hidden="true">✦</span> Your next chapter starts with a little curiosity.</p>
+        </div>
+      </section>
+
+      <aside class="loginVisualPanel" aria-label="Discover what you love with HobbyHub">
+<!-- HH_SCENE:login-room:START -->
+<div class="hhAuthScene hhLoginRoom hhHobbyStudio" aria-hidden="true">
+    <img
+      class="hhArtistRoom"
+      src="../../animation/assets/studio-login-room.webp"
+      alt=""
+      decoding="async"
+      width="1086"
+      height="1448"
+    />
+    <span class="hhRoomSunbeam"></span><span class="hhRoomGlints"></span
+    ><span class="hhStudioLamp"></span>
+    <div class="hhAuthDepthStage" id="hhLoginDepthStage">
+      <span class="hhStudioSpeech">Your creative corner is waiting.</span>
+      <div class="hhStudioCat">
+        <div class="hhStudioCatBody">
+          <span class="hhStudioCatPose" style="--cat-x: 0%; --cat-y: 0%"></span
+          ><span class="hhStudioCatPose" style="--cat-x: 50%; --cat-y: 0%"></span
+          ><span class="hhStudioCatPose" style="--cat-x: 100%; --cat-y: 0%"></span
+          ><span class="hhStudioCatPose" style="--cat-x: 0%; --cat-y: 100%"></span
+          ><span class="hhStudioCatPose" style="--cat-x: 50%; --cat-y: 100%"></span
+          ><span class="hhStudioCatPose" style="--cat-x: 100%; --cat-y: 100%"></span>
+        </div>
+      </div>
+      <span class="hhStudioCamera"></span><span class="hhStudioBrush"></span>
+    </div>
+  </div>
+<!-- HH_SCENE:login-room:END -->
+        <div class="loginVisualGlow loginGlowOne"></div>
+        <div class="loginVisualGlow loginGlowTwo"></div>
+        <div class="loginVisualTop">
+          <span class="loginMiniPill"><span class="loginMiniDot"></span> YOUR SPACE TO GROW</span>
+          <span class="loginSparkle" aria-hidden="true">✳</span>
+        </div>
+
+        <div class="loginVisualContent">
+          <div class="hhAuthMessage">
+          <p class="loginHandwritten">A little time for you</p>
+          <h2>Make room for<br><em>what makes you, you.</em></h2>
+          <p class="loginVisualCopy">Pick up where you left off, find a new interest, and keep growing at your own pace.</p>
+        </div>
+        </div>
+
+        <div class="loginVisualBottom">
+          <div class="loginAvatarStack" aria-hidden="true"><span>J</span><span>M</span><span>A</span><span>+</span></div>
+          <p><strong>Find your people.</strong><br><span>Grow around what you love.</span></p>
+          <span class="loginBottomLeaf" aria-hidden="true">❋</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="hhModals"></div>
+
+  @if (resetForm is not null)
+  {
+      @await Html.PartialAsync("ResetPassword", resetForm)
+  }
+
+  <div class="loginDialogBackdrop" id="forgotDialog" hidden="@(!showForgot)">
+    <section class="loginForgotDialog" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+      <button type="button" class="loginDialogClose" id="btnCloseForgot" aria-label="Close dialog">×</button>
+      <span class="loginForgotIcon" aria-hidden="true">✉</span>
+      <p class="loginEyebrow">PASSWORD HELP</p>
+      <h2 id="forgotTitle">@(forgotMessage is null ? "Forgot your password?" : "Check your email")</h2>
+      @if (forgotMessage is not null)
+      {
+          <div class="loginNotice" id="forgotStatus" role="status">@forgotMessage</div>
+          <button id="btnForgotDone" class="hhBtn hhBtnPrimary loginSubmit" type="button">Back to log in</button>
+      }
+      <p hidden="@(forgotMessage is not null)" id="forgotInstructions">Enter the email you use for HobbyHub to request a password reset link.</p>
+      <form id="forgotForm" hidden="@(forgotMessage is not null)" method="post" action="/pages/login/forgot-password" novalidate>
+        @Html.AntiForgeryToken()
+        <label for="forgotEmail" class="loginLabel">Email address</label>
+        <input id="forgotEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <small class="loginError" id="forgotError" aria-live="polite">@forgotError</small>
+        <button class="hhBtn hhBtnPrimary loginSubmit" type="submit">Continue <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../shared/js/data.js"></script>
+  <script src="../../shared/js/dataService.js"></script><script src="../../shared/js/demo-store.js"></script>
+  <script src="../../shared/js/utils.js"></script>
+  <script src="../../shared/js/components.js"></script>
+  <script src="login.js"></script>
+  <script src="../../animation/shared/hobby-studio.js"></script>
+  <script src="../../animation/login/login-animation.js"></script>
+</body>
+</html>

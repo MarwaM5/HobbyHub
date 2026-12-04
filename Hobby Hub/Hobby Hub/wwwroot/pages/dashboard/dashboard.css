@@ -1,0 +1,627 @@
+
+.hhDashboardContent {
+  margin: 0 auto;
+  flex: 1;
+  padding-top: clamp(2rem, 3vw, 3rem);
+  padding-bottom: 4rem;
+  width: 100%;
+  max-width: var(--hhPageMax);
+  margin-inline: auto;
+  padding: var(--hhPageSpace) var(--hhPageGutter) calc(var(--hhPageSpace) * 1.5);
+  min-width: 0;
+}
+.hhDashboardGreeting {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  min-height: var(--hhHeroMin);
+  padding: var(--hhHeroPad);
+  border-radius: var(--hhHeroRadius);
+  border: 1px solid #f5e1d2;
+  background:
+    radial-gradient(circle at 88% 16%, rgba(246,161,90,.18) 0 7%, transparent 7.3%),
+    radial-gradient(circle at 96% 92%, rgba(125,164,119,.12) 0 10%, transparent 10.3%),
+    linear-gradient(115deg, #fff5eb 0%, #fffaf6 52%, #fce5db 100%);
+  box-shadow: 0 12px 36px rgba(177, 103, 69, .07);
+}
+.hhEyebrow {
+  margin-bottom: .55rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+  color: var(--hhPrimaryDark);
+}
+.hhDashboardGreeting h2 {
+  font-weight: 800;
+  letter-spacing: -.035em;
+  font-size: clamp(1.85rem,2.8vw,2.75rem);
+  line-height: 1.25;
+}
+.hhDashboardGreeting h2 span:first-child {
+  color: var(--hhPrimaryDark);
+}
+.hhDashboardGreeting p:last-child {
+  margin-top: .55rem;
+  font-size: 1rem;
+  max-width: 600px;
+  line-height: 1.65;
+  color: var(--hhMuted);
+}
+.hhGreetingDecoration {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.6rem;
+  width: 190px;
+  height: 120px;
+  color: var(--hhPrimary);
+}
+.hhGreetingDecoration span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: rotate(-12deg);
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
+  background: rgba(255,255,255,.75);
+  box-shadow: 0 8px 24px rgba(115, 72, 51, .08);
+}
+.hhGreetingDecoration span:nth-child(2) {
+  margin: 2.5rem 0 0 4rem;
+  font-size: 2rem;
+  transform: rotate(12deg);
+  color: #7da477;
+}
+.hhGreetingDecoration span:nth-child(3) {
+  margin: -2.5rem 0 0 4.8rem;
+  font-size: 1.7rem;
+  transform: rotate(16deg);
+  color: #e5a2b3;
+}
+.hhNextStepBanner {
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin-top: 1.6rem;
+  border-radius: 24px;
+  padding: 1.5rem;
+  gap: 1.25rem;
+  background: linear-gradient(110deg, #fbe6de 0%, #fff0e7 62%, #f8e6e9 100%);
+  border: 1px solid #f3d4c6;
+  box-shadow: 0 12px 30px rgba(177, 103, 69, .06);
+}
+.hhNextStepIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 50px;
+  flex-basis: 62px;
+  width: 62px;
+  height: 62px;
+  border-radius: 20px;
+  font-size: 1.8rem;
+  transition: transform .24s ease;
+  background: #fff8f3;
+  color: var(--hhPrimary);
+  box-shadow: 0 6px 18px rgba(177, 103, 69, .09);
+}
+.hhNextStepCopy {
+  flex: 1;
+}
+.hhNextStepCopy .hhEyebrow {
+  margin-bottom: .28rem;
+}
+.hhNextStepCopy h2 {
+  font-weight: 800;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.hhNextStepCopy p {
+  margin-top: .35rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: #6f625a;
+}
+.hhNextStepBanner .hhBtn {
+  flex-shrink: 0;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  padding: .95rem 1.55rem;
+  min-height: 48px;
+  font-size: .95rem;
+  box-shadow: 0 8px 20px rgba(206, 86, 58, .18);
+}
+.hhDashboardSection {
+  margin-top: 2.15rem;
+}
+.hhRecentSection {
+  margin-top: 2.15rem;
+}
+.hhDashboardSectionHead {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 1.4rem;
+}
+.hhDashboardSectionHead .hhEyebrow {
+  margin-bottom: .28rem;
+}
+.hhDashboardSectionHead h2 {
+  font-weight: 800;
+  font-size: clamp(1.55rem, 2vw, 1.9rem);
+  letter-spacing: -.03em;
+}
+.hhNextStepsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.hhNextStepCard {
+  border-radius: 22px;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  padding: 1.6rem;
+  min-height: 235px;
+  border: 1px solid var(--hhBorder);
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(76, 54, 42, .045);
+}
+.hhNextStepCard:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 36px rgba(76, 54, 42, .095);
+}
+.hhTint-pink {
+  --cardTint: #fbe5e3;
+  --cardAccent: #c86f6b;
+}
+.hhTint-orange {
+  --cardTint: #fcebd9;
+  --cardAccent: #c98045;
+}
+.hhTint-green {
+  --cardTint: #e8f0e5;
+  --cardAccent: #668d60;
+}
+.hhNextStepCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.hhNextStepCardIcon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  font-size: 1.55rem;
+  background: var(--cardTint);
+  color: var(--cardAccent);
+}
+.hhCardArrow {
+  width: 36px;
+  height: 36px;
+  font-size: 1.1rem;
+  color: #ad9d94;
+}
+.hhNextStepCard h3 {
+  font-weight: 800;
+  margin-top: 1.2rem;
+  line-height: 1.35;
+  font-size: 1.2rem;
+}
+.hhNextStepCard>p {
+  min-height: 2.6rem;
+  margin-top: .4rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--hhMuted);
+}
+.hhTextAction {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 1.1rem;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--hhPrimaryDark);
+}
+.hhTextAction:hover {
+  color: var(--hhText);
+}
+.hhRecentCard {
+  overflow: hidden;
+  padding: .45rem 1.35rem;
+  border-radius: 22px;
+  border: 1px solid var(--hhBorder);
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(76, 54, 42, .045);
+}
+.hhRecentItem {
+  display: flex;
+  align-items: center;
+  transition: background-color .2s ease;
+  padding: 1.3rem;
+  gap: 1rem;
+}
+.hhRecentItem+.hhRecentItem {
+  border-top: 1px solid #f4eae3;
+}
+.hhRecentIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  font-weight: 800;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  font-size: 1.2rem;
+  transition: transform .22s ease, box-shadow .22s ease;
+  color: var(--cardAccent);
+  background: var(--cardTint);
+}
+.hhRecentCopy {
+  flex: 1;
+}
+.hhRecentCopy h3 {
+  font-weight: 750;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+.hhRecentCopy p {
+  margin-top: .25rem;
+  line-height: 1.5;
+  font-size: .95rem;
+  color: var(--hhMuted);
+}
+.hhRecentItem time {
+  font-size: 0.9rem;
+  white-space: nowrap;
+  color: #9b8e85;
+}
+
+
+@media (max-width: 767.98px) {
+.hhDashboardContent {
+  padding: var(--hhPageSpace) var(--hhPageGutter) calc(var(--hhPageSpace) * 1.5);
+  width: 100%;
+  max-width: var(--hhPageMax);
+  margin-inline: auto;
+  min-width: 0;
+}
+.hhDashboardGreeting {
+  min-height: var(--hhHeroMin);
+  padding: var(--hhHeroPad);
+  border-radius: var(--hhHeroRadius);
+}
+.hhGreetingDecoration {
+  width: 65px;
+  transform: scale(.7);
+  margin-right: -.5rem;
+}
+.hhDashboardGreeting p:last-child {
+  max-width: 350px;
+  font-size: 1rem;
+}
+.hhNextStepBanner {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  padding: 1rem;
+}
+.hhNextStepIcon {
+  flex-basis: 40px;
+  width: 40px;
+  height: 40px;
+}
+.hhNextStepCopy {
+  flex-basis: calc(100% - 60px);
+}
+.hhNextStepBanner .hhBtn {
+  margin-left: 3.2rem;
+}
+.hhNextStepsGrid {
+  grid-template-columns: 1fr;
+}
+.hhNextStepCard {
+  min-height: 0;
+}
+.hhNextStepCard>p {
+  min-height: 0;
+}}
+@media (prefers-reduced-motion: reduce) {
+.hhNextStepCard {
+  transition: none;
+}
+.hhNextStepCard:hover {
+  transform: none;
+}}
+.hhDashboardGreeting .hhEyebrow {
+  font-size: 1rem;
+  letter-spacing: .16em;
+}
+.hhNextStepCopy .hhEyebrow {
+  font-size: 1rem;
+  letter-spacing: .16em;
+}
+.hhDashboardSectionHead .hhEyebrow {
+  font-size: 1rem;
+  letter-spacing: .16em;
+}
+.hhNextStepCopy p:not(.hhEyebrow) {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.hhDashboardSection {
+  margin-top: clamp(2.5rem, 4vw, 3.5rem);
+}
+.hhNextStepCard p {
+  margin-top: .55rem;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.hhTextAction span {
+  transition: transform .2s ease;
+}
+.hhTextAction:hover span {
+  transform: translateX(4px);
+}
+.hhRecentSection {
+  margin-top: clamp(2.5rem, 4vw, 3.5rem);
+}
+
+@media (max-width: 767.98px) {
+.hhDashboardGreeting {
+  min-height: var(--hhHeroMin);
+  padding: var(--hhHeroPad);
+  border-radius: var(--hhHeroRadius);
+}
+.hhGreetingDecoration {
+  width: 90px;
+  transform: scale(.72);
+  transform-origin: right center;
+}
+.hhNextStepBanner {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.hhNextStepCopy {
+  min-width: calc(100% - 80px);
+}
+.hhNextStepBanner .hhBtn {
+  width: 100%;
+}
+.hhNextStepsGrid {
+  gap: 1rem;
+}
+.hhNextStepCard {
+  min-height: 0;
+  padding: 1.25rem;
+}
+.hhRecentItem {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.hhRecentItem time {
+  margin-left: 64px;
+}}
+/* Hover motion only — preserve all current colors, typography, spacing, and sizing */
+.hhDashboardGreeting {
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+  border: 1px solid #f5e1d2;
+  background:
+    radial-gradient(circle at 88% 16%, rgba(246,161,90,.18) 0 7%, transparent 7.3%),
+    radial-gradient(circle at 96% 92%, rgba(125,164,119,.12) 0 10%, transparent 10.3%),
+    linear-gradient(115deg, #fff5eb 0%, #fffaf6 52%, #fce5db 100%);
+  box-shadow: 0 12px 36px rgba(177, 103, 69, .07);
+}
+.hhNextStepBanner {
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+  background: linear-gradient(110deg, #fbe6de 0%, #fff0e7 62%, #f8e6e9 100%);
+  border: 1px solid #f3d4c6;
+  box-shadow: 0 12px 30px rgba(177, 103, 69, .06);
+}
+.hhRecentCard {
+  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+  border: 1px solid var(--hhBorder);
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(76, 54, 42, .045);
+}
+.hhDashboardGreeting:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 34px rgba(177, 103, 69, .12);
+  border-color: #efc7b5;
+}
+.hhNextStepBanner:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(177, 103, 69, .12);
+  border-color: #edc3b1;
+}
+.hhNextStepBanner:hover .hhNextStepIcon {
+  transform: rotate(-5deg) scale(1.05);
+}
+.hhRecentCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(76, 54, 42, .09);
+  border-color: #efcdbd;
+}
+.hhRecentItem:hover {
+  background-color: #fff9f5;
+}
+.hhRecentItem:hover .hhRecentIcon {
+  transform: scale(1.07) rotate(-3deg);
+  box-shadow: 0 5px 14px rgba(76, 54, 42, .09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+.hhDashboardGreeting {
+  transition: none;
+}
+.hhNextStepBanner {
+  transition: none;
+}
+.hhRecentCard {
+  transition: none;
+}
+.hhNextStepIcon {
+  transition: none;
+}
+.hhRecentItem {
+  transition: none;
+}
+.hhRecentIcon {
+  transition: none;
+}
+.hhDashboardGreeting:hover {
+  transform: none;
+}
+.hhNextStepBanner:hover {
+  transform: none;
+}
+.hhRecentCard:hover {
+  transform: none;
+}
+.hhNextStepBanner:hover .hhNextStepIcon {
+  transform: none;
+}
+.hhRecentItem:hover .hhRecentIcon {
+  transform: none;
+}}/* Page layout refinements — shared tokens, unchanged markup and behavior. */
+@media (max-width: 1100px) { .hhNextStepsGrid { grid-template-columns: 1fr; } .hhNextStepBanner { flex-wrap: wrap; } .hhNextStepBanner .hhBtn { margin-left: 0; }}
+@media (max-width: 480px) { .hhDashboardGreeting { align-items: flex-start; gap: 1rem; } .hhGreetingDecoration { display: none; } .hhRecentItem { flex-wrap: wrap; } .hhRecentItem time { margin-left: 3.5rem; }}
+/* Dashboard welcome and hobby artwork. */
+.hhDashboardContent { padding-top: 1.35rem; }
+.dashboardConceptHero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: 460px;
+  overflow: hidden;
+  border: 1px solid #efd7c2;
+  border-radius: 30px;
+  background: #fff4e6;
+}
+.dashboardConceptArt {
+  position: absolute;
+  inset: 0 0 0 40%;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #fff4e6 0%, rgba(255,244,230,.82) 8%, rgba(255,244,230,0) 37%),
+    url("../../animation/assets/artist-room.webp") center 51% / cover;
+}
+.dashboardConceptCopy {
+  align-self: center;
+  padding: clamp(1.65rem, 4.4vw, 4.25rem);
+}
+.dashboardConceptCopy .hhDashboardGreeting {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.dashboardConceptCopy .hhDashboardGreeting h2 {
+  margin: .6rem 0 .8rem;
+  font-family: Georgia, serif;
+  font-size: clamp(2.7rem, 5.65vw, 5.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.065em;
+}
+.dashboardConceptCopy #dashboardUserName {
+  display: block;
+  font-style: italic;
+}
+.dashboardConceptCopy .hhDashboardGreeting h2 span[aria-hidden] { display: none; }
+.dashboardConceptCopy #dashboardUserName,
+.dashboardConceptCopy .hhDashboardGreeting .hhEyebrow {
+  width: fit-content;
+  max-width: 100%;
+  background: linear-gradient(90deg, var(--hhPrimary), var(--hhSecondary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dashboardConceptCopy .hhDashboardGreeting p:last-child { color: #654f43; }
+.dashboardConceptCopy .hhGreetingDecoration,
+.dashboardConceptCopy .hhNextStepIcon,
+.dashboardConceptCopy .hhNextStepCopy { display: none; }
+.dashboardConceptCopy .hhNextStepBanner {
+  display: block;
+  width: fit-content;
+  margin: 1.45rem 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.dashboardConceptCopy .hhNextStepBanner .hhBtn {
+  margin: 0;
+  padding-inline: 1.45rem;
+  background: linear-gradient(90deg, var(--hhPrimary), var(--hhSecondary));
+  border-color: var(--hhPrimary);
+  color: #281b16;
+}
+.dashboardConceptCopy .hhNextStepBanner .hhBtn:hover {
+  background: linear-gradient(90deg, var(--hhSecondary), var(--hhPrimary));
+  border-color: var(--hhPrimary);
+}
+.hhDashboardSection {
+  position: relative;
+  margin: 1.25rem 0 0;
+}
+.hhDashboardSection .hhDashboardSectionHead { display: none; }
+.hhNextStepsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hhNextStepsGrid .hhNextStepCard {
+  border: 1px solid #ecd8c7;
+  border-top: 4px solid #d77b63;
+  background: #fff8f1;
+  box-shadow: 0 9px 22px rgba(86,53,33,.08);
+}
+.hhNextStepsGrid .hhNextStepCard:nth-child(2) { border-top-color: #6f9eb0; background: #f1f7f8; }
+.hhNextStepsGrid .hhNextStepCard:nth-child(3) { border-top-color: #7da477; background: #f0f6e9; }
+@media (max-width: 760px) {
+  .dashboardConceptHero { grid-template-columns: 1fr; min-height: 0; }
+  .dashboardConceptArt {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    min-height: 220px;
+    background:
+      linear-gradient(180deg, #fff4e6, transparent 45%),
+      url("../../animation/assets/artist-room.webp") center 56% / cover;
+  }
+  .hhDashboardSection { margin: 1rem 0 0; }
+  .hhNextStepsGrid { grid-template-columns: 1fr; }
+}
+/* Keep the page heading available to assistive technology. */
+.hhUserPageHeading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+a.hhRecentItem {
+  color: inherit;
+  text-decoration: none;
+}
+a.hhRecentItem:hover h3,
+a.hhRecentItem:focus-visible h3 {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+a.hhRecentItem:focus-visible {
+  outline: 2px solid var(--hhPrimaryDark);
+  outline-offset: -2px;
+}
+.hhRecentArrow {
+  color: var(--hhPrimaryDark);
+}

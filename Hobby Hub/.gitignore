@@ -1,0 +1,9 @@
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+.env
+.env.*
+appsettings.Development.json
+appsettings.Local.json
+wwwroot/uploads/

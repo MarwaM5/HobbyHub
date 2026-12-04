@@ -1,0 +1,55 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Hobby_Hub.ViewModels.Accounts.MemberOverviewViewModel
+@{ Layout = null; }<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Profile — HobbyHub</title>
+  <meta name="description" content="Manage your HobbyHub profile, hobbies and enrollments.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../../shared/css/base.css"><link rel="stylesheet" href="../../shared/css/components.css"><link rel="stylesheet" href="../../shared/css/layout.css"><link rel="stylesheet" href="../dashboard/dashboard.css"><link rel="stylesheet" href="profile.css">
+</head>
+<body data-page="profile" data-root="../../" data-member-name="@Model.Name" data-member-email="@Model.Email">
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+  <div id="hhNavbar"></div><div class="hhUserApp"><div class="hhUserMain"><div id="hhUserHeaderSlot"></div>
+  <main class="hhProfileContent">
+    <section class="pfWelcome reveal"><div><p class="hhEyebrow">YOUR SPACE, YOUR STORY</p><h2>Make yourself at home<span> ✦</span></h2><p>Your hobbies, your learning, and all the little wins in one place.</p></div><div class="pfWelcomeArt" aria-hidden="true"><span class="pfOrb">🌱</span><i>✦</i><b>♡</b></div></section>
+    <div class="pfTopGrid">
+      <section class="pfCard pfIdentity reveal"><div class="pfCardEyebrow">YOUR PROFILE</div><div class="pfIdentityMain"><div class="pfAvatar" id="profileAvatar" aria-label="Profile picture">
+              <span id="profileAvatarInitial">@Model.Initial</span>
+              <img id="profileAvatarImage" class="pfAvatarImage" alt="Profile photo" hidden>
+            </div><div class="pfIdentityText"><h2 id="profileName">@Model.Name</h2><p id="profileEmail">@Model.Email</p><span class="pfMemberBadge"><span></span> HobbyHub member</span></div><button class="hhBtn hhBtnWhite pfEditBtn" id="btnEditProfile" type="button">✎ Edit profile</button></div><div class="pfProfileFields"><div><span>Full name</span><strong id="profileFullName">@Model.Name</strong></div><div><span>Email address</span><strong id="profileEmailDetail">@Model.Email</strong></div></div><form id="profileEditForm" class="pfEditForm" hidden><label for="editProfileName">Full name</label><input id="editProfileName" class="form-control" required minlength="2" value="@Model.Name"><label for="editProfileEmail">Email address</label><input id="editProfileEmail" class="form-control" type="email" required value="@Model.Email">
+          <label for="editProfilePhoto">Profile photo</label>
+          <input id="editProfilePhoto" class="form-control" type="file" accept="image/*" aria-describedby="profilePhotoHint">
+          <p class="pfDemoHint" id="profilePhotoHint">Choose an image from your device. It is only previewed for this session and is not uploaded or saved.</p>
+          <div class="pfFormActions"><button class="hhBtn hhBtnWhite" id="btnCancelEdit" type="button">Cancel</button><button class="hhBtn hhBtnPrimary" type="submit">Save changes</button></div><p class="pfDemoHint">Demo only — changes stay in memory until you refresh.</p></form></section>
+      <section class="pfCard pfSummary reveal"><div class="pfCardEyebrow">YOUR HOBBYHUB AT A GLANCE</div><h2>A little progress adds up.</h2><div class="pfStats"><article><span class="pfStatIcon">▣</span><strong id="profileEnrollmentCount">@Model.Enrollments.Count</strong><span>Enrollments</span></article><article><span class="pfStatIcon green">♧</span><strong>@Model.CommunityCount</strong><span>Communities</span></article><article><span class="pfStatIcon lilac">✦</span><strong>@Model.GoalCount</strong><span>Goals</span></article></div><div class="pfSummaryNote">🌼 Keep showing up for the things you love.</div></section>
+    </div>
+    <section class="pfSection reveal"><div class="pfSectionHeading"><div><p class="hhEyebrow">THINGS YOU LOVE</p><h2>My Hobbies</h2><p>Your interests are the little threads that connect your HobbyHub experience.</p></div></div><div class="pfHobbyGrid" id="profileHobbies">
+      @foreach (var hobby in Model.Hobbies)
+      {
+          <article class="pfHobbyCard pfHobbyPeach">
+              <span>@(hobby.Icon ?? "✦")</span><div><strong>@hobby.Name</strong><small>@hobby.Category</small></div><i>♪</i>
+          </article>
+      }
+      @if (Model.Hobbies.Count == 0)
+      {
+          <p>No saved hobbies yet. Discover hobbies and save your favourites.</p>
+      }
+    </div></section>
+    <section class="pfSection pfEnrollmentsSection reveal" id="myEnrollments"><div class="pfSectionHeading"><div><p class="hhEyebrow">YOUR LEARNING, ALL TOGETHER</p><h2>My Enrollments <span class="pfCount" id="enrollmentCountBadge">@Model.Enrollments.Count</span></h2><p>Pick up where you left off — your enrolled classes, events and training.</p></div><a class="hhBtn hhBtnWhite" href="../../pages/classes/classesBrowse/classesBrowse.html?u=1">Explore classes <span>↗</span></a></div><div class="pfEnrollmentList" id="profileEnrollmentList">
+      @foreach (var enrollment in Model.Enrollments)
+      {
+          <article class="pfEnrollmentCard" data-activity-id="@enrollment.ActivityId">
+              <div class="pfEnrollmentIcon pfHobbyPeach" aria-hidden="true">▣</div>
+              <div class="pfEnrollmentMain">
+                  <div class="pfEnrollmentTitleRow"><h3>@enrollment.Title</h3><span class="pfStatus">Confirmed</span></div>
+                  <p>@enrollment.Type <span>•</span> @(enrollment.Delivery == "Online" ? "Online" : "In person")</p>
+              </div>
+          </article>
+      }
+    </div><div class="pfEmptyState" id="profileEnrollmentEmpty" hidden="@(Model.Enrollments.Count > 0)"><span>🌱</span><h3>Your next chapter starts here.</h3><p>When you enroll in a class, event or training, it will show up here.</p><a class="hhBtn hhBtnPrimary" href="../../pages/classes/classesBrowse/classesBrowse.html?u=1">Explore classes</a></div></section>
+    <section class="pfFooterNudge reveal"><span aria-hidden="true">🌷</span><div><strong>Keep making room for what makes you, you.</strong><p>Discover something new, learn a little, and celebrate every step.</p></div><a href="../../pages/journey/myJourney/myJourney.html?u=1" class="pfNudgeLink">Open My Journey →</a></section>
+  </main><div id="hhFooter"></div></div></div><div id="hhModals"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="../../shared/js/data.js"></script><script src="../../shared/js/dataService.js"></script><script src="../../shared/js/demo-store.js"></script><script src="../../shared/js/utils.js"></script><script src="../../shared/js/components.js"></script><script src="profile.js"></script>
+</body></html>
