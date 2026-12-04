@@ -1,0 +1,18 @@
+@using Hobby_Hub.ViewModels.Accounts
+@inject Hobby_Hub.Services.Accounts.MemberIdentityService MemberIdentity
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var member = ViewData.Model as MemberIdentityViewModel;
+    if (signedIn && member is null)
+    {
+        member = await MemberIdentity.GetAsync(User);
+    }
+}
+<span id="accountSession" data-signed-in="@(signedIn ? "true" : "false")"
+      data-member-name="@member?.Name" hidden></span>
+@if (signedIn)
+{
+    <form id="accountLogoutForm" method="post" action="/pages/login/logout" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+}

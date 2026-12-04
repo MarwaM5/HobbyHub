@@ -1,0 +1,43 @@
+@model Hobby_Hub.ViewModels.Accounts.ChangePasswordViewModel
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Change your password | HobbyHub</title>
+    <link rel="stylesheet" href="/shared/css/base.css">
+    <link rel="stylesheet" href="/shared/css/components.css">
+    <link rel="stylesheet" href="/pages/login/login.css">
+</head>
+<body>
+    <main class="loginDialogBackdrop">
+        <section class="loginForgotDialog" aria-labelledby="changePasswordTitle">
+            <h2 id="changePasswordTitle">Change your password</h2>
+            <p>Choose a new password to finish setting up your HobbyHub account.</p>
+            <form method="post" action="/pages/login/change-password">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="All" class="loginError"></div>
+                <div class="loginFieldGroup">
+                    <label asp-for="CurrentPassword" class="loginLabel">Temporary password</label>
+                    <input asp-for="CurrentPassword" type="password" autocomplete="current-password" required>
+                </div>
+                <div class="loginFieldGroup">
+                    <label asp-for="NewPassword" class="loginLabel">New password</label>
+                    <input asp-for="NewPassword" type="password" autocomplete="new-password" minlength="8" required>
+                    <small>Use 8 or more characters with uppercase and lowercase letters, a number, and a special character.</small>
+                </div>
+                <div class="loginFieldGroup">
+                    <label asp-for="ConfirmPassword" class="loginLabel">Confirm new password</label>
+                    <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" required>
+                </div>
+                <button class="hhBtn hhBtnPrimary loginSubmit" type="submit">Change password</button>
+            </form>
+            <form method="post" action="/pages/login/logout" asp-antiforgery="false">
+                @Html.AntiForgeryToken()
+                <button class="loginTextButton" type="submit">Log out</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
