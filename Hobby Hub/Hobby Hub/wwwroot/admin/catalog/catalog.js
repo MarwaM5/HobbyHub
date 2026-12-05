@@ -16,6 +16,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     message = '<p class="adminFormError">' + escape(error.message) + '</p>';
   }
 
+  await DiscoveryEditor.load();
+
   const status = { label: 'Status', render: row => row.isActive ? 'Active' : 'Archived' };
 
   function renderList(kind, title, columns) {

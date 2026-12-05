@@ -3,6 +3,7 @@ using Hobby_Hub.Models;
 using Hobby_Hub.Services.Email;
 using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Catalog;
+using Hobby_Hub.Services.Discovery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,12 +31,19 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/pages/login/access-denied";
 });
 builder.Services.AddControllersWithViews();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddMemoryCache();
+builder.Services.AddSession();
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 builder.Services.AddScoped<SmtpEmailSender>();
 builder.Services.AddScoped<AccountRegistrationService>();
 builder.Services.AddScoped<MemberIdentityService>();
 builder.Services.AddScoped<MemberOverviewService>();
 builder.Services.AddScoped<CatalogReadService>();
+builder.Services.AddScoped<DiscoveryQuestionReadService>();
+builder.Services.AddScoped<DiscoverySavedHobbies>();
+builder.Services.Configure<DiscoveryAiOptions>(builder.Configuration.GetSection("DiscoveryAi"));
+builder.Services.AddHttpClient<DiscoveryAiService>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<PublishedActivityReadService>();
 builder.Services.AddScoped<AdminAccountService>();
 
@@ -74,6 +82,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseMiddleware<TemporaryPasswordMiddleware>();
 app.UseAuthorization();
+app.UseSession();
 
 app.MapStaticAssets();
 

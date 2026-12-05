@@ -12,6 +12,14 @@ public class CatalogReadService(ApplicationDbContext database)
     public Task<CatalogCategoryViewModel?> GetCategoryAsync(string? slug, CancellationToken cancellationToken)
         => ActiveCategories(slug).FirstOrDefaultAsync(cancellationToken);
 
+    public Task<List<DiscoveryHobbyViewModel>> GetDiscoveryHobbiesAsync(CancellationToken cancellationToken)
+        => database.Hobbies.AsNoTracking()
+            .Where(hobby => hobby.IsActive && hobby.Category.IsActive)
+            .OrderBy(hobby => hobby.Category.SortOrder).ThenBy(hobby => hobby.HobbyId)
+            .Select(hobby => new DiscoveryHobbyViewModel(hobby.Slug, hobby.Name, hobby.Category.Slug,
+                hobby.IconKey, hobby.Definition, hobby.StarterStep, hobby.StartingRequirements, hobby.Category.Name))
+            .ToListAsync(cancellationToken);
+
     private IQueryable<CatalogCategoryViewModel> ActiveCategories(string? slug = null)
         => database.Categories.AsNoTracking()
             .Where(category => category.IsActive && (slug == null || category.Slug == slug))
