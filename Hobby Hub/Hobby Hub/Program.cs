@@ -2,6 +2,7 @@ using Hobby_Hub.Data;
 using Hobby_Hub.Models;
 using Hobby_Hub.Services.Email;
 using Hobby_Hub.Services.Accounts;
+using Hobby_Hub.Services.Catalog;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +35,8 @@ builder.Services.AddScoped<SmtpEmailSender>();
 builder.Services.AddScoped<AccountRegistrationService>();
 builder.Services.AddScoped<MemberIdentityService>();
 builder.Services.AddScoped<MemberOverviewService>();
+builder.Services.AddScoped<CatalogReadService>();
+builder.Services.AddScoped<PublishedActivityReadService>();
 builder.Services.AddScoped<AdminAccountService>();
 
 var app = builder.Build();

@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         ui.table(members, [
           { key: 'name', label: 'Name' },
           { key: 'email', label: 'Email' },
+          { key: 'phoneNumber', label: 'Phone number' },
           { key: 'joinedAt', label: 'Join date' },
           { label: 'Status', render: (row) => ui.badge(row.status) }
         ], { label: 'users', title: 'User details' }))

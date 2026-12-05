@@ -1,1 +1,10 @@
 /* Hobbies & Quiz page styles are scoped here; shared layout lives in admin-shell.css. */
+
+.catalogEditForm .adminField label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.catalogEditForm .adminField textarea {
+  min-height: 5rem;
+}

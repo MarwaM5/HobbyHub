@@ -30,6 +30,7 @@ public class UsersController(ApplicationDbContext database, UserManager<Applicat
                 id = profile.IdentityUserId,
                 name = profile.FullName,
                 email = profile.IdentityUser.Email,
+                phoneNumber = profile.IdentityUser.PhoneNumber,
                 joinedAt = profile.CreatedAt.ToString("yyyy-MM-dd"),
                 status = profile.IdentityUser.MustChangePassword || !profile.IdentityUser.EmailConfirmed ? "pending" : "active"
             }).ToListAsync(cancellationToken);

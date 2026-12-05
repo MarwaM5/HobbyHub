@@ -68,7 +68,9 @@
       if (dead) return;
       const bounds = grid.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
-      const order = innerWidth >= 1100 ? [0, 1, 2, 5, 4, 3] : [0, 1, 2, 3, 4, 5];
+      const order = innerWidth >= 1100 && cards.length === 6
+        ? [0, 1, 2, 5, 4, 3]
+        : cards.map((_, index) => index);
       const points = order.map((i) => {
         const r = cards[i].querySelector('.hhCategoryScene').getBoundingClientRect();
         return { x: r.left - bounds.left + r.width * 0.5, y: r.top - bounds.top + r.height * 0.78 };

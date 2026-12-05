@@ -474,6 +474,17 @@
   gap: .8rem;
   border-top:1px solid #f3e7dd;
 }
+.pfEditForm .pfFieldError:empty { display: none; }
+
+.pfEditForm .pfFieldError {
+  color: #a62c21;
+  font-weight: 600;
+}
+
+.pfEditForm .form-control[aria-invalid="true"] {
+  border-color: #a62c21;
+}
+
 .pfEditForm[hidden] {
   display:none;
 }

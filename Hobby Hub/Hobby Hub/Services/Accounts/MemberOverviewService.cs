@@ -12,7 +12,7 @@ public class MemberOverviewService(ApplicationDbContext database)
         var accountId = account.FindFirstValue(ClaimTypes.NameIdentifier);
         var profile = await database.UserProfiles.AsNoTracking()
             .Where(profile => profile.IdentityUserId == accountId)
-            .Select(profile => new { profile.UserId, profile.FullName, profile.IdentityUser.Email })
+            .Select(profile => new { profile.UserId, profile.FullName, profile.IdentityUser.Email, profile.IdentityUser.PhoneNumber, profile.ProfileImage })
             .SingleOrDefaultAsync(cancellationToken);
         if (profile is null)
         {
@@ -45,6 +45,8 @@ public class MemberOverviewService(ApplicationDbContext database)
 
         return new MemberOverviewViewModel(profile.FullName, profile.Email ?? "")
         {
+            PhoneNumber = profile.PhoneNumber,
+            HasProfilePhoto = !string.IsNullOrEmpty(profile.ProfileImage),
             Hobbies = hobbies,
             Enrollments = enrollments,
             CommunityCount = await database.CommunityMemberships.CountAsync(

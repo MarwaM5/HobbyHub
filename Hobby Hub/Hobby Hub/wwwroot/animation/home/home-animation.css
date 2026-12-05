@@ -783,10 +783,12 @@ body[data-page='home'] .featCard::before {
 }
 @media (max-width: 767.98px) {
   body[data-page='home'] .hero {
-    min-height: 980px;
+    --mobile-hero-art-height: clamp(18rem, 75vw, 23rem);
+    min-height: 0;
   }
   body[data-page='home'] .heroContent {
     padding-top: 2.5rem;
+    padding-bottom: calc(var(--mobile-hero-art-height) + 1.25rem);
   }
   body[data-page='home'] .heroTitle {
     font-size: clamp(2.5rem, 8.5vw, 3.6rem);
@@ -795,13 +797,13 @@ body[data-page='home'] .featCard::before {
     font-size: 1rem;
   }
   .heroMedia .hhPortalBackdrop {
-    height: 58%;
+    height: var(--mobile-hero-art-height);
   }
   .hhPortalViewport {
     inset: 43% 0 0;
   }
   .hhWorldAnnotation {
-    top: 50%;
+    top: calc(100% - var(--mobile-hero-art-height) + 1.25rem);
     font-size: 1.2rem;
   }
   .hhPortalAnnotation {
@@ -876,9 +878,6 @@ body[data-page='home'] .featCard::before {
   }
 }
 @media (max-width: 420px) {
-  body[data-page='home'] .hero {
-    min-height: 1010px;
-  }
   body[data-page='home'] .heroActions .hhBtn {
     padding-inline: 1rem;
     font-size: 0.95rem;

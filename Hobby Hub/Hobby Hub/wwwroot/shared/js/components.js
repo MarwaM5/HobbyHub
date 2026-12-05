@@ -84,9 +84,14 @@ function renderLoginModal() {
     </div>`;
 }
 
-function showLoginModal() {
+function showLoginModal(returnUrl = "") {
   const modalElement = document.getElementById("loginRequiredModal");
-  if (modalElement) bootstrap.Modal.getOrCreateInstance(modalElement).show();
+  if (!modalElement) return;
+
+  const loginLink = modalElement.querySelector("#btnModalLogin");
+  const query = returnUrl ? "?ReturnUrl=" + encodeURIComponent(returnUrl) : "";
+  loginLink.href = buildUrl("login", query);
+  bootstrap.Modal.getOrCreateInstance(modalElement).show();
 }
 
 // أي عنصر عليه data-requires-login: الزائر (مش مسجل) بنفتحله الصندوق بدل ما ينفذ الفعل
