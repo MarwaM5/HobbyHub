@@ -65,6 +65,7 @@ public class AccountDemoController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        HttpContext.Session.Clear();
         await signIn.SignOutAsync();
         return RedirectToAction("Index", "Home");
     }

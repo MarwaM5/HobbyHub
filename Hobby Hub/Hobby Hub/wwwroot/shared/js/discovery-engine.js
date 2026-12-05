@@ -30,7 +30,14 @@
         throw Error('An exclusive option does not exist.');
       if (q.type === 'multi' && ids.has('unknown') && !(q.exclusiveOptionIds || []).includes('unknown'))
         throw Error('Not sure must remain an exclusive choice.');
-      if (q.role === 'interest' && q.type !== 'rating') throw Error('Interest prompts need a defined scale.');
+      if (q.role === 'interest' && q.type !== 'rating') {
+        for (const option of q.options) {
+          if (option.meaning === 'Positive' && !option.hobbyIds?.length)
+            throw Error('An activity option needs a hobby mapping.');
+          if (q.type === 'multi' && option.meaning !== 'Positive' && !option.isExclusive)
+            throw Error('Use undecided or negative interest choices on their own.');
+        }
+      }
       if (q.type === 'rating') {
         const scores = q.options.filter((o) => o.score !== null).map((o) => o.score);
         if (scores.length !== 3 || new Set(scores).size !== 3 || scores.some((v) => ![0, 2, 4].includes(v)))
@@ -122,6 +129,20 @@
     const q = config.questions.find((q) => q.id === id);
     return q?.options.find((o) => o.id === answers[id])?.score ?? null;
   }
+  function selectedActivity(question, answer, hobbyId) {
+    const selected = Array.isArray(answer) ? answer : [answer];
+    return question.options.find(option =>
+      selected.includes(option.id) && option.meaning === 'Positive' && option.hobbyIds.includes(hobbyId));
+  }
+  function hobbyInterest(config, answers, questionId, hobbyId) {
+    const question = config.questions.find(item => item.id === questionId);
+    const answer = answers[questionId];
+    if (!question || question.type === 'rating') return value(config, answers, questionId);
+    const selected = Array.isArray(answer) ? answer : [answer];
+    if (selectedActivity(question, answer, hobbyId)) return 4;
+    return question.options.some(option => option.meaning === 'Negative' && selected.includes(option.id))
+      ? 0 : null;
+  }
   function followups(config, answers) {
     validateAnswers(config, answers);
     return config.questions
@@ -142,7 +163,12 @@
     check(config);
     validateAnswers(config, answers);
     const interests = config.questions.filter((q) => q.role === 'interest');
-    const allUnknown = interests.every((q) => value(config, answers, q.id) === null);
+    const allUnknown = interests.every(question => {
+      const answer = answers[question.id];
+      if (question.type === 'rating') return value(config, answers, question.id) === null;
+      const selected = Array.isArray(answer) ? answer : [answer];
+      return !question.options.some(option => selected.includes(option.id) && option.meaning !== 'Unknown');
+    });
     const answerList = (id) => (Array.isArray(answers[id]) ? answers[id] : []);
     const selectedPatterns = answerList('C02').filter((v) => v !== 'unknown');
     const selectedPlaces = answerList('C04').filter((v) => v !== 'unknown');
@@ -150,12 +176,12 @@
     const candidates = config.hobbies.flatMap((hobby) => {
       const p = hobby.recommendation;
       if (!p) return [];
-      const interest = value(config, answers, p.anchor);
+      const interest = hobbyInterest(config, answers, p.anchor, hobby.id);
       // A secondary preference can never resurrect an explicitly rejected interest.
       if (interest === null || interest < 2) return [];
-      const positiveSupport = p.support.filter((id) => (value(config, answers, id) ?? 0) >= 2);
+      const positiveSupport = p.support.filter((id) => (hobbyInterest(config, answers, id, hobby.id) ?? 0) >= 2);
       const support =
-        positiveSupport.reduce((n, id) => n + value(config, answers, id) / 4, 0) /
+        positiveSupport.reduce((n, id) => n + hobbyInterest(config, answers, id, hobby.id) / 4, 0) /
         Math.max(1, p.support.length);
       const matches = [],
         conflicts = [],
@@ -241,7 +267,9 @@
           'Choose a specifically described cooperative game, not an unspecified board-game session.',
         );
       const question = config.questions.find((q) => q.id === p.anchor),
-        option = question.options.find((o) => o.id === answers[p.anchor]);
+        option = question.type !== 'rating'
+          ? selectedActivity(question, answers[p.anchor], hobby.id)
+          : question.options.find((o) => o.id === answers[p.anchor]);
       return [
         {
           hobbyId: hobby.id,
@@ -261,7 +289,7 @@
           notes,
           trace: {
             primaryQuestion: p.anchor,
-            primaryAnswer: answers[p.anchor],
+            primaryAnswer: option.id,
             secondaryQuestions: positiveSupport,
             contextMatched: matches.map((x) => x.questionId),
             contextConflicted: conflicts.map((x) => x.questionId),

@@ -530,8 +530,13 @@
   color: #ad4e37;
   font-weight: 700;
 }
-.discoveryResult .quizSave {
+.discoveryResultActions {
+  display: grid;
+  gap: 0.6rem;
   margin-top: auto;
+}
+.discoveryResultActions .quizSave {
+  margin-top: 0;
 }
 #discoveryError {
   color: #a13221;
