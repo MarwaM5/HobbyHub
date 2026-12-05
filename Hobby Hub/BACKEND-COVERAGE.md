@@ -34,3 +34,7 @@ Baseline: 35 product routes, grouped below. Website controls run in the browser.
 | 11 / Admin | Settings: platform configuration, managed content and fee controls | Authorized settings and content changes; historical agreements retain snapshotted values | Invalid fees, approved content updates, unchanged historical totals |
 
 Shared dependency across product routes: navigation and footer, route/query preservation, responsive menus, focus/keyboard behavior, asset paths and animation lifecycle. Login and Signup preserve their distinct shell. Static and dynamically generated controls are indexed in FRONTEND-CONTROLS.md. The index is a code inventory and needs runtime reconciliation before claiming exhaustive control coverage.
+
+## Follow-up: Visual Studio Debug exits during profile photo save
+
+Marwa reproduced a connection refusal after saving a profile photo while running under the Visual Studio debugger. The Debug output ends with completed EF Core profile queries followed by `Hobby Hub.exe` exiting with `4294967295 (0xffffffff)`. The supplied log contains no exception. Running without debugging succeeded with the same image. The Visual Studio build also saved and served that image over HTTPS in the isolated test database. After Phase 4, reproduce under the debugger and capture the first exception or the process termination event before choosing a fix.

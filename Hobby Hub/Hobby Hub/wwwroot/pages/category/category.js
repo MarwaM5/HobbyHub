@@ -41,10 +41,6 @@ const hobbyVisuals = {
   chess: ["♟️", "Think ahead", "lavender"], tawleh: ["🎲", "Luck meets strategy", "peach"], reading: ["📚", "Get lost in a story", "blue"], groupBoardGames: ["🎲", "Game night awaits", "green"]
 };
 
-const categoryDescriptions = {
-  creative: "Creative", musicDance: "Music & Dance", outdoorAdventure: "Outdoor & Adventure", sportsFitness: "Sports & Fitness", foodHome: "Food & Home", gamesMind: "Games & Mind"
-};
-
 function categoryTags(id, categoryId) {
   const tags = {
     creative: ["Indoor", "Solo", "Low cost"], musicDance: ["Indoor / Outdoor", "Solo or group", "Any level"], outdoorAdventure: ["Outdoor", "Solo or group", "Explore"], sportsFitness: ["Active", "Solo or group", "All levels"], foodHome: ["At home", "Relaxed", "Hands-on"], gamesMind: ["Indoor", "Calm or social", "Curious minds"]
@@ -53,24 +49,42 @@ function categoryTags(id, categoryId) {
 }
 
 function renderHobbyCard(hobby, index, categoryId) {
-  const visual = hobbyVisuals[hobby.id] || ["✦", "A new interest", "peach"];
+  const visual = hobbyVisuals[hobby.id] || [hobby.emoji || "✦", hobby.definition, "peach"];
   const tags = categoryTags(hobby.id, categoryId);
+  const communityUrl = isLoggedIn()
+    ? buildUrl("communityFeed", "?id=" + encodeURIComponent(hobby.id))
+    : buildUrl("groupsIntro");
   return `<div class="col-12 col-sm-6 col-xl-4 reveal" style="--delay:${(index % 3) * 70}ms"><article class="hobbyCard hobbyTone-${visual[2]}">
-    <div class="hobbyCardTop"><span class="hobbyIcon" aria-hidden="true">${visual[0]}</span><span class="hobbyIndex">${String(index + 1).padStart(2, "0")}</span></div>
+    <div class="hobbyCardTop"><span class="hobbyIcon" aria-hidden="true">${escapeHtml(visual[0])}</span><span class="hobbyIndex">${String(index + 1).padStart(2, "0")}</span></div>
     <h3>${escapeHtml(hobby.name)}</h3><p class="hobbyCardDescription">${escapeHtml(visual[1])}</p>
     <div class="hobbyTags">${tags.map(tag => `<span>${escapeHtml(tag)}</span>`).join("")}</div>
-    <div class="hobbyCardActions"><a class="hobbyActionPrimary" href="${buildUrl("classes", "?hobby=" + encodeURIComponent(hobby.id))}" aria-label="See classes for ${escapeHtml(hobby.name)}">See classes <span aria-hidden="true">↗</span></a><a class="hobbyActionSecondary" href="${buildUrl("communityFeed", "?id=" + encodeURIComponent(hobby.id))}" aria-label="Explore the ${escapeHtml(hobby.name)} community">Community <span aria-hidden="true">→</span></a></div>
+    <div class="hobbyCardActions"><a class="hobbyActionPrimary" href="${buildUrl("classes", "?hobby=" + encodeURIComponent(hobby.id))}" aria-label="See classes for ${escapeHtml(hobby.name)}">See classes <span aria-hidden="true">↗</span></a><a class="hobbyActionSecondary" href="${communityUrl}" aria-label="Explore the ${escapeHtml(hobby.name)} community">Community <span aria-hidden="true">→</span></a></div>
   </article></div>`;
 }
 
 
-async function initCategoryPage() {
+function initCategoryPage() {
   mountSharedUi({ active: null });
-  const requestedId = new URLSearchParams(window.location.search).get("c") || "creative";
-  const allCategories = await getCategories();
-  const category = allCategories.find(item => item.id === requestedId) || allCategories[0];
-  const content = categoryContent[category.id] || categoryContent.creative;
+  const category = JSON.parse(document.getElementById("categoryCatalog").textContent);
   const page = document.getElementById("categoryPage");
+  const hobbyGrid = document.getElementById("hobbyGrid");
+
+  if (!category) {
+    document.getElementById("categoryDescription").textContent = "Choose another category to keep exploring.";
+    document.querySelector(".categoryHeroStats").hidden = true;
+    document.querySelector(".categoryHeroButton").hidden = true;
+    document.querySelector(".categoryHeroArt").hidden = true;
+    document.getElementById("hobbyCollection").hidden = true;
+    initReveal();
+    return;
+  }
+
+  const content = categoryContent[category.id] || {
+    description: "Explore the hobbies in this category.",
+    artTitle: "Find something<br><em>you love.</em>",
+    artEmoji: category.emoji || "✦", artNoteIcon: "🌱", artNoteTitle: "Start small",
+    collection: category.name, intro: "See what sparks your curiosity."
+  };
   page.dataset.category = category.id;
   document.title = `${category.name} Hobbies | HobbyHub`;
   document.getElementById("categoryTitle").innerHTML = `${escapeHtml(category.name)} <span class="titleSpark" aria-hidden="true">✳</span>`;
@@ -82,17 +96,21 @@ async function initCategoryPage() {
   document.getElementById("artNoteTitle").textContent = content.artNoteTitle;
   document.getElementById("collectionBadge").textContent = content.collection;
   document.querySelector(".categorySectionHeader .hhSectionSub").textContent = content.intro;
-  document.getElementById("hobbyGrid").innerHTML = category.hobbies.map((hobby, index) => renderHobbyCard(hobby, index, category.id)).join("");
+  hobbyGrid.innerHTML = category.hobbies.length
+    ? category.hobbies.map((hobby, index) => renderHobbyCard(hobby, index, category.id)).join("")
+    : '<p class="hhSectionSub">No hobbies are available in this category yet.</p>';
   // Reuse the exact tint assigned to this category on the Home page.
-  const categoryPalette = {
-    pink: { accent: "#ED7052", tint: "#FBE3DA" },
-    orange: { accent: "#F6A15A", tint: "#FCE9D9" },
-    green: { accent: "#7DA477", tint: "#E6EEE2" }
+  const tint = category.tintColor.toUpperCase();
+  const colors = {
+    "#FBE3DA": { accent: "#ED7052", key: "pink" },
+    "#FCE9D9": { accent: "#F6A15A", key: "orange" },
+    "#E6EEE2": { accent: "#7DA477", key: "green" }
   };
-  const palette = categoryPalette[category.tint] || categoryPalette.pink;
-  document.querySelector(".categoryHero").style.setProperty("--category-accent", palette.accent);
-  document.querySelector(".categoryHero").style.setProperty("--category-tint", palette.tint);
-  page.dataset.categoryTint = category.tint || "pink";
+  const palette = colors[tint] || colors["#FBE3DA"];
+  const hero = document.querySelector(".categoryHero");
+  hero.style.setProperty("--category-accent", palette.accent);
+  hero.style.setProperty("--category-tint", /^#[0-9A-F]{6}$/.test(tint) ? tint : "#FBE3DA");
+  page.dataset.categoryTint = palette.key;
   initReveal();
   applyRoutes(document);
 }

@@ -10,6 +10,10 @@
     const canvas = stage.querySelector('.hhLivingVortex');
     const ctx = canvas.getContext('2d');
     const backdrop = hero.querySelector('.hhPortalBackdrop');
+    const artifactField = stage.querySelector('.hhArtifactField');
+    const actions = hero.querySelector('.heroActions');
+    const compactLayout = window.matchMedia('(max-width: 1099.98px)');
+    let artworkTop = 0;
     const sprites = [];
     const cleanups = [];
     let elapsed = 0,
@@ -65,7 +69,7 @@
       art.className = 'hhLivingArtifactArt';
       art.style.backgroundPosition = `${(tile % 6) * 20}% ${(Math.floor(tile / 6) * 100) / 3}%`;
       node.appendChild(art);
-      stage.querySelector('.hhArtifactField').appendChild(node);
+      artifactField.appendChild(node);
       sprites.push({ node, art, x, y, size, angle, index, tile, secondary });
     }
     function listen(target, name, fn, options) {
@@ -77,6 +81,14 @@
         r = backdrop.getBoundingClientRect();
       width = h.width;
       height = h.height;
+      if (compactLayout.matches) {
+        const actionsBottom = actions?.getBoundingClientRect().bottom ?? h.top;
+        artworkTop = Math.max(r.top, actionsBottom + 8) - h.top;
+        // Keep rotated props inside the artwork even during the scroll wave.
+        artifactField.style.clipPath = `inset(${artworkTop}px 0 0)`;
+      } else {
+        artifactField.style.removeProperty('clip-path');
+      }
       const s = Math.max(r.width / 1672, r.height / 941);
       const ox = (r.width - s * 1672) * (innerWidth < 1100 ? 0.75 : 0.69);
       const oy = (r.height - s * 941) * 0.5;
@@ -186,6 +198,11 @@
         const bob = reduced
           ? 0
           : Math.sin(t * (0.38 + (index % 3) * 0.04) + index) * (3 + (index % 3));
+        if (compactLayout.matches) {
+          const margin = Math.min(scaled * 0.75, (height - artworkTop) / 2);
+          px = Math.max(margin, Math.min(width - margin, px));
+          py = Math.max(artworkTop + margin, Math.min(height - margin, py));
+        }
         const z = reduced ? 0 : arc * 160 + storm * (80 + (index % 4) * 30);
         const rotation =
           angle +
@@ -238,6 +255,11 @@
       pointer.tx = pointer.ty = 0;
     });
     listen(window, 'resize', layout, { passive: true });
+    if (actions && 'ResizeObserver' in window) {
+      const observer = new ResizeObserver(layout);
+      observer.observe(hero.querySelector('.heroContent') ?? actions);
+      cleanups.push(() => observer.disconnect());
+    }
     listen(preference, 'change', () => {
       elapsed = Math.max(elapsed, 4);
       last = 0;

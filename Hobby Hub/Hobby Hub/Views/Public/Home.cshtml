@@ -1,4 +1,5 @@
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Hobby_Hub.ViewModels.Catalog.HomeCatalogViewModel
 @{ Layout = null; }<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -312,6 +313,8 @@
   <script src="../../shared/js/utils.js"></script>
   <script src="../../shared/js/activity-media.js"></script>
   <script src="../../shared/js/components.js"></script>
+  <script type="application/json" id="homeCatalog">@Json.Serialize(Model.Categories)</script>
+  <script type="application/json" id="homeFeatured">@Json.Serialize(Model.Featured)</script>
   <script src="home.js"></script>
     <script src="../../animation/vendor/three-r160.min.js"></script>
   <script src="../../animation/shared/models.js"></script>

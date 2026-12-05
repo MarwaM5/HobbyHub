@@ -994,3 +994,6 @@
 .categoryHero {
   margin-top: .75rem;
 }}
+.categoryPage [hidden] {
+  display: none;
+}

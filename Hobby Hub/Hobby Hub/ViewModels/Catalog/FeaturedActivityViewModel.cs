@@ -1,0 +1,12 @@
+namespace Hobby_Hub.ViewModels.Catalog;
+
+public record FeaturedActivityViewModel(int Id, string Title, string Type, decimal PriceJod, string? ImageUrl);
+
+public record HomeCatalogViewModel(List<CatalogCategoryViewModel> Categories, List<FeaturedActivityViewModel> Featured);
+
+public record ActivityDetailsViewModel(int Id, string Title, string Type, decimal PriceJod, string? ImageUrl,
+    string HobbyId, string HobbyName, string CategoryId, string CategoryName, string? Emoji, string Organizer, string Level,
+    string Delivery, string? Location, string Description, string? WhatYouLearn, int Seats,
+    List<ActivitySessionViewModel> ScheduledSessions);
+
+public record ActivitySessionViewModel(DateTime StartsAt, DateTime EndsAt);

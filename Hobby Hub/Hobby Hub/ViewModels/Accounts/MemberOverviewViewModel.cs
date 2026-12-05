@@ -2,6 +2,8 @@ namespace Hobby_Hub.ViewModels.Accounts;
 
 public record MemberOverviewViewModel(string Name, string Email) : MemberIdentityViewModel(Name, Email)
 {
+    public bool HasProfilePhoto { get; init; }
+    public string? PhoneNumber { get; init; }
     public List<MemberHobbyViewModel> Hobbies { get; init; } = [];
     public List<MemberEnrollmentViewModel> Enrollments { get; init; } = [];
     public int CommunityCount { get; init; }

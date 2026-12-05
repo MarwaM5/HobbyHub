@@ -3,7 +3,11 @@
 - Implement only decisions Marwa has approved. If the approved references disagree or leave a product, schema, or workflow decision open, ask Marwa before implementing that decision. Continue any independent work already approved.
 
 - Read FRONTEND-MIGRATION.md and PHASE-2-SCHEMA-REVIEW.md before changing application behavior or the database design. Use BACKEND-COVERAGE.md for feature and test coverage.
-- Preserve the approved frontend design and behavior. Work in the MVC solution. The original frontend and tender project are read-only references.
+- Before implementing or changing a feature, inspect the existing frontend and trace its full flow, including guest and signed-in actions, prompts, redirects, and where the user resumes. Preserve the approved behavior across pages.
+- Before touching UI, review the existing HobbyHub frontend for that exact page and flow. Reuse its approved layouts, templates, components, CSS classes, assets, and responsive breakpoints when connecting backend behavior.
+- Preserve the approved design and responsive behavior, including forms, dialogs, spacing, and mobile layouts. Check affected UI in the browser at desktop and mobile widths before calling it complete.
+- If the backend work needs a visible design, layout, component, or responsive change, describe the specific change to Marwa and wait for her approval before implementing it. Continue any independent backend work already approved.
+- Work in the MVC solution. The original frontend and tender project are read-only references.
 - Use ASP.NET Core MVC organized by feature responsibility. Keep persisted entities in Models, input and display models in ViewModels, the context and migrations in Data, and substantial feature logic in Services. Organize Admin controllers, view models, and services by responsibility.
 - Use the existing MarwaM5/HobbyHub repository and name feature branches Marwa- followed by the task. Agree on a push or merge before performing it.
 - Keep API keys and SMTP credentials in .NET User Secrets locally and out of Git. appsettings.json may contain portable, non-secret defaults. No .env loader is needed.
@@ -28,3 +32,5 @@
 - Keep development demo data separate from the baseline catalog. Verify repeatable seeding preserves Admin edits. Archive catalog records referenced by member or payment history.
 - Keep Discovery and Journey AI provider settings separate, with server-side credentials and a tested fallback for each. Preserve the agreed usage budget and validation. Use the phase documentation for detailed behavior.
 - Use the academy's JoPACC CliQ Sandbox for the required paid checkout integration. Keep any local demo fallback clearly labeled. Preserve separate enrollment, publication fee, and payout records.
+- Keep the member login email read-only on Profile. A future admin email change must verify ownership of the new address.
+- Discovery must read the active SQL hobby catalog and reject archived hobbies and hobbies in archived categories.

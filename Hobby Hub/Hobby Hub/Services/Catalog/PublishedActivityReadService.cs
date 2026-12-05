@@ -1,0 +1,66 @@
+using Hobby_Hub.Data;
+using Hobby_Hub.Models;
+using Hobby_Hub.ViewModels.Catalog;
+using Microsoft.EntityFrameworkCore;
+
+namespace Hobby_Hub.Services.Catalog;
+
+public class PublishedActivityReadService(ApplicationDbContext database)
+{
+    public Task<List<FeaturedActivityViewModel>> GetFeaturedAsync(CancellationToken cancellationToken)
+        => (from activity in ListedAt(DateTime.UtcNow)
+            join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
+            where activity.IsHomepageFeatured && hobby.IsActive && hobby.Category.IsActive &&
+                database.Categories.Any(category => category.CategoryId == activity.CategoryId && category.IsActive)
+            orderby activity.PublishAt descending, activity.ActivityId
+            select new FeaturedActivityViewModel(activity.ActivityId, activity.Title, activity.ActivityType,
+                activity.TicketPriceFils / 1000m, hobby.HomeImagePath))
+            .ToListAsync(cancellationToken);
+
+    public Task<List<ActivityCardViewModel>> GetBrowseAsync(bool signedIn, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        return (from activity in ListedAt(now)
+            join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
+            join category in database.Categories on activity.CategoryId equals category.CategoryId
+            where (signedIn || activity.IsHomepageFeatured) && hobby.IsActive && hobby.Category.IsActive && category.IsActive
+            orderby activity.PublishAt descending, activity.ActivityId
+            select new ActivityCardViewModel(activity.ActivityId, activity.Title, activity.ActivityType,
+                activity.Description, hobby.Slug, hobby.Name, category.Slug, category.Name, activity.CoverImage,
+                database.Organizers.Where(organizer => organizer.OrganizerId == activity.OrganizerId)
+                    .Select(organizer => organizer.BusinessName).FirstOrDefault() ?? "HobbyHub",
+                activity.Level, activity.Delivery, activity.TicketPriceFils / 1000m,
+                activity.Capacity - database.Enrollments.Count(enrollment =>
+                    enrollment.ActivityId == activity.ActivityId && (enrollment.Status == "Confirmed" ||
+                    (enrollment.Status == "PendingPayment" && enrollment.HoldExpiresAt > now))),
+                database.ActivitySessions.Count(session => session.ActivityId == activity.ActivityId)))
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<ActivityDetailsViewModel?> GetDetailsAsync(int id, bool signedIn, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        return (from activity in ListedAt(now)
+            join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
+            join category in database.Categories on activity.CategoryId equals category.CategoryId
+            where activity.ActivityId == id && (signedIn || activity.IsHomepageFeatured)
+            select new ActivityDetailsViewModel(activity.ActivityId, activity.Title, activity.ActivityType,
+                activity.TicketPriceFils / 1000m, activity.CoverImage, hobby.Slug, hobby.Name, category.Slug, category.Name,
+                hobby.IconKey, database.Organizers.Where(organizer => organizer.OrganizerId == activity.OrganizerId)
+                    .Select(organizer => organizer.BusinessName).FirstOrDefault() ?? "HobbyHub",
+                activity.Level, activity.Delivery, activity.VenueAddress,
+                activity.Description, activity.LearningOutcomes,
+                activity.Capacity - database.Enrollments.Count(enrollment =>
+                    enrollment.ActivityId == activity.ActivityId && (enrollment.Status == "Confirmed" ||
+                    (enrollment.Status == "PendingPayment" && enrollment.HoldExpiresAt > now))),
+                database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
+                    .OrderBy(session => session.StartsAt)
+                    .Select(session => new ActivitySessionViewModel(session.StartsAt, session.EndsAt)).ToList()))
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private IQueryable<Activity> ListedAt(DateTime now)
+        => database.Activities.AsNoTracking()
+            .Where(activity => activity.Status == "Published" &&
+                activity.PublishAt <= now && now < activity.BookingClosesAt);
+}

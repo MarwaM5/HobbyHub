@@ -1,15 +1,28 @@
 /* home.js | سكريبت صفحة الهوم فقط.
    كل دالة إلها شغلة وحدة: بتجيب بيانات من dataService وبتعرضها بالصفحة. */
 
-async function renderCategories() {
-  const categoryList = await getCategories();
-  document.getElementById("categoryGrid").innerHTML = categoryList.map((category, index) => {
+function renderCategories() {
+  const categoryList = JSON.parse(document.getElementById("homeCatalog").textContent);
+  const grid = document.getElementById("categoryGrid");
+  const tintClasses = { "#FBE3DA": "tintPink", "#FCE9D9": "tintOrange", "#E6EEE2": "tintGreen" };
+
+  if (!categoryList.length) {
+    grid.innerHTML = '<p class="hhSectionSub">No categories are available right now.</p>';
+    return;
+  }
+
+  grid.innerHTML = categoryList.map((category, index) => {
+    const tint = category.tintColor.toUpperCase();
+    const tintClass = tintClasses[tint] || "tintPink";
+    const customTint = !tintClasses[tint] && /^#[0-9A-F]{6}$/.test(tint)
+      ? ` style="--catalog-category-tint:${tint}"`
+      : "";
     const hobbyPreview = category.hobbies.slice(0, 3).map((hobby) => escapeHtml(hobby.name)).join(" • ");  // أول 3 هوايات
     return `
       <div class="col-12 col-md-6 col-lg-4 reveal" style="--delay:${index * 70}ms">
-        <a class="catCard tint${capitalize(category.tint)}" id="${category.id}Card" data-category-id="${category.id}"
-           href="${buildUrl("category", "?c=" + category.id)}">
-          <span class="catCardEmoji" aria-hidden="true">${category.emoji}</span>
+        <a class="catCard ${tintClass}${customTint ? " catalogCustomTint" : ""}" id="${escapeHtml(category.id)}Card" data-category-id="${escapeHtml(category.id)}"${customTint}
+           href="${buildUrl("category", "?c=" + encodeURIComponent(category.id))}">
+          <span class="catCardEmoji" aria-hidden="true">${escapeHtml(category.emoji || "✦")}</span>
           <span class="catCardTop"><span class="catCardDot"></span><h3 class="catCardName">${escapeHtml(category.name)}</h3></span>
           <span class="catCardHobbies">${hobbyPreview}</span>
           <span class="catCardLink">Explore category <span class="catCardArrow">→</span></span>
@@ -31,12 +44,12 @@ async function renderSteps() {
       </div>`).join("");
 }
 
-async function renderFeatured() {
-  const activityList = await getFeaturedActivities();
+function renderFeatured() {
+  const activityList = JSON.parse(document.getElementById("homeFeatured").textContent);
   document.getElementById("featuredGrid").innerHTML = activityList.map((activity, index) => `
       <div class="col-12 col-md-6 col-lg-4 reveal" style="--delay:${index * 90}ms">
         <a class="featCard hhCard hhCardHover" id="${activity.id}Card" data-activity-id="${activity.id}" data-activity-type="${escapeHtml(String(activity.type || "Class").toLowerCase())}"
-           href="${buildUrl("activity", "?id=" + activity.id)}">
+           href="${buildUrl("activity", "?id=" + encodeURIComponent(activity.id))}">
           <span class="featCardImage" aria-hidden="true"><img class="featCardCover" src="${escapeHtml(ActivityMedia.resolve(activity))}" alt="" width="1536" height="1024" loading="lazy" decoding="async"></span>
           <span class="featCardTitle">${escapeHtml(activity.title)}</span>
           <span class="featCardRow">

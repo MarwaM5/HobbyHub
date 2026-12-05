@@ -1,11 +1,18 @@
+using Hobby_Hub.Services.Catalog;
+using Hobby_Hub.ViewModels.Catalog;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hobby_Hub.Controllers;
 
-public class PublicController : Controller
+public class PublicController(CatalogReadService catalog, PublishedActivityReadService activities) : Controller
 {
     [HttpGet("/pages/home/home.html")]
-    public IActionResult Home() => View();
+    public async Task<IActionResult> Home(CancellationToken cancellationToken)
+    {
+        var categories = await catalog.GetCategoriesAsync(cancellationToken);
+        var featured = await activities.GetFeaturedAsync(cancellationToken);
+        return View(new HomeCatalogViewModel(categories, featured));
+    }
 
     [HttpGet("/pages/about/about.html")]
     public IActionResult About() => View();
@@ -38,5 +45,14 @@ public class PublicController : Controller
     public IActionResult Ideas() => View();
 
     [HttpGet("/pages/category/category.html")]
-    public IActionResult Category() => View();
+    public async Task<IActionResult> Category(string? c, CancellationToken cancellationToken)
+    {
+        var category = await catalog.GetCategoryAsync(string.IsNullOrWhiteSpace(c) ? null : c, cancellationToken);
+        if (category is null)
+        {
+            Response.StatusCode = StatusCodes.Status404NotFound;
+        }
+
+        return View(category);
+    }
 }

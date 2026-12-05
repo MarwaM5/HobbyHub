@@ -2,11 +2,24 @@
  const loggedIn=isLoggedIn();document.body.classList.toggle("hasUserSession",loggedIn);
  if(!loggedIn){const shell=document.querySelector(".hhUserApp"),main=document.querySelector(".hhUserMain");if(shell)shell.classList.remove("hhUserApp");if(main)main.classList.remove("hhUserMain");const head=document.getElementById("hhUserHeaderSlot");if(head)head.remove();}
  mountSharedUi({userApp:loggedIn,active:loggedIn?"classesBrowse":"classes",title:"Classes & Events",subtitle:"Explore an experience that fits you"});
- const pageParams=new URLSearchParams(location.search), id=pageParams.get("id"), alreadyEnrolled=hasActivityEnrollment(id), activity=activities.find(a=>a.id===id&&(a.status||"published")==="published"&&(alreadyEnrolled||isActivityListed(a))&&(loggedIn||isActivityFeatured(a))), host=document.getElementById("activityDetails");
+ const databaseData = document.getElementById("databaseActivity");
+ const showActivityLogin = () => showLoginModal(location.pathname + location.search);
+ const id = new URLSearchParams(location.search).get("id");
+ const alreadyEnrolled = !databaseData && hasActivityEnrollment(id);
+ const activity = databaseData
+  ? JSON.parse(databaseData.textContent)
+  : activities.find(a => a.id === id && (a.status || "published") === "published" &&
+      (alreadyEnrolled || isActivityListed(a)) && (loggedIn || isActivityFeatured(a)));
+ const host = document.getElementById("activityDetails");
  if(!activity){host.innerHTML=`<section class="adNotFound"><span>🌱</span><h2>We couldn't find this experience</h2><p>It may have been removed or is no longer available.</p><a class="hhBtn hhBtnPrimary" href="${buildUrl('classesBrowse',loggedIn?'?u=1':'')}">Browse classes & events</a></section>`;return;}
- const hobby=hobbies.find(h=>h.id===activity.hobbyId),category=categories.find(c=>c.id===(activity.categoryId||(hobby&&hobby.categoryId))),free=Number(activity.priceJod||0)===0,online=String(activity.delivery||"").toLowerCase().startsWith("online");
+ const hobby = databaseData ? { name: activity.hobbyName } : hobbies.find(h => h.id === activity.hobbyId);
+ const category = databaseData
+  ? { name: activity.categoryName, tint: categories.find(c => c.id === activity.categoryId)?.tint || "pink" }
+  : categories.find(c => c.id === (activity.categoryId || hobby?.categoryId));
+ const free = Number(activity.priceJod || 0) === 0;
+ const online = String(activity.delivery || "").toLowerCase().startsWith("online");
  const cover = ActivityMedia.resolveCatalogCover(activity);
- const schedule=activitySchedule(activity);
+ const schedule = databaseData ? databaseSchedule(activity.scheduledSessions) : activitySchedule(activity);
  const price=free?'Free':`JOD ${Number(activity.priceJod).toFixed(2)}`;
  host.innerHTML=`<a class="adBack" href="${buildUrl('classesBrowse',loggedIn?'?u=1':'')}">← Back to Classes &amp; Events</a>
  <section class="adHero"><div class="adHeroArt ${category?'tint-'+category.tint:''}"><img class="adHeroCover featCardCover" src="${escapeHtml(cover)}" alt=""><span class="adBigEmoji">${escapeHtml(activity.emoji||'✦')}</span><span class="adOrb"></span><span class="adArtCaption">${escapeHtml(activity.type)}</span></div>
@@ -17,10 +30,21 @@
  </div><aside class="adPriceCard"><p>Price</p><div class="adPrice ${free?'isFree':''}">${price}</div><small>${free?'No payment needed to enroll.':'Secure checkout for paid activities.'}</small><button class="hhBtn hhBtnPrimary adEnroll" id="btnEnroll">${alreadyEnrolled&&online?'Continue to Live Session':alreadyEnrolled?'Continue to my enrollments':free?'Enroll for free':'Enroll now'} <span>→</span></button><p class="adCardNote">${alreadyEnrolled?(online?'Your enrollment is confirmed. Open your online session when it is time to join.':'Your enrollment is confirmed. Check the venue and schedule for your session.'):(online?'Your online session will be available after enrollment.':'Review the venue and schedule above before booking.')}</p></aside></section>
  <div class="adInfoNote"><span>✦</span><p>${online?'Open your online session after enrolling.':'Bring your curiosity — all listed details are provided by the activity host.'}</p></div>`;
  ActivityMedia.bind(host);
+ if (databaseData) {
+  const button = document.getElementById("btnEnroll");
+  if (!loggedIn) {
+   button.addEventListener("click", showActivityLogin);
+   return;
+  }
+  button.disabled = true;
+  button.textContent = "Booking unavailable";
+  document.querySelector(".adCardNote").textContent = "Online booking for this listing is not available yet.";
+  return;
+ }
  const bookingOpen=isActivityListed(activity);if(!bookingOpen&&!alreadyEnrolled){document.getElementById('btnEnroll').disabled=true;document.getElementById('btnEnroll').textContent='Bookings closed';}
  let isEnrolled=alreadyEnrolled;
  document.getElementById('btnEnroll').addEventListener('click',()=>{
-  if(!loggedIn){showLoginModal();return;}
+  if(!loggedIn){showActivityLogin();return;}
   const btn=document.getElementById('btnEnroll');
   if(isEnrolled){
    if(online){location.href=buildUrl('liveSession','?id='+encodeURIComponent(activity.id)+'&u=1');}else{location.href=buildUrl('profile','?u=1#myEnrollments');}
@@ -40,3 +64,15 @@
   location.href=buildUrl('checkout','?id='+encodeURIComponent(activity.id)+'&u=1');
  });
 })();
+
+function databaseSchedule(sessions) {
+ const dates = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Amman" });
+ const times = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "Asia/Amman" });
+ if (sessions.length === 0) return { dates: "Date to be confirmed", hours: "Time to be confirmed", days: "" };
+ const asUtc = value => new Date(value.endsWith("Z") ? value : value + "Z");
+ return {
+  dates: sessions.map(session => dates.format(asUtc(session.startsAt))).join(", "),
+  hours: sessions.map(session => `${times.format(asUtc(session.startsAt))}–${times.format(asUtc(session.endsAt))}`).join(", "),
+  days: "Amman time"
+ };
+}
