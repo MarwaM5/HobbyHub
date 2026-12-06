@@ -210,3 +210,7 @@ Local implementation setup: branch renamed to Marwa-CodeFirstMigration. Neither 
 ### Admin payments and settlement
 
 Bookings & Money reads SQL for student bookings and organizer payouts. New receiving accounts use CliQ. HobbyHub requires the account holder, bank or wallet provider, and registered CliQ identifier. Publication fees are recorded from the verified offer receipt and the public listing stays hidden until its Amman publication window. Organizer settlement uses the booked commission and links the included enrollments after the final session. Local simulated payouts have their own Demo receipt and cannot be recorded as actual transfers. The academy provider remains a test sandbox.
+
+### Phase 9 community setup
+
+The existing community tables store the directory, memberships, posts, replies, and Helpful reactions. For a database initialized from a fresh clone, run the MVC project with the --seed-communities argument after applying migrations. The command adds only missing hobby communities and preserves existing edits. New hobbies provision their community in the same catalog save. The optional --seed-community-test-members argument is Development-only and requires Communities:TestMemberPassword in local configuration. The normal signup confirmation flow remains in use.

@@ -1,22 +1,115 @@
-/* Communities are hobby-specific. Categories only group/filter the hobby spaces. */
-(function(){
- const loggedIn=isLoggedIn();document.body.classList.toggle("hasUserSession",loggedIn);
- if(!loggedIn){const shell=document.querySelector(".hhUserApp"),main=document.querySelector(".hhUserMain");if(shell)shell.classList.remove("hhUserApp");if(main)main.classList.remove("hhUserMain");document.getElementById("hhUserHeaderSlot")?.remove();}
- mountSharedUi({userApp:loggedIn,active:"groups",title:"Communities",subtitle:"Find your hobby people."});
- const search=document.getElementById("communitySearch"),filters=document.getElementById("communityFilters"),grid=document.getElementById("communityGrid");
- let selected="all",showOnlyJoined=false;
- const joined=new Set(loggedIn?["photography","guitar"]:[]);
- const memberCounts=Object.fromEntries(communities.map(c=>[c.hobbyId,memberships.filter(m=>m.communityId===c.id).length]));
- const palette={pink:["#ed7052","#fbe3da"],orange:["#e69a4b","#fce9d9"],green:["#7da477","#e6eee2"]};
- function categoryOf(h){return categories.find(c=>c.id===h.categoryId)||categories[0]}
- function count(h){return memberCounts[h.id]||0}
- function card(h,index){const cat=categoryOf(h),colors=palette[cat.tint]||palette.pink,isJoined=joined.has(h.id);return `<article class="communityCard" style="--community-accent:${colors[0]};--community-tint:${colors[1]};animation-delay:${(index%9)*35}ms" data-hobby-id="${escapeHtml(h.id)}"><div class="communityCardTop"><span class="communityHobbyIcon" aria-hidden="true">${escapeHtml(h.emoji||cat.emoji||"✦")}</span><span class="communityMemberMark"><span>♡</span> ${count(h)>=1000?(count(h)/1000).toFixed(1)+"k":count(h)}</span></div><h5><a class="communityCardTitleLink" href="${buildUrl('communityFeed','?id='+encodeURIComponent(h.id)+(loggedIn?'&u=1':'')+(loggedIn&&joined.has(h.id)?'&joined=1':''))}">${escapeHtml(h.name)} Community</a></h5><p>Questions · Tips · Advice</p><span class="communityCategoryTag">${escapeHtml(cat.name)}</span><div class="communityCardBottom"><span class="communityMemberCount">${count(h)} members</span><button class="communityCardAction ${isJoined?'isJoined':''}" type="button" data-join-hobby="${escapeHtml(h.id)}" aria-pressed="${isJoined}">${isJoined?'Joined':'Join'} <span aria-hidden="true">${isJoined?'✓':'+'}</span></button></div></article>`}
- function renderFilters(){filters.innerHTML=[{id:"all",name:"All hobbies"},...categories].map(c=>`<button class="communityFilter ${selected===c.id?'isActive':''}" type="button" data-category="${c.id}" aria-pressed="${selected===c.id}">${c.name}</button>`).join("")}
- function renderMyCommunities(){const list=document.getElementById("myCommunityList"),items=hobbies.filter(h=>joined.has(h.id));document.getElementById("joinedCount").textContent=items.length;if(!items.length){list.innerHTML='<div class="myCommunityNoJoins">Your next favourite corner is waiting.<br>Join a hobby community to see it here.</div>';return}list.innerHTML=items.slice(0,4).map(h=>{const c=categoryOf(h),p=palette[c.tint]||palette.pink;return `<a class="myCommunityItem" href="${buildUrl('communityFeed','?id='+encodeURIComponent(h.id)+(loggedIn?'&u=1':'')+(loggedIn&&joined.has(h.id)?'&joined=1':''))}" style="--community-tint:${p[1]}"><span>${escapeHtml(h.emoji||c.emoji)}</span><span><strong>${escapeHtml(h.name)}</strong><small>${escapeHtml(c.name)}</small></span></a>`}).join("")+(items.length>4?`<small class="myCommunityMore">+ ${items.length-4} more communities</small>`:"")}
- function render(){const q=search.value.trim().toLowerCase();const list=hobbies.filter(h=>communities.some(c=>c.hobbyId===h.id&&c.status==="active")).filter(h=>{const c=categoryOf(h);return (selected==="all"||c.id===selected)&&(!showOnlyJoined||joined.has(h.id))&&(!q||[h.name,c.name,h.id].some(v=>String(v).toLowerCase().includes(q)));});grid.innerHTML=list.map(card).join("");document.getElementById("communityCount").textContent=list.length;document.getElementById("communityResultsCount").textContent=`${list.length} ${list.length===1?'community':'communities'}`;document.getElementById("communityResultsTitle").textContent=showOnlyJoined?"Your joined hobby spaces":selected==="all"?"A little something for everyone":`${categories.find(c=>c.id===selected)?.name||"Hobby"} communities`;document.getElementById("communityEmpty").hidden=!!list.length;document.getElementById("showJoined").classList.toggle("isActive",showOnlyJoined);document.getElementById("showJoined").setAttribute("aria-pressed",String(showOnlyJoined));renderMyCommunities();}
- filters.addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;selected=b.dataset.category;renderFilters();render()});search.addEventListener("input",render);
- grid.addEventListener("click",e=>{const button=e.target.closest("[data-join-hobby]");if(button){e.preventDefault();e.stopPropagation();if(!loggedIn){showLoginModal();return}const id=button.dataset.joinHobby;if(joined.has(id))joined.delete(id);else joined.add(id);render();return}const cardEl=e.target.closest(".communityCard");if(cardEl&&!e.target.closest("a,button")){const id=cardEl.dataset.hobbyId;location.href=buildUrl("communityFeed","?id="+encodeURIComponent(id)+(loggedIn?"&u=1":"")+(loggedIn&&joined.has(id)?"&joined=1":""))}});
- document.getElementById("showJoined").addEventListener("click",()=>{if(!loggedIn){showLoginModal();return}showOnlyJoined=!showOnlyJoined;render()});document.getElementById("manageCommunityJoins").addEventListener("click",()=>{if(!loggedIn){showLoginModal();return}showOnlyJoined=true;render();document.querySelector(".communityExplore").scrollIntoView({behavior:"smooth",block:"start"})});document.getElementById("clearCommunityFilters").addEventListener("click",()=>{selected="all";search.value="";showOnlyJoined=false;renderFilters();render()});
- const params=new URLSearchParams(location.search),initial=params.get("hobby");if(initial&&hobbies.some(h=>h.id===initial)){search.value=hobbies.find(h=>h.id===initial).name;}
- renderFilters();render();
+/* The database owns the community directory and signed-in membership. */
+(() => {
+  const loggedIn = isLoggedIn();
+  document.body.classList.toggle('hasUserSession', loggedIn);
+  if (!loggedIn) {
+    document.querySelector('.hhUserApp')?.classList.remove('hhUserApp');
+    document.querySelector('.hhUserMain')?.classList.remove('hhUserMain');
+    document.getElementById('hhUserHeaderSlot')?.remove();
+  }
+  mountSharedUi({ userApp: loggedIn, active: 'groups', title: 'Communities', subtitle: 'Find your hobby people.' });
+  const items = JSON.parse(document.getElementById('communityData').textContent);
+  const get = id => document.getElementById(id);
+  const search = get('communitySearch'), filters = get('communityFilters'), grid = get('communityGrid');
+  const feedback = get('communityBrowseFeedback');
+  const categories = [...new Map(items.map(item => [item.categorySlug, item.category])).entries()];
+  const e = escapeHtml;
+  let selected = 'all', showOnlyJoined = false;
+  const colors = tint => ({
+    '#E6EEE2': ['#7da477', '#e6eee2'],
+    '#FCE9D9': ['#e69a4b', '#fce9d9'],
+  })[tint?.toUpperCase()] || ['#ed7052', '#fbe3da'];
+  const feedLink = item => buildUrl('communityFeed', '?id=' + encodeURIComponent(item.hobbySlug));
+
+  function card(item, index) {
+    const [accent, tint] = colors(item.tint);
+    const mark = item.members >= 1000 ? (item.members / 1000).toFixed(1) + 'k' : item.members;
+    return `<article class="communityCard" style="--community-accent:${accent};--community-tint:${tint};animation-delay:${(index % 9) * 35}ms" data-hobby-id="${e(item.hobbySlug)}">
+      <div class="communityCardTop"><span class="communityHobbyIcon" aria-hidden="true">${e(item.icon || '✦')}</span><span class="communityMemberMark"><span>♡</span> ${mark}</span></div>
+      <h5><a class="communityCardTitleLink" href="${feedLink(item)}">${e(item.name)}</a></h5><p>Questions · Tips · Advice</p>
+      <span class="communityCategoryTag">${e(item.category)}</span>
+      <div class="communityCardBottom"><span class="communityMemberCount">${item.members} members</span><button class="communityCardAction ${item.joined ? 'isJoined' : ''}" type="button" data-join-hobby="${e(item.hobbySlug)}" aria-pressed="${item.joined}">${item.joined ? 'Joined' : 'Join'} <span aria-hidden="true">${item.joined ? '✓' : '+'}</span></button></div>
+    </article>`;
+  }
+
+  function render() {
+    const query = search.value.trim().toLowerCase();
+    const results = items.filter(item =>
+      (selected === 'all' || item.categorySlug === selected) &&
+      (!showOnlyJoined || item.joined) &&
+      [item.hobby, item.name, item.category, item.hobbySlug].some(value => value.toLowerCase().includes(query)));
+    grid.innerHTML = results.map(card).join('');
+    filters.innerHTML = [['all', 'All hobbies'], ...categories].map(([id, name]) =>
+      `<button class="communityFilter ${selected === id ? 'isActive' : ''}" type="button" data-category="${e(id)}" aria-pressed="${selected === id}">${e(name)}</button>`).join('');
+    get('communityCount').textContent = results.length;
+    get('communityResultsCount').textContent = results.length + (results.length === 1 ? ' community' : ' communities');
+    get('communityResultsTitle').textContent = showOnlyJoined ? 'Your joined hobby spaces' :
+      selected === 'all' ? 'A little something for everyone' :
+        (categories.find(([slug]) => slug === selected)?.[1] || 'Hobby') + ' communities';
+    get('communityEmpty').hidden = results.length > 0;
+    get('showJoined').classList.toggle('isActive', showOnlyJoined);
+    get('showJoined').setAttribute('aria-pressed', String(showOnlyJoined));
+
+    const joined = items.filter(item => item.joined);
+    get('joinedCount').textContent = joined.length;
+    get('myCommunityList').innerHTML = joined.length > 0
+      ? joined.slice(0, 4).map(item => `<a class="myCommunityItem" href="${feedLink(item)}" style="--community-tint:${colors(item.tint)[1]}"><span>${e(item.icon || '✦')}</span><span><strong>${e(item.hobby)}</strong><small>${e(item.category)}</small></span></a>`).join('') +
+        (joined.length > 4 ? `<small class="myCommunityMore">+ ${joined.length - 4} more communities</small>` : '')
+      : '<div class="myCommunityNoJoins">Your next favourite corner is waiting.<br>Join a hobby community to see it here.</div>';
+  }
+
+  filters.addEventListener('click', event => {
+    const filter = event.target.closest('[data-category]');
+    if (!filter) return;
+    selected = filter.dataset.category;
+    render();
+  });
+  search.addEventListener('input', render);
+  grid.addEventListener('click', async event => {
+    const button = event.target.closest('[data-join-hobby]');
+    const slug = event.target.closest('[data-hobby-id]')?.dataset.hobbyId;
+    const item = items.find(entry => entry.hobbySlug === slug);
+    if (!item) return;
+    if (!button) {
+      if (!event.target.closest('a')) location.href = feedLink(item);
+      return;
+    }
+    if (!loggedIn) {
+      showLoginModal(location.pathname + location.search);
+      return;
+    }
+    button.disabled = true;
+    try {
+      Object.assign(item, await sendCommunityRequest('/communities/' + encodeURIComponent(slug) + '/membership', {
+        joined: !item.joined,
+      }));
+      feedback.hidden = true;
+      render();
+    } catch (error) {
+      feedback.textContent = error.message;
+      feedback.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  const filterJoined = manage => {
+    if (!loggedIn) {
+      showLoginModal(location.pathname + location.search);
+      return;
+    }
+    showOnlyJoined = manage || !showOnlyJoined;
+    render();
+    if (manage) document.querySelector('.communityExplore').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  get('showJoined').addEventListener('click', () => filterJoined(false));
+  get('manageCommunityJoins').addEventListener('click', () => filterJoined(true));
+  get('clearCommunityFilters').addEventListener('click', () => {
+    selected = 'all';
+    search.value = '';
+    showOnlyJoined = false;
+    render();
+  });
+  const initial = new URLSearchParams(location.search).get('hobby');
+  search.value = items.find(item => item.hobbySlug === initial)?.hobby || '';
+  render();
 })();

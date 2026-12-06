@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using Hobby_Hub.Data;
 using Microsoft.EntityFrameworkCore;
 using Hobby_Hub.Services.Accounts;
+using Hobby_Hub.Services.Communities;
+using Hobby_Hub.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,7 +24,21 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
             .Where(profile => profile.IdentityUserId == accountId)
             .Select(profile => profile.ProfileImage)
             .SingleOrDefaultAsync(cancellationToken);
+        return PhotoResult(photo);
+    }
 
+    [Authorize(Roles = AccountRoles.User)]
+    [HttpGet("/communities/{slug}/avatars/{authorId:int}")]
+    public async Task<IActionResult> CommunityAvatar(string slug, int authorId,
+        [FromServices] CommunityService communities, CancellationToken token)
+    {
+        var memberId = await communities.MemberIdAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), token);
+        if (memberId is null) return NotFound();
+        return PhotoResult(await communities.AvatarAsync(slug, memberId.Value, authorId, token));
+    }
+
+    private IActionResult PhotoResult(string? photo)
+    {
         if (photo is null || !Regex.IsMatch(photo, @"^[a-f0-9]{32}\.(png|jpg)$"))
         {
             return NotFound();

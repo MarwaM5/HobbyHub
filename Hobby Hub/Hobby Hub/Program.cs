@@ -3,6 +3,7 @@ using Hobby_Hub.Models;
 using Hobby_Hub.Services.Email;
 using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Catalog;
+using Hobby_Hub.Services.Communities;
 using Hobby_Hub.Services.Discovery;
 using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Payments;
@@ -11,7 +12,9 @@ using Microsoft.EntityFrameworkCore;
 
 var seedRoles = args.Length == 1 && args[0] == "--seed-roles";
 var seedAdmin = args.Length == 1 && args[0] == "--seed-admin";
-var builder = WebApplication.CreateBuilder(seedRoles || seedAdmin ? Array.Empty<string>() : args);
+var seedCommunities = args.Length == 1 && args[0] == "--seed-communities";
+var seedCommunityMembers = args.Length == 1 && args[0] == "--seed-community-test-members";
+var builder = WebApplication.CreateBuilder(seedRoles || seedAdmin || seedCommunities || seedCommunityMembers ? Array.Empty<string>() : args);
 
 // Add services to the container.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
@@ -42,6 +45,7 @@ builder.Services.AddScoped<AccountRegistrationService>();
 builder.Services.AddScoped<MemberIdentityService>();
 builder.Services.AddScoped<MemberOverviewService>();
 builder.Services.AddScoped<CatalogReadService>();
+builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<DiscoveryQuestionReadService>();
 builder.Services.AddScoped<DiscoverySavedHobbies>();
 builder.Services.Configure<DiscoveryAiOptions>(builder.Configuration.GetSection("DiscoveryAi"));
@@ -62,6 +66,25 @@ builder.Services.AddScoped<ActivityPreviewClock>();
 builder.Services.AddScoped<AdminAccountService>();
 
 var app = builder.Build();
+
+if (seedCommunities || seedCommunityMembers)
+{
+    if (seedCommunityMembers && !app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Test members are available only in Development.");
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var services = scope.ServiceProvider;
+    var count = await CommunitySetup.SeedAsync(services.GetRequiredService<ApplicationDbContext>());
+    Console.WriteLine($"Created {count} missing communities.");
+    if (seedCommunityMembers)
+    {
+        await CommunitySetup.SeedMembersAsync(
+            services.GetRequiredService<UserManager<ApplicationUser>>(),
+            services.GetRequiredService<AccountRegistrationService>(),
+            builder.Configuration["Communities:TestMemberPassword"]);
+    }
+    return;
+}
 
 if (seedRoles || seedAdmin)
 {

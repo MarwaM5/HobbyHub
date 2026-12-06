@@ -1,20 +1,147 @@
-/* One feed per hobby. Posts and joins are demo state held in memory only. */
-(function(){
- const loggedIn=isLoggedIn();document.body.classList.toggle("hasUserSession",loggedIn);
- if(!loggedIn){const shell=document.querySelector(".hhUserApp"),main=document.querySelector(".hhUserMain");if(shell)shell.classList.remove("hhUserApp");if(main)main.classList.remove("hhUserMain");document.getElementById("hhUserHeaderSlot")?.remove();}
- const params=new URLSearchParams(location.search),hobbyId=params.get("id")||"photography",hobby=hobbies.find(h=>h.id===hobbyId)||hobbies.find(h=>h.id==="photography"),category=categories.find(c=>c.id===hobby.categoryId)||categories[0];
- mountSharedUi({userApp:loggedIn,active:"groups",title:hobby.name,subtitle:"Community feed"});
- const palette={pink:["#ed7052","#fbe3da"],orange:["#e69a4b","#fce9d9"],green:["#7da477","#e6eee2"]},colors=palette[category.tint]||palette.pink;
- const joined=new Set(memberships.filter(m=>m.userId===currentUser.id).map(m=>communities.find(c=>c.id===m.communityId)?.hobbyId));
- const community=communities.find(c=>c.hobbyId===hobby.id&&c.status==='active');
- if(!community){const main=document.querySelector('main');if(main)main.innerHTML='<section class="lsNotFound"><h2>Community unavailable</h2><p>This community is not currently active.</p></section>';return;}
- if(loggedIn&&params.get('joined')==='1'&&!joined.has(hobby.id)){joined.add(hobby.id);memberships.push({id:'member-'+Date.now(),userId:currentUser.id,communityId:community.id,joinedAt:new Date().toISOString()});}
- const posts=communityPosts.filter(p=>p.communityId===community?.id&&p.status==='visible').map(p=>{const author=users.find(u=>u.id===p.userId);return {...p,author:author?.name||'Member',initial:(author?.name||'M')[0],time:p.createdAt.slice(0,10),liked:false};});
- const memberCounts=Object.fromEntries(communities.map(c=>[c.hobbyId,memberships.filter(m=>m.communityId===c.id).length]));
- document.querySelector(".communityFeedHero").dataset.category = category.id;
- document.title=`${hobby.name} Community — HobbyHub`;document.getElementById("feedHobbyIcon").textContent=hobby.emoji||category.emoji;document.getElementById("feedCategory").textContent=`${category.name.toUpperCase()} COMMUNITY`;document.getElementById("feedCommunityTitle").textContent=`${hobby.name} Community`;document.getElementById("feedCommunityDescription").textContent=`A place to share what you’re learning, ask questions, and celebrate the little wins in ${hobby.name.toLowerCase()}.`;document.getElementById("feedMemberCount").textContent=`♡ ${memberCounts[hobby.id]||0} members`;document.getElementById("feedAboutText").textContent=`Share your questions, tips, and small wins with people who enjoy ${hobby.name.toLowerCase()} just as much as you do.`;
- document.getElementById("backToCommunities").href=buildUrl("communitiesBrowse",loggedIn?"?u=1":"");document.getElementById("relatedClassesLink").href=buildUrl("classesBrowse","?hobby="+encodeURIComponent(hobby.id)+(loggedIn?"&u=1":""));document.getElementById("relatedJourneyLink").href=buildUrl("journeyApp",loggedIn?"?u=1":"");
- const joinButton=document.getElementById("feedJoinButton"),form=document.getElementById("communityPostForm"),postText=document.getElementById("communityPostText"),list=document.getElementById("communityPostList");
+(() => {
+  const get = id => document.getElementById(id);
+  const data = JSON.parse(get('communityData').textContent);
+  const community = data?.community;
+  document.body.classList.add('hasUserSession');
+  mountSharedUi({ userApp: true, active: 'groups', title: community?.hobby || 'Communities', subtitle: 'Community feed' });
+  if (!community) {
+    document.querySelector('.communityFeedPage').innerHTML =
+      '<section class="communityFeedEmpty"><h2>Community unavailable</h2><p>This community is not currently active.</p><a class="hhBtn hhBtnOutline" href="' +
+      buildUrl('communitiesBrowse') + '">All communities</a></section>';
+    return;
+  }
+
+  const e = escapeHtml;
+  const slug = encodeURIComponent(community.hobbySlug);
+  const endpoint = '/communities/' + slug;
+  const [accent, tint] = ({
+    '#E6EEE2': ['#7da477', '#e6eee2'],
+    '#FCE9D9': ['#e69a4b', '#fce9d9'],
+  })[community.tint?.toUpperCase()] || ['#ed7052', '#fbe3da'];
+  const joinButton = get('feedJoinButton'), form = get('communityPostForm'), list = get('communityPostList');
+  const format = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'Asia/Amman' });
+  const date = value => format.format(new Date(value.endsWith('Z') ? value : value + 'Z'));
+
+  document.querySelector('.communityFeedHero').dataset.category = community.categorySlug;
+  document.title = community.name + ' — HobbyHub';
+  get('feedHobbyIcon').textContent = community.icon || '✦';
+  get('feedCategory').textContent = community.category.toUpperCase() + ' COMMUNITY';
+  get('feedCommunityTitle').textContent = community.name;
+  get('feedCommunityDescription').textContent = community.description ||
+    'A place to share what you’re learning, ask questions, and celebrate the little wins in ' + community.hobby.toLowerCase() + '.';
+  get('feedMemberCount').textContent = '♡ ' + community.members + ' members';
+  get('feedAboutText').textContent = 'Share your questions, tips, and small wins with people who enjoy ' + community.hobby.toLowerCase() + ' just as much as you do.';
+  get('backToCommunities').href = buildUrl('communitiesBrowse');
+  get('relatedClassesLink').href = buildUrl('classesBrowse', '?hobby=' + slug);
+  get('relatedJourneyLink').href = buildUrl('journeyApp');
+  document.querySelector('.composerAvatar').textContent = signedInMemberName().charAt(0).toUpperCase();
+  joinButton.classList.toggle('isJoined', community.joined);
+  joinButton.innerHTML = community.joined ? 'Joined <span>✓</span>' : 'Join community <span>＋</span>';
+  joinButton.setAttribute('aria-pressed', String(community.joined));
+
+  joinButton.addEventListener('click', async () => {
+    joinButton.disabled = true;
+    try {
+      await sendCommunityRequest(endpoint + '/membership', { joined: !community.joined });
+      location.reload();
+    } catch (error) {
+      showCommunityNotice(error.message);
+      joinButton.disabled = false;
+    }
+  });
+
+  if (!community.joined) {
+    get('communityPostText').readOnly = true;
+    get('feedPostCount').hidden = true;
+    form.querySelector('.composerFooter span').textContent =
+      'Join this community to read posts and take part in the conversation.';
+    form.noValidate = true;
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      showCommunityNotice('Join this community before sharing a post.');
+    });
+    return;
+  }
+
+  function avatar(item) {
+    const initial = e(item.author.charAt(0).toUpperCase() || 'M');
+    const image = item.avatarAuthorId
+      ? `<img alt="" src="${endpoint}/avatars/${item.avatarAuthorId}" loading="lazy">` : '';
+    return `<span class="postAvatar"><span aria-hidden="true">${initial}</span>${image}</span>`;
+  }
+
+  function helpfulButton(item, postId, isReply = false) {
+    const path = '/posts/' + postId + (isReply ? '/replies/' + item.id : '') + '/helpful';
+    return `<button type="button" class="postLikeButton ${item.isHelpful ? 'isLiked' : ''}" data-helpful-path="${path}" data-helpful="${item.isHelpful}" aria-pressed="${item.isHelpful}">♡ ${item.helpful} <span>Helpful</span></button>`;
+  }
+
+  function renderPosts(posts) {
+    const open = new Set([...list.querySelectorAll('details[open]')].map(thread => thread.dataset.thread));
+    const drafts = new Map([...list.querySelectorAll('[data-reply-post]')].map(form =>
+      [form.dataset.replyPost, form.elements.body.value]));
+    list.innerHTML = posts.map((post, index) => `<article class="communityPost" style="--post-accent:${accent};--post-tint:${tint};animation-delay:${(index % 10) * 55}ms">
+      <div class="communityPostHead">${avatar(post)}<div class="postAuthor"><strong>${e(post.author)}</strong><small>${e(date(post.createdAt))}</small></div></div>
+      <p>${e(post.body)}</p>
+      <div class="communityPostFoot"><span class="postReplyCount"><span>↩</span>${post.replies.length} ${post.replies.length === 1 ? 'reply' : 'replies'}</span>${helpfulButton(post, post.id)}</div>
+      <details data-thread="${post.id}" ${open.has(String(post.id)) ? 'open' : ''}><summary>Replies</summary>
+        ${post.replies.map(reply => `<article class="communityPost"><div class="communityPostHead">${avatar(reply)}<div class="postAuthor"><strong>${e(reply.author)}</strong><small>${e(date(reply.createdAt))}</small></div></div><p>${e(reply.body)}</p><div class="communityPostFoot">${helpfulButton(reply, post.id, true)}</div></article>`).join('')}
+        <form class="composerBody" data-reply-post="${post.id}"><label for="reply-${post.id}">Write a reply</label><textarea id="reply-${post.id}" name="body" rows="2" maxlength="500" required></textarea><div class="composerFooter"><button class="hhBtn hhBtnPrimary" type="submit">Reply</button></div></form>
+      </details>
+    </article>`).join('');
+    for (const form of list.querySelectorAll('[data-reply-post]')) {
+      form.elements.body.value = drafts.get(form.dataset.replyPost) || '';
+    }
+    get('feedPostCount').textContent = posts.length + (posts.length === 1 ? ' post' : ' posts');
+    get('communityFeedEmpty').hidden = posts.length > 0;
+  }
+
+  async function refresh() {
+    const response = await fetch(endpoint + '/feed');
+    if (response.status === 403 || response.redirected) {
+      location.reload();
+      return;
+    }
+    if (!response.ok) throw Error('Please reload to see the latest conversation.');
+    renderPosts((await response.json()).posts);
+  }
+
+  async function save(button, url, payload, onSuccess) {
+    button.disabled = true;
+    try {
+      await sendCommunityRequest(url, payload);
+      onSuccess?.();
+      await refresh();
+    } catch (error) {
+      showCommunityNotice(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const field = get('communityPostText');
+    save(get('communityPostButton'), endpoint + '/posts', { body: field.value }, () => { field.value = ''; });
+  });
+  list.addEventListener('click', event => {
+    const button = event.target.closest('[data-helpful-path]');
+    if (!button) return;
+    save(button, endpoint + button.dataset.helpfulPath, {
+      helpful: button.dataset.helpful !== 'true',
+    });
+  });
+  list.addEventListener('submit', event => {
+    const reply = event.target.closest('[data-reply-post]');
+    if (!reply) return;
+    event.preventDefault();
+    save(reply.querySelector('button[type="submit"]'), endpoint + '/posts/' + reply.dataset.replyPost + '/replies',
+      { body: reply.elements.body.value }, () => { reply.elements.body.value = ''; });
+  });
+  list.addEventListener('error', event => {
+    if (event.target.matches('.postAvatar img')) event.target.remove();
+  }, true);
+  renderPosts(data.posts);
+
  function showCommunityNotice(message){
   let overlay=document.getElementById("communityNoticeOverlay");
   if(!overlay){
@@ -42,11 +169,4 @@
   overlay.classList.add("isVisible");
   document.addEventListener("keydown",overlay._onNoticeKeydown);
  }
- function renderJoin(){const isJoined=joined.has(hobby.id);joinButton.classList.toggle("isJoined",isJoined);joinButton.innerHTML=isJoined?'Joined <span>✓</span>':'Join community <span>＋</span>';joinButton.setAttribute("aria-pressed",String(isJoined));}
- function renderPosts(){list.innerHTML=posts.map((p,i)=>`<article class="communityPost" style="--post-accent:${colors[0]};--post-tint:${colors[1]};animation-delay:${i*55}ms"><div class="communityPostHead"><span class="postAvatar">${escapeHtml(p.initial)}</span><div class="postAuthor"><strong>${escapeHtml(p.author)}</strong><small>${escapeHtml(p.time)}</small></div></div><p>${escapeHtml(p.text)}</p><div class="communityPostFoot"><span class="postReplyCount"><span>↩</span>${p.replies} replies</span><button type="button" class="postLikeButton ${p.liked?'isLiked':''}" data-like-post="${escapeHtml(p.id)}" aria-pressed="${p.liked}">♡ ${p.likes} <span>Helpful</span></button></div></article>`).join("");document.getElementById("feedPostCount").textContent=`${posts.length} ${posts.length===1?'post':'posts'}`;document.getElementById("communityFeedEmpty").hidden=!!posts.length;}
- joinButton.addEventListener("click",()=>{if(!loggedIn){showLoginModal();return}if(joined.has(hobby.id)){joined.delete(hobby.id);const i=memberships.findIndex(m=>m.userId===currentUser.id&&m.communityId===community?.id);if(i>=0)memberships.splice(i,1);}else if(community){joined.add(hobby.id);memberships.push({id:"member-"+Date.now(),userId:currentUser.id,communityId:community.id,joinedAt:new Date().toISOString()});}renderJoin()});
- form.addEventListener("submit",e=>{e.preventDefault();if(!loggedIn){showLoginModal();return}const text=postText.value.trim();if(!text)return;if(!joined.has(hobby.id)){showCommunityNotice("Join this community before sharing a post.");return}posts.unshift({id:`userPost${Date.now()}`,author:signedInMemberName(),initial:signedInMemberName().charAt(0).toUpperCase(),time:"Just now",type:"Question",text,replies:0,likes:0,liked:false});communityPosts.unshift({id:posts[0].id,communityId:community.id,userId:currentUser.id,text,createdAt:new Date().toISOString(),status:"visible",likes:0,replies:0});postText.value="";renderPosts()});
- list.addEventListener("click",e=>{const button=e.target.closest("[data-like-post]");if(!button)return;if(!loggedIn){showLoginModal();return}const post=posts.find(p=>p.id===button.dataset.likePost);if(!post)return;post.liked=!post.liked;post.likes=Math.max(0,post.likes+(post.liked?1:-1));renderPosts()});
- if(!loggedIn){const note=document.createElement("p");note.className="feedGuestNote";note.textContent="You’re welcome to look around. Join this community or post when you’re ready to create a free account.";form.before(note);postText.addEventListener("focus",()=>showLoginModal());}
- renderJoin();renderPosts();
 })();
