@@ -25,7 +25,7 @@
  <section class="adHero"><div class="adHeroArt ${category?'tint-'+category.tint:''}"><img class="adHeroCover featCardCover" src="${escapeHtml(cover)}" alt=""><span class="adBigEmoji">${escapeHtml(activity.emoji||'✦')}</span><span class="adOrb"></span><span class="adArtCaption">${escapeHtml(activity.type)}</span></div>
  <div class="adMainInfo"><div class="adBadges"><span class="adType">${escapeHtml(activity.type)}</span><span class="adDelivery">${online?escapeHtml(activity.delivery):'⌂ In person'}</span>${free?'<span class="adFree">Free experience</span>':''}</div><p class="adEyebrow">YOUR NEXT EXPERIENCE</p><h2>${escapeHtml(activity.title)}</h2><p class="adOrganizer">Hosted by <strong>${escapeHtml(activity.organizer||'HobbyHub partner')}</strong></p>
  <p class="adTaxonomy">Category: ${escapeHtml(category?category.name:'Activities')} <span>•</span> Hobby: ${escapeHtml(hobby?hobby.name:'Various')} <span>•</span> Level: ${escapeHtml(activity.level||'All levels')}</p>
- <div class="adMetaGrid">${!online?`<div><span>Location</span><strong>${escapeHtml(activityVenue(activity)||(alreadyEnrolled?'Venue details are currently unavailable. Contact HobbyHub for directions.':'Venue details are currently unavailable. Contact HobbyHub for the location.'))}</strong></div>`:''}<div><span>Activity dates &amp; session times</span><strong>${escapeHtml(schedule.dates)}<br>${escapeHtml(schedule.hours)}<br>${escapeHtml(schedule.days)}</strong></div><div><span>Duration</span><strong>${escapeHtml([...new Set([activity.duration,activity.sessions].filter(Boolean))].join(' · ')||'Details provided by host')}</strong></div><div><span>Spots available</span><strong class="adAvailable">${Number(activity.seats||0)} spots left</strong></div></div>
+ <div class="adMetaGrid">${!online?`<div><span>Location</span><strong>${escapeHtml(activityVenue(activity)||(alreadyEnrolled?'Venue details are currently unavailable. Contact HobbyHub for directions.':'Venue details are currently unavailable. Contact HobbyHub for the location.'))}</strong></div>`:''}<div><span>Activity dates &amp; session times</span><strong>${escapeHtml(schedule.dates)}<br>${escapeHtml(schedule.hours)}<br>${escapeHtml(schedule.days)}</strong>${schedule.individual?.length ? '<details><summary>View session times</summary><ul>' + schedule.individual.map(value => '<li>' + escapeHtml(value) + '</li>').join('') + '</ul></details>' : ''}</div><div><span>Duration</span><strong>${escapeHtml([...new Set([schedule.duration || activity.duration,activity.sessions].filter(Boolean))].join(' · ')||'Details provided by host')}</strong></div><div><span>Spots available</span><strong class="adAvailable">${Number(activity.seats||0)} spots left</strong></div></div>
  <div class="adDescription"><h3>About this experience</h3><p>${escapeHtml(activity.description||'A welcoming experience to explore your interests and build new skills.')}</p><h3>What you will learn</h3><p>${escapeHtml(activity.whatYouLearn||'Explore the activity, practice at your own pace, and build confidence.')}</p></div>
  </div><aside class="adPriceCard"><p>Price</p><div class="adPrice ${free?'isFree':''}">${price}</div><small>${free?'No payment needed to enroll.':'Secure checkout for paid activities.'}</small><button class="hhBtn hhBtnPrimary adEnroll" id="btnEnroll">${alreadyEnrolled&&online?'Continue to Live Session':alreadyEnrolled?'Continue to my enrollments':free?'Enroll for free':'Enroll now'} <span>→</span></button><p class="adCardNote">${alreadyEnrolled?(online?'Your enrollment is confirmed. Open your online session when it is time to join.':'Your enrollment is confirmed. Check the venue and schedule for your session.'):(online?'Your online session will be available after enrollment.':'Review the venue and schedule above before booking.')}</p></aside></section>
  <div class="adInfoNote"><span>✦</span><p>${online?'Open your online session after enrolling.':'Bring your curiosity — all listed details are provided by the activity host.'}</p></div>`;
@@ -64,15 +64,3 @@
   location.href=buildUrl('checkout','?id='+encodeURIComponent(activity.id)+'&u=1');
  });
 })();
-
-function databaseSchedule(sessions) {
- const dates = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Amman" });
- const times = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "Asia/Amman" });
- if (sessions.length === 0) return { dates: "Date to be confirmed", hours: "Time to be confirmed", days: "" };
- const asUtc = value => new Date(value.endsWith("Z") ? value : value + "Z");
- return {
-  dates: sessions.map(session => dates.format(asUtc(session.startsAt))).join(", "),
-  hours: sessions.map(session => `${times.format(asUtc(session.startsAt))}–${times.format(asUtc(session.endsAt))}`).join(", "),
-  days: "Amman time"
- };
-}

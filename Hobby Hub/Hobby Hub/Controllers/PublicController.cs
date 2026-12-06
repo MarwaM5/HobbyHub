@@ -21,7 +21,8 @@ public class PublicController(CatalogReadService catalog, PublishedActivityReadS
     public IActionResult Contact() => View();
 
     [HttpGet("/pages/partner/partner.html")]
-    public IActionResult Partner() => View();
+    public async Task<IActionResult> Partner(CancellationToken cancellationToken) =>
+        View(await catalog.GetCategoriesAsync(cancellationToken));
 
     [HttpGet("/pages/privacy/privacy.html")]
     public IActionResult Privacy() => View();

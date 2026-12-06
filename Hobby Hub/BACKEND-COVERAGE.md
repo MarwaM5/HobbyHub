@@ -35,6 +35,12 @@ Baseline: 35 product routes, grouped below. Website controls run in the browser.
 
 Shared dependency across product routes: navigation and footer, route/query preservation, responsive menus, focus/keyboard behavior, asset paths and animation lifecycle. Login and Signup preserve their distinct shell. Static and dynamically generated controls are indexed in FRONTEND-CONTROLS.md. The index is a code inventory and needs runtime reconciliation before claiming exhaustive control coverage.
 
+## Follow-up after Phase 6 acceptance
+
+- Audit phone fields across the site. Agree on consistent validation, input behavior and error messages for the same kind of phone number on both the client and server. Review existing saved values and preserve the separate formats accepted for CliQ aliases, email addresses and IBANs.
+- Review Admin's **Edit activity details** against the original frontend. Clarify where it is available, which fields it edits, and that saving a draft does not contact the organizer. Verify that changes to agreed terms require a newly shared offer and a recorded reply to that version.
+- Reproduce the Admin **Save draft** button that appears to do nothing in the Phase 6 workflow. Verify submission, visible feedback, and that the draft persists and reopens correctly.
+
 ## Follow-up: Visual Studio Debug exits during profile photo save
 
 Marwa reproduced a connection refusal after saving a profile photo while running under the Visual Studio debugger. The Debug output ends with completed EF Core profile queries followed by `Hobby Hub.exe` exiting with `4294967295 (0xffffffff)`. The supplied log contains no exception. Running without debugging succeeded with the same image. The Visual Studio build also saved and served that image over HTTPS in the isolated test database. After Phase 4, reproduce under the debugger and capture the first exception or the process termination event before choosing a fix.

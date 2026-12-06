@@ -1226,11 +1226,7 @@ function activityDateTime(value, label = 'Date and time') {
     throw Error('Enter a valid ' + label.toLowerCase() + '.');
   return new Date(value + ':00+03:00').getTime();
 }
-function publicationWindow(value, requireAll = false) {
-  const any = value.publishAt || value.bookingClosesAt || value.featuredStartsAt || value.featuredEndsAt;
-  if (!any && !requireAll) return null;
-  const start = activityDateTime(value.publishAt, 'Publication start'),
-    close = activityDateTime(value.bookingClosesAt, 'Booking deadline');
+function publicationSessionStart(value) {
   const date = new Date(value.date);
   if (Number.isNaN(date.getTime())) throw Error('Enter the activity start date.');
   const day = /^\d{4}-\d{2}-\d{2}$/.test(value.date)
@@ -1249,9 +1245,16 @@ function publicationWindow(value, requireAll = false) {
       ':' +
       match[2];
   }
-  const event = activityDateTime(day + 'T' + clock, 'Activity start');
+  return activityDateTime(day + 'T' + clock, 'Activity start');
+}
+function publicationWindow(value, requireAll = false, { checkSession = true } = {}) {
+  const any = value.publishAt || value.bookingClosesAt || value.featuredStartsAt || value.featuredEndsAt;
+  if (!any && !requireAll) return null;
+  const start = activityDateTime(value.publishAt, 'Publication start'),
+    close = activityDateTime(value.bookingClosesAt, 'Booking deadline');
   if (close <= start) throw Error('Booking must close after publication begins.');
-  if (close > event) throw Error('Booking must close at or before the activity starts.');
+  if (checkSession && close > publicationSessionStart(value))
+    throw Error('Booking must close at or before the activity starts.');
   let featuredHours = 0;
   if (value.isFeatured) {
     const from = activityDateTime(value.featuredStartsAt, 'Homepage start'),
@@ -1293,7 +1296,10 @@ function isActivityFeatured(activity, now = demoNow()) {
     return false;
   }
 }
-function validateActivityRequest(input) {
+function activityRequestClock(value) {
+  return /^([01]\d|2[0-3]):[0-5]\d(?::00(?:\.0+)?)?$/.test(value || '') ? value.slice(0, 5) : '';
+}
+function validateActivityRequest(input, hobbyIds = hobbies.map(hobby => hobby.id)) {
   const a = { ...input };
   if (a.sessionDays) {
     const pattern = calculateRequestSchedule(a.date, a.endDate, a.sessionDays);
@@ -1322,7 +1328,7 @@ function validateActivityRequest(input) {
   ])
     if (!String(a[key] ?? '').trim()) throw Error('Complete the activity details: ' + key + '.');
   if (
-    !hobbies.some((h) => h.id === a.hobbyId) ||
+    !hobbyIds.includes(a.hobbyId) ||
     !['Class', 'Event', 'Training'].includes(a.type) ||
     !['inperson', 'online'].includes(a.delivery)
   )
@@ -1338,13 +1344,12 @@ function validateActivityRequest(input) {
     )
       throw Error('Enter a valid activity date.');
   }
-  if (
-    a.endDate < a.date ||
-    !/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time) ||
-    !/^([01]\d|2[0-3]):[0-5]\d$/.test(a.endTime) ||
-    a.endTime <= a.time
-  )
-    throw Error('Activity end date/time must follow its start date/time.');
+  if (a.endDate < a.date) throw Error('Last session date must be on or after the first session date.');
+  a.time = activityRequestClock(a.time);
+  a.endTime = activityRequestClock(a.endTime);
+  if (!a.time) throw Error('Enter a valid session start time.');
+  if (!a.endTime) throw Error('Enter a valid session end time.');
+  if (a.endTime <= a.time) throw Error('Session end time must be after its start time on the same day.');
   if (a.title.trim().length < 3 || a.title.length > 150 || a.description.trim().length < 10)
     throw Error('Use a clear activity title and a description of at least 10 characters.');
   a.seats = Number(a.seats);
@@ -1367,30 +1372,6 @@ function validateActivityRequest(input) {
   delete a.status;
   return a;
 }
-function requestActivityPrefill(requestId) {
-  const request = contactMessages.find((r) => r.id === requestId);
-  if (!request?.activityRequest) throw Error('Activity request not found.');
-  const existing = activities.find((a) => a.sourceContactId === requestId);
-  if (existing) return { existingId: existing.id };
-  const organizer = organizers.find(
-    (o) => o.id === request.organizerId || o.email.toLowerCase() === request.email.toLowerCase(),
-  );
-  if (!organizer) throw Error('Add or link the organizer before preparing the activity.');
-  const a = validateActivityRequest(request.activityRequest),
-    h = hobbies.find((h) => h.id === a.hobbyId);
-  const quote = quoteActivityPublication(a);
-  return {
-    ...a,
-    organizerId: organizer.id,
-    categoryId: h.categoryId,
-    sourceContactId: requestId,
-    status: 'draft',
-    imageUrl: request.coverImageData || request.imageReference || '',
-    commissionPercent: 15,
-    featuredFeeFils: quote.featuredFeeFils,
-    listingFeeFils: quote.listingFeeFils,
-  };
-}
 function updateActivityRequestStatus(id, status) {
   const r = contactMessages.find((r) => r.id === id);
   if (!r?.activityRequest) throw Error('Request not found.');
@@ -1399,10 +1380,11 @@ function updateActivityRequestStatus(id, status) {
   return r;
 }
 
-function quoteActivityPublication(activity, rates = platformSettings.requestPricing) {
+function quoteActivityPublication(activity, rates = platformSettings.requestPricing, options) {
   const period = publicationWindow(
     { ...activity, featuredStartsAt: activity.publishAt, featuredEndsAt: activity.bookingClosesAt },
     true,
+    options,
   );
   const amount = HobbyHubService.toFils(activity.priceJod);
   const freeRate = Number(rates.freeListingDailyFils),
@@ -1435,79 +1417,13 @@ function saveRequestPricing(values) {
   return result;
 }
 function validateOrganizerPayout(values) {
+  const identifier = String(values.identifier ?? '').trim();
+  if (values.method === 'cliq' && /^\+?[0-9]+$/.test(identifier) && !/^07[789]\d{7}$/.test(identifier)) {
+    throw Error('Use 10 digits starting with 077, 078 or 079.');
+  }
   const result = SettlementService.validateRecipient({ ...values, checkedWithOrganizer: true });
   return { ...result, checkedWithOrganizer: false };
 }
-function requestQuoteSource(request) {
-  return activities.find((a) => a.sourceContactId === request.id) || request.activityRequest;
-}
-function prepareOrganizerQuote(id) {
-  const request = contactMessages.find((r) => r.id === id);
-  if (!request?.activityRequest) throw Error('Activity request not found.');
-  const source = requestQuoteSource(request);
-  const quote = quoteActivityPublication(source);
-  if (request.publicationReceipt) {
-    if (
-      ['publishAt', 'bookingClosesAt', 'priceJod', 'isFeatured', 'totalFils'].some(
-        (k) => quote[k] !== request.agreement[k],
-      )
-    )
-      throw Error('A payment is already recorded. Reconcile it before changing paid terms.');
-    return request.agreement;
-  }
-  request.agreement = {
-    ...quote,
-    status: 'prepared',
-    preparedAt: new Date(demoNow()).toISOString(),
-    account: { ...platformSettings.receivingAccount },
-  };
-  return request.agreement;
-}
-function recordOrganizerDecision(id, input) {
-  const request = contactMessages.find((r) => r.id === id),
-    offer = request?.agreement;
-  if (!offer) throw Error('Prepare the offer first.');
-  if (
-    !['accepted', 'declined', 'changesRequested'].includes(input.decision) ||
-    !['email', 'phone', 'whatsapp'].includes(input.channel)
-  )
-    throw Error('Choose the reply and contact channel.');
-  const reference = String(input.reference || '').trim();
-  if (reference.length < 5 || reference.length > 300 || input.confirmed !== true)
-    throw Error('Record the organizer’s actual reply and confirm you received it.');
-  Object.assign(offer, {
-    status: input.decision,
-    channel: input.channel,
-    replyReference: reference,
-    repliedAt: new Date(demoNow()).toISOString(),
-  });
-  return offer;
-}
-function organizerQuoteText(request) {
-  const offer = request.agreement;
-  if (!offer) throw Error('Prepare the offer first.');
-  const fmt = HobbyHubService.money,
-    account = offer.account;
-  return [
-    'HobbyHub activity proposal — ' + requestQuoteSource(request).title,
-    'Organizer: ' + request.businessName,
-    'Publication: ' + offer.publishAt + ' → ' + offer.bookingClosesAt + ' (Amman UTC+03:00)',
-    'Display period: ' + formatDisplayPeriod(offer.publicationHours),
-    'Paid-booking commission: 15%. Free bookings: no booking commission.',
-    'Free-activity publication: ' + fmt(offer.listingFeeFils),
-    'Homepage placement: ' + fmt(offer.featuredFeeFils),
-    'Total publication/placement fees: ' + fmt(offer.totalFils),
-    'Daily rates are prorated to the actual hours and rounded to the nearest fils.',
-    offer.totalFils
-      ? account?.holder && account?.identifier
-        ? 'Pay HobbyHub: ' +
-          [account.holder, account.method, account.provider, account.identifier].filter(Boolean).join(' · ')
-        : 'Payment instructions pending: admin must configure HobbyHub’s receiving account before requesting a transfer.'
-      : 'No fixed publication payment due.',
-    'Please reply to confirm or decline these dates and fees. No publication is approved by this quotation alone.',
-  ].join('\n');
-}
-
 function calculateRequestSchedule(first, last, days) {
   const start = new Date(first + 'T00:00:00Z'),
     end = new Date(last + 'T00:00:00Z');
@@ -1543,28 +1459,6 @@ function requestStage(request) {
   if (request.agreement?.status !== 'accepted') return request.agreement ? 'reply' : 'review';
   if (request.agreement.totalFils > 0 && !request.publicationReceipt) return 'payment';
   return 'publish';
-}
-function recordPublicationReceipt(id, input) {
-  const r = contactMessages.find((r) => r.id === id);
-  if (r?.agreement?.status !== 'accepted') throw Error('Record organizer approval first.');
-  if (r.publicationReceipt) throw Error('This receipt is already recorded.');
-  if (
-    input.confirmed !== true ||
-    HobbyHubService.toFils(input.amountJod) !== r.agreement.totalFils ||
-    String(input.reference || '').trim().length < 3 ||
-    !isValidPaymentDay(input.receivedOn) ||
-    input.receivedOn > new Date(demoNow()).toISOString().slice(0, 10)
-  )
-    throw Error('Confirm the exact amount, payment date and transfer reference.');
-  if (contactMessages.some((x) => x.publicationReceipt?.reference === input.reference.trim()))
-    throw Error('This payment reference is already used.');
-  r.publicationReceipt = {
-    amountFils: r.agreement.totalFils,
-    reference: input.reference.trim(),
-    receivedOn: input.receivedOn,
-    recordedAt: new Date(demoNow()).toISOString(),
-  };
-  return r.publicationReceipt;
 }
 function reconcileRequestReceipt(id) {
   const r = contactMessages.find((r) => r.id === id);

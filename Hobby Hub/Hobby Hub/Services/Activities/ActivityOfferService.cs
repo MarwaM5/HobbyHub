@@ -1,0 +1,135 @@
+using System.Data;
+using Hobby_Hub.Areas.Admin.ViewModels;
+using Hobby_Hub.Data;
+using Hobby_Hub.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Hobby_Hub.Services.Activities;
+
+public class ActivityOfferService(ApplicationDbContext database)
+{
+    private const long DailyListingFils = 1000;
+    private const long DailyHomeFils = 1000;
+
+    public static long FeeForPeriod(DateTime start, DateTime end, long dailyRate) =>
+        (long)Math.Round((decimal)(end - start).Ticks * dailyRate / TimeSpan.TicksPerDay, MidpointRounding.AwayFromZero);
+
+    public async Task<string?> PrepareAsync(int id, string? accountId, ActivityOfferForm form, CancellationToken token)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        var request = await database.ActivityRequests.FindAsync([id], token);
+        if (request is null) return "This request is no longer available.";
+        var latest = await LatestAsync(id, token);
+        if ((latest?.OfferId ?? 0) != form.OfferId) return StaleOffer;
+        if (request.ReviewStatus is not ("Review" or "AwaitingReply" or "ChangesRequested" or "Declined"))
+            return "This request already has an accepted offer.";
+
+        var adminId = await database.UserProfiles.Where(profile => profile.IdentityUserId == accountId)
+            .Select(profile => (int?)profile.UserId).SingleOrDefaultAsync(token);
+        if (adminId is null) return "The signed-in administrator profile is unavailable.";
+
+        var activity = await database.Activities.SingleAsync(item => item.ActivityId == request.ActivityId, token);
+        if (activity.BookingClosesAt <= DateTime.UtcNow) return "Set a future booking deadline before preparing the offer.";
+        if (form.Method is not null and not "cliq") return "Use CliQ for new receiving details.";
+        var method = ActivitySubmissionRules.PayoutMethod(form.Method);
+        if (form.Method is not null)
+        {
+            var error = ActivitySubmissionRules.ValidateReceivingDetails(form.AccountName, form.Provider,
+                form.Method, form.AccountNumber);
+            if (error is not null) return error;
+        }
+        if (request.ReviewStatus == "AwaitingReply" && form.Method is null)
+            return "Update the receiving details or record the organizer’s reply.";
+
+        var offer = new ActivityOffer
+        {
+            RequestId = id, VersionNumber = (latest?.VersionNumber ?? 0) + 1,
+            PreparedByUserId = adminId.Value, PreparedAt = DateTime.UtcNow,
+            PublishAt = activity.PublishAt, BookingClosesAt = activity.BookingClosesAt,
+            IsHomepageFeatured = activity.IsHomepageFeatured, TicketPriceFils = activity.TicketPriceFils,
+            CommissionPercent = activity.CommissionPercent,
+            ListingFeeFils = activity.TicketPriceFils == 0 ? FeeForPeriod(activity.PublishAt, activity.BookingClosesAt, DailyListingFils) : 0,
+            HomepageFeeFils = activity.IsHomepageFeatured ? FeeForPeriod(activity.PublishAt, activity.BookingClosesAt, DailyHomeFils) : 0,
+            ReceivingAccountName = form.AccountName?.Trim() ?? latest?.ReceivingAccountName,
+            ReceivingMethod = method ?? latest?.ReceivingMethod,
+            ReceivingProvider = form.Provider?.Trim() ?? latest?.ReceivingProvider,
+            ReceivingAccountNumber = form.AccountNumber?.Trim() ?? latest?.ReceivingAccountNumber
+        };
+        database.ActivityOffers.Add(offer);
+        request.ReviewStatus = "AwaitingReply";
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return null;
+    }
+
+    public async Task<string?> ReplyAsync(int id, ActivityOfferReplyForm form, CancellationToken token)
+    {
+        if (!form.Confirmed || form.Decision is not ("Accepted" or "ChangesRequested" or "Declined") ||
+            form.Channel is not ("email" or "phone" or "whatsapp") || string.IsNullOrWhiteSpace(form.Reference))
+            return "Confirm the organizer’s actual reply and enter its channel and dated reference.";
+
+        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        var request = await database.ActivityRequests.FindAsync([id], token);
+        if (request is null) return "This request is no longer available.";
+        var offer = await LatestAsync(id, token);
+        if (request.ReviewStatus != "AwaitingReply" || offer is null || offer.OfferId != form.OfferId || offer.ReplyDecision is not null)
+            return StaleOffer;
+        var feeDue = offer.ListingFeeFils + offer.HomepageFeeFils > 0;
+        if (form.Decision == "Accepted" && feeDue && offer.ReceivingMethod is null)
+            return "Save HobbyHub’s receiving details and share the updated offer before recording acceptance.";
+
+        // At this point the admin confirms the offer was sent and the reply was received.
+        var recordedAt = DateTime.UtcNow;
+        offer.SentAt ??= recordedAt;
+        offer.RepliedAt = recordedAt;
+        offer.ReplyDecision = form.Decision;
+        offer.ReplyChannel = ActivitySubmissionRules.ContactMethod(form.Channel);
+        offer.ReplyReference = form.Reference.Trim();
+        request.ReviewStatus = form.Decision == "Accepted" ? (feeDue ? "AwaitingFees" : "ReadyToPublish") : form.Decision;
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return null;
+    }
+
+    public async Task<string?> EditAsync(int id, ActivityProposalEditForm form, CancellationToken token)
+    {
+        if (form.PriceJod is null or < 0 or > long.MaxValue / 1000m || decimal.Round(form.PriceJod.Value, 3) != form.PriceJod ||
+            form.PublishAt.Year < 2000 || form.BookingClosesAt.Year < 2000)
+            return "Check the ticket price and publication dates.";
+        var start = ActivitySubmissionRules.ToUtc(form.PublishAt);
+        var deadline = ActivitySubmissionRules.ToUtc(form.BookingClosesAt);
+
+        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        var request = await database.ActivityRequests.FindAsync([id], token);
+        if (request is null) return "This request is no longer available.";
+        var latest = await LatestAsync(id, token);
+        if ((latest?.OfferId ?? 0) != form.OfferId) return StaleOffer;
+        if (request.ReviewStatus is not ("Review" or "ChangesRequested" or "Declined" or "AwaitingReply"))
+            return "This request already has an accepted offer.";
+
+        var activity = await database.Activities.SingleAsync(item => item.ActivityId == request.ActivityId, token);
+        var firstSession = await database.ActivitySessions.Where(item => item.ActivityId == activity.ActivityId)
+            .MinAsync(item => (DateTime?)item.StartsAt, token);
+        if (firstSession is null || start >= deadline || deadline > firstSession || deadline <= DateTime.UtcNow)
+            return "Set a future booking deadline after the display start and at or before the first session.";
+
+        activity.Title = form.Title.Trim();
+        activity.Description = form.Description.Trim();
+        activity.Capacity = form.Capacity;
+        activity.PublishAt = start;
+        activity.BookingClosesAt = deadline;
+        activity.TicketPriceFils = (long)(form.PriceJod.Value * 1000);
+        activity.CommissionPercent = activity.TicketPriceFils > 0 ? 15 : 0;
+        activity.IsHomepageFeatured = form.IsHomepageFeatured;
+        request.ReviewStatus = "Review";
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return null;
+    }
+
+    private Task<ActivityOffer?> LatestAsync(int id, CancellationToken token) =>
+        database.ActivityOffers.Where(offer => offer.RequestId == id)
+            .OrderByDescending(offer => offer.VersionNumber).FirstOrDefaultAsync(token);
+
+    private const string StaleOffer = "The offer has changed or the reply was already recorded. Reopen the request to continue.";
+}

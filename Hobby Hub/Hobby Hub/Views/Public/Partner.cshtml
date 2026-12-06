@@ -1,3 +1,4 @@
+@model System.Collections.Generic.List<Hobby_Hub.ViewModels.Catalog.CatalogCategoryViewModel>
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{ Layout = null; }<!doctype html>
 <html lang="en">
@@ -102,6 +103,7 @@
             </div>
           </div>
           <form id="contactForm" novalidate>
+            @Html.AntiForgeryToken()
             <div class="formRow">
               <div class="fieldGroup">
                 <label for="contactName">Your name <span>*</span></label
@@ -146,7 +148,7 @@
                   ><input
                     id="contactPhone"
                     name="phone"
-                    maxlength="14"
+                    maxlength="10"
                     type="tel"
                     inputmode="numeric"
                     placeholder="0791234567"
@@ -413,8 +415,7 @@
               <div class="fieldGroup">
                 <label for="requestCover">Cover image (optional for initial review)</label
                 ><input id="requestCover" type="file" accept="image/jpeg,image/png,image/webp" /><small
-                  >JPG, PNG or WebP, up to 5 MB. A compressed copy is saved locally for this demo. Server
-                  uploads come with the backend.</small
+                  >JPG, PNG or WebP, up to 5 MB. The image is sent with your request for admin review.</small
                 ><img
                   id="requestImagePreview"
                   class="requestImagePreview"
@@ -451,19 +452,17 @@
                   <div class="fieldGroup">
                     <label for="payoutMethod">Receiving method</label
                     ><select id="payoutMethod">
-                      <option value="wallet">Mobile wallet</option>
                       <option value="cliq">CliQ</option>
-                      <option value="bank">Bank / IBAN</option>
                     </select>
                   </div>
                 </div>
                 <div class="formRow">
                   <div class="fieldGroup">
                     <label for="payoutProvider">Bank or wallet provider *</label
-                    ><input id="payoutProvider" maxlength="120" placeholder="Your bank or wallet provider" />
+                    ><input id="payoutProvider" maxlength="100" placeholder="Your bank or wallet provider" />
                   </div>
                   <div class="fieldGroup">
-                    <label id="payoutIdentifierLabel" for="payoutIdentifier">Wallet mobile number *</label
+                    <label id="payoutIdentifierLabel" for="payoutIdentifier">CliQ alias, registered email or mobile *</label
                     ><input id="payoutIdentifier" maxlength="80" placeholder="0791234567" />
                   </div>
                 </div>
@@ -528,6 +527,7 @@
     <script src="../../shared/js/demo-store.js"></script>
     <script src="../../shared/js/utils.js"></script>
     <script src="../../shared/js/components.js"></script>
+    <script type="application/json" id="partnerCatalog">@Json.Serialize(Model)</script>
     <script src="partner.js"></script>
   </body>
 </html>
