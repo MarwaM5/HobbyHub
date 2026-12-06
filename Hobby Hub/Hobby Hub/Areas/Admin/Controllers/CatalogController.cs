@@ -102,6 +102,7 @@ public class CatalogController(ApplicationDbContext database, IWebHostEnvironmen
         hobby.StarterStep = form.StarterStep.Trim();
         hobby.StartingRequirements = form.StartingRequirements.Trim();
         hobby.HomeImagePath = form.HomeImagePath;
+        if (form.Id == 0) database.Communities.Add(Hobby_Hub.Services.Communities.CommunitySetup.CreateFor(hobby));
         return await SaveAsync(cancellationToken);
     }
 

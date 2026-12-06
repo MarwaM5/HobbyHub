@@ -27,6 +27,7 @@ namespace Hobby_Hub.Data
         public DbSet<CommunityPost> CommunityPosts { get; set; }
         public DbSet<CommunityPostReply> CommunityPostReplies { get; set; }
         public DbSet<PostReaction> PostReactions { get; set; }
+        public DbSet<CommunityReplyReaction> CommunityReplyReactions { get; set; }
         public DbSet<Goal> Goals { get; set; }
         public DbSet<GoalMilestone> GoalMilestones { get; set; }
         public DbSet<GoalNote> GoalNotes { get; set; }
@@ -107,6 +108,7 @@ namespace Hobby_Hub.Data
             ConfigureCommunityPosts(builder);
             ConfigureCommunityPostReplies(builder);
             ConfigurePostReactions(builder);
+            ConfigureReplyReactions(builder);
             ConfigureGoals(builder);
             ConfigureGoalMilestones(builder);
             ConfigureGoalNotes(builder);
@@ -498,7 +500,7 @@ namespace Hobby_Hub.Data
             });
 
             community.HasKey(x => x.CommunityId);
-            community.HasOne<Hobby>()
+            community.HasOne(x => x.Hobby)
                 .WithOne()
                 .HasForeignKey<Community>(x => x.HobbyId)
                 .OnDelete(DeleteBehavior.NoAction);
@@ -594,6 +596,18 @@ namespace Hobby_Hub.Data
                 .OnDelete(DeleteBehavior.NoAction);
             postReaction.Property(x => x.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
             postReaction.HasKey(x => new { x.PostId, x.UserId });
+        }
+
+        private static void ConfigureReplyReactions(ModelBuilder builder)
+        {
+            var reaction = builder.Entity<CommunityReplyReaction>();
+            reaction.ToTable("CommunityReplyReactions");
+            reaction.HasKey(item => new { item.ReplyId, item.UserId });
+            reaction.HasOne<CommunityPostReply>().WithMany().HasForeignKey(item => item.ReplyId)
+                .OnDelete(DeleteBehavior.NoAction);
+            reaction.HasOne<UserProfile>().WithMany().HasForeignKey(item => item.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
+            reaction.Property(item => item.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
         }
 
         private static void ConfigureGoals(ModelBuilder builder)

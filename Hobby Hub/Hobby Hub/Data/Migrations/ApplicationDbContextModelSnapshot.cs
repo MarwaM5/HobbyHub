@@ -649,6 +649,26 @@ namespace Hobby_Hub.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Hobby_Hub.Models.CommunityReplyReaction", b =>
+                {
+                    b.Property<int>("ReplyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.HasKey("ReplyId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CommunityReplyReactions", (string)null);
+                });
+
             modelBuilder.Entity("Hobby_Hub.Models.ContactMessage", b =>
                 {
                     b.Property<int>("MessageId")
@@ -1915,11 +1935,13 @@ namespace Hobby_Hub.Data.Migrations
 
             modelBuilder.Entity("Hobby_Hub.Models.Community", b =>
                 {
-                    b.HasOne("Hobby_Hub.Models.Hobby", null)
+                    b.HasOne("Hobby_Hub.Models.Hobby", "Hobby")
                         .WithOne()
                         .HasForeignKey("Hobby_Hub.Models.Community", "HobbyId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("Hobby");
                 });
 
             modelBuilder.Entity("Hobby_Hub.Models.CommunityMembership", b =>
@@ -1963,6 +1985,21 @@ namespace Hobby_Hub.Data.Migrations
                     b.HasOne("Hobby_Hub.Models.CommunityPost", null)
                         .WithMany()
                         .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Hobby_Hub.Models.CommunityReplyReaction", b =>
+                {
+                    b.HasOne("Hobby_Hub.Models.CommunityPostReply", null)
+                        .WithMany()
+                        .HasForeignKey("ReplyId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Hobby_Hub.Models.UserProfile", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
