@@ -5,6 +5,7 @@ using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Catalog;
 using Hobby_Hub.Services.Discovery;
 using Hobby_Hub.Services.Activities;
+using Hobby_Hub.Services.Payments;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -49,6 +50,13 @@ builder.Services.AddScoped<PublishedActivityReadService>();
 builder.Services.AddScoped<ActivitySubmissionService>();
 builder.Services.AddScoped<ActivityOfferService>();
 builder.Services.AddScoped<ActivityPublicationService>();
+builder.Services.AddScoped<FreeEnrollmentService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<PaidEnrollmentService>();
+builder.Services.AddScoped<OrganizerSettlementService>();
+builder.Services.AddScoped<CliqCheckoutService>();
+builder.Services.AddHttpClient<CliqSandboxClient>(client => client.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ActivityPreviewClock>();
 builder.Services.AddScoped<AdminAccountService>();

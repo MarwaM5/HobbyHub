@@ -1,0 +1,120 @@
+{
+  "info": {
+    "name": "HobbyHub – JoPACC CliQ Sandbox",
+    "description": "Academy development gateway only. Uses synthetic payment data. Initiation and status are separate; receiving a message ID does not confirm settlement. Keep the same attemptKey when retrying one uncertain initiation. Clear attemptKey before a separate test payment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "https://jpcjofsdev.apigw-az-eu.webmethods.io"
+    },
+    {
+      "key": "pisPath",
+      "value": "gateway/RFC%20-%20Payment%20Initiation%20Services%20%28PIS%29/v0.4.3/PIS"
+    },
+    {
+      "key": "attemptKey",
+      "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Initiate sandbox payment",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"attemptKey\")) {",
+              "  pm.collectionVariables.set(\"attemptKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "}",
+              "pm.collectionVariables.unset(\"messageId\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sandbox accepted the HTTP request\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+              "if (pm.response.code >= 200 && pm.response.code < 300) {",
+              "  const payment = pm.response.json();",
+              "  pm.test(\"Provider returned a message ID\", () => pm.expect(payment.messageId).to.be.a(\"string\").and.not.empty);",
+              "  if (payment.messageId) pm.collectionVariables.set(\"messageId\", payment.messageId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{gateway}}/{{pisPath}}/initiation",
+        "header": [
+          {
+            "key": "x-interactions-id",
+            "value": "{{$guid}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-idempotency-key",
+            "value": "{{attemptKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "raw": "{\n  \"groupHeader\": {\n    \"batchBooking\": \"true\",\n    \"numberOfTrx\": \"1\",\n    \"paymentMethod\": \"DOMESTIC.CLIQ\",\n    \"totalTrxAmount\": {\n      \"amount\": 25,\n      \"currency\": \"JOD\"\n    },\n    \"batchPurpose\": \"PIS.IPS.Initiation.ecom\"\n  },\n  \"instructionsInfo\": [\n    {\n      \"trxAmount\": {\n        \"amount\": 25,\n        \"currency\": \"JOD\"\n      },\n      \"identifications\": {\n        \"endToEnd\": \"HH-{{attemptKey}}\"\n      },\n      \"remittanceInformation\": {\n        \"unstructured\": [\n          \"HobbyHub academy sandbox checkout test\"\n        ]\n      }\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Check payment status",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const messageId = pm.collectionVariables.get(\"messageId\");",
+              "if (!messageId) throw new Error(\"Run a successful sandbox initiation first.\");",
+              "pm.variables.set(\"encodedMessageId\", encodeURIComponent(messageId));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Sandbox returned the status response\", () => pm.expect(pm.response.code).to.equal(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/{{pisPath}}/initiation/{{encodedMessageId}}",
+        "header": [
+          {
+            "key": "x-interactions-id",
+            "value": "{{$guid}}"
+          }
+        ]
+      }
+    }
+  ]
+}

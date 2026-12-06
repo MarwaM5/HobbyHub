@@ -21,6 +21,7 @@ public class PublishedActivityReadService(ApplicationDbContext database, Activit
     public Task<List<ActivityCardViewModel>> GetBrowseAsync(bool signedIn, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
+        var reserved = ActivitySeats.Reserved(database.Enrollments, DateTime.UtcNow);
         return (from activity in ListedAt(now)
             join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
             join category in database.Categories on activity.CategoryId equals category.CategoryId
@@ -31,32 +32,36 @@ public class PublishedActivityReadService(ApplicationDbContext database, Activit
                 database.Organizers.Where(organizer => organizer.OrganizerId == activity.OrganizerId)
                     .Select(organizer => organizer.BusinessName).FirstOrDefault() ?? "HobbyHub",
                 activity.Level, activity.Delivery, activity.TicketPriceFils / 1000m,
-                activity.Capacity - database.Enrollments.Count(enrollment =>
-                    enrollment.ActivityId == activity.ActivityId && (enrollment.Status == "Confirmed" ||
-                    (enrollment.Status == "PendingPayment" && enrollment.HoldExpiresAt > now))),
+                activity.Capacity - reserved.Count(enrollment => enrollment.ActivityId == activity.ActivityId),
                 database.ActivitySessions.Count(session => session.ActivityId == activity.ActivityId)))
             .ToListAsync(cancellationToken);
     }
 
-    public Task<ActivityDetailsViewModel?> GetDetailsAsync(int id, bool signedIn, CancellationToken cancellationToken)
+    public Task<ActivityDetailsViewModel?> GetDetailsAsync(int id, string? accountId, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
-        return (from activity in ListedAt(now)
+        var reserved = ActivitySeats.Reserved(database.Enrollments, DateTime.UtcNow);
+        return (from activity in database.Activities.AsNoTracking()
             join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
             join category in database.Categories on activity.CategoryId equals category.CategoryId
-            where activity.ActivityId == id && (signedIn || activity.IsHomepageFeatured)
+            let enrolled = accountId != null && (from enrollment in database.Enrollments
+                join profile in database.UserProfiles on enrollment.UserId equals profile.UserId
+                where enrollment.ActivityId == activity.ActivityId && enrollment.Status == "Confirmed" &&
+                    profile.IdentityUserId == accountId
+                select enrollment.EnrollmentId).Any()
+            where activity.ActivityId == id && activity.Status == "Published" &&
+                (enrolled || activity.PublishAt <= now && now < activity.BookingClosesAt &&
+                    (accountId != null || activity.IsHomepageFeatured) && hobby.IsActive && hobby.Category.IsActive && category.IsActive)
             select new ActivityDetailsViewModel(activity.ActivityId, activity.Title, activity.ActivityType,
                 activity.TicketPriceFils / 1000m, activity.CoverImage, hobby.Slug, hobby.Name, category.Slug, category.Name,
                 hobby.IconKey, database.Organizers.Where(organizer => organizer.OrganizerId == activity.OrganizerId)
                     .Select(organizer => organizer.BusinessName).FirstOrDefault() ?? "HobbyHub",
                 activity.Level, activity.Delivery, activity.VenueAddress,
                 activity.Description, activity.LearningOutcomes,
-                activity.Capacity - database.Enrollments.Count(enrollment =>
-                    enrollment.ActivityId == activity.ActivityId && (enrollment.Status == "Confirmed" ||
-                    (enrollment.Status == "PendingPayment" && enrollment.HoldExpiresAt > now))),
+                activity.Capacity - reserved.Count(enrollment => enrollment.ActivityId == activity.ActivityId),
                 database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
                     .OrderBy(session => session.StartsAt)
-                    .Select(session => new ActivitySessionViewModel(session.StartsAt, session.EndsAt)).ToList()))
+                    .Select(session => new ActivitySessionViewModel(session.StartsAt, session.EndsAt)).ToList(), enrolled))
             .SingleOrDefaultAsync(cancellationToken);
     }
 

@@ -1,12 +1,66 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const activityFilter = new URLSearchParams(location.search).get('activity');
   const u = AdminUI,
     m = AdminManager,
     fmt = HobbyHubService.money,
     e = u.esc;
+  async function loadPayments() {
+    const response = await fetch('/admin/booking-payments');
+    if (!response.ok) throw Error('Could not load payments.');
+    return response.json();
+  }
+
+  let records;
+  try {
+    [records] = await Promise.all([loadPayments(), AdminRequestFlow.load()]);
+  } catch (error) {
+    document.querySelector('#adminWorkspace').textContent = error.message;
+    return;
+  }
+  const liveSettlement = {
+    details: id => records.settlements.find(row => row.id === id),
+    recipientFor: id => ({ recipient: liveSettlement.details(id).recipient }),
+    async complete(id, request) {
+      const row = liveSettlement.details(id);
+      const recipient = SettlementService.validateRecipient(request.recipient);
+      if (!request.confirmedReview) throw Error('Confirm the recipient and amount.');
+      if (request.mode === 'preview' && !row.simulated) {
+        return { ...row, simulated: true, recipientSnapshot: recipient };
+      }
+      const response = await fetch('/admin/booking-payments/' + id + '/settle', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          RequestVerificationToken: document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]').value,
+        },
+        body: JSON.stringify({
+          ...recipient,
+          mode: request.mode,
+          confirmedReview: request.confirmedReview,
+          externalTransferCompleted: request.externalTransferCompleted,
+          expectedAmountFils: request.expectedAmountFils,
+          paidOn: request.paidOn || null,
+          reference: request.reference || null,
+          notes: request.notes || null,
+        }),
+      });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => ({}));
+        throw Error(problem.message || 'Could not record the transfer.');
+      }
+      records = await loadPayments();
+      return liveSettlement.details(id);
+    },
+  };
   u.start({
     page: 'payments',
-    bind: m.bind,
+    bind(host, state, refresh) {
+      m.bind(host, state, refresh);
+      AdminRequestFlow.bind(host, state, refresh);
+      host.querySelectorAll('[data-sql-payout]').forEach(button => {
+        button.addEventListener('click', () => AdminSettlement.open(Number(button.dataset.sqlPayout), refresh, liveSettlement));
+      });
+    },
     tabs: [
       {
         id: 'payments',
@@ -15,23 +69,16 @@ document.addEventListener('DOMContentLoaded', () => {
           u.panel(
             'Student bookings',
             u.table(
-              s.enrollments.filter(row => !activityFilter || row.activityId === activityFilter).map((row) => {
-                const a = s.activities.find((a) => a.id === row.activityId),
-                  pay = s.payments.find((p) => p.enrollmentId === row.id),
-                  split =
-                    pay?.status === 'paid'
-                      ? HobbyHubService.split(pay.amountFils, pay.commissionPercent)
-                      : null;
+              records.bookings.filter(row => !activityFilter || String(row.activityId) === activityFilter).map(row => {
+                const payment = row.payment;
+                const split = payment?.status === 'Succeeded'
+                  ? HobbyHubService.split(payment.amountFils, row.bookedCommissionPercent)
+                  : null;
+                const demo = payment?.executionMode === 'Demo' ? ' · Local demo' : '';
                 return {
                   ...row,
-                  user: s.users.find((u) => u.id === row.userId)?.name,
-                  activity: a?.title,
-                  paid:
-                    pay?.status === 'paid'
-                      ? fmt(pay.amountFils)
-                      : a?.priceJod === 0
-                        ? 'Free'
-                        : 'Awaiting payment',
+                  paid: (split ? fmt(payment.amountFils) : row.priceFils === 0 ? 'Free' :
+                    payment?.status === 'Unknown' ? 'Needs verification' : 'Awaiting payment') + demo,
                   commission: split ? fmt(split.commissionFils) : '—',
                   organizerShare: split ? fmt(split.payableFils) : '—',
                 };
@@ -43,7 +90,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 { key: 'commission', label: 'HobbyHub share' },
                 { key: 'organizerShare', label: 'Organizer share' },
               ],
-              { label: 'bookings' },
+                            {
+                label: 'bookings',
+                details: row => ({
+                  student: row.user, activity: row.activity, payment: row.paid,
+                  commissionRate: row.commission === '—' ? '—' : row.bookedCommissionPercent + '%',
+                  hobbyHubCommission: row.commission, organizerShare: row.organizerShare,
+                }),
+              },
             ),
             'These are student ticket payments. Publication/homepage fees are separate.',
           ),
@@ -55,20 +109,15 @@ document.addEventListener('DOMContentLoaded', () => {
           u.panel(
             'Organizer publication payments',
             u.table(
-              s.contactMessages
-                .filter((r) => r.activityRequest && r.agreement)
-                .map((r) => ({
-                  ...r,
-                  title: r.activityRequest.title,
-                  amount: fmt(r.agreement.totalFils),
-                  receipt: r.publicationReceipt
-                    ? 'Received'
-                    : r.agreement.totalFils === 0
-                      ? 'Not required'
-                      : r.agreement.status === 'accepted'
-                        ? 'Awaiting payment'
-                        : 'Awaiting approval',
-                })),
+              AdminRequestFlow.records().filter(request => request.agreedFeeFils !== null).map(request => ({
+                ...request,
+                businessName: request.submittedBusinessName,
+                amount: fmt(request.agreedFeeFils),
+                receipt: request.reviewStatus === 'AwaitingFees' ? 'Awaiting payment' :
+                  ['ReadyToPublish', 'Published'].includes(request.reviewStatus) ?
+                    (request.agreedFeeFils === 0 ? 'Not required' : 'Received') :
+                    request.reviewStatus === 'Declined' ? 'Declined' : 'Awaiting approval',
+              })),
               [
                 { key: 'businessName', label: 'Organizer' },
                 { key: 'title', label: 'Activity', wrap: true },
@@ -76,10 +125,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 { key: 'receipt', label: 'Status' },
                 {
                   label: 'Next step',
-                  render: (r) => m.action('Open request', 'reviewActivityRequest', 'contacts', r.id),
+                  render: (r) => '<button class="adminBtn secondary" data-saved-request="' + e(r.id) + '">Open request</button>',
                 },
               ],
-              { label: 'organizer payments' },
+                            {
+                label: 'organizer payments',
+                details: row => ({
+                  activity: row.title, organizer: row.businessName, email: row.submitterEmail,
+                  agreedDisplayFees: row.amount, receipt: row.receipt,
+                }),
+              },
             ),
             'Verify incoming funds inside the request. The invoice and reference are kept with that receipt; no separate invoice creation is needed.',
           ),
@@ -91,27 +146,34 @@ document.addEventListener('DOMContentLoaded', () => {
           u.panel(
             'Organizer booking proceeds',
             u.table(
-              s.payouts.map((row) => ({
-                ...row,
-                organizer: s.organizers.find((o) => o.id === row.organizerId)?.name,
-                ready: payoutReady(payouts.find((p) => p.id === row.id)),
-              })),
+              records.settlements,
               [
-                { key: 'organizer', label: 'Organizer' },
+                                { key: 'organizer', label: 'Organizer' },
+                { key: 'title', label: 'Activity', wrap: true },
                 { label: 'Student payments', render: (r) => fmt(r.grossFils) },
                 { label: 'HobbyHub commission', render: (r) => fmt(r.commissionFils) },
                 { label: 'To organizer', render: (r) => fmt(r.payableFils) },
                 {
                   label: 'Next step',
-                  render: (r) =>
-                    r.status === 'paidOut'
-                      ? m.action('View receipt', 'payoutReceipt', 'payouts', r.id)
-                      : r.ready
-                        ? m.action('Review & settle', 'payoutPaid', 'payouts', r.id)
-                        : '<span class="adminMuted">Available after the activity ends</span>',
+                  render: (r) => {
+                    if (r.status !== 'paidOut' && !r.ready)
+                      return '<span class="adminMuted">Available after the final session</span>';
+                    const label = r.status === 'paidOut' ? 'View receipt' : 'Review & settle';
+                    return '<button class="adminBtn secondary" data-sql-payout="' + e(r.id) + '">' + label + '</button>';
+                  },
                 },
               ],
-              { label: 'settlements' },
+                            {
+                label: 'settlements',
+                details: row => ({
+                  activity: row.title, organizer: row.organizer,
+                  recipient: row.recipient, paidBookings: fmt(row.grossFils),
+                  hobbyHubCommission: fmt(row.commissionFils), organizerReceives: fmt(row.payableFils),
+                  status: row.status === 'paidOut' ? 'Recorded' : row.ready ? 'Ready to review' : 'Awaiting final session',
+                  paymentMode: row.simulated ? 'Local demo' : 'External transfer',
+                  transferReference: row.transferReference, transferDate: row.transferDate,
+                }),
+              },
             ),
             'Review the recipient and booking amounts before recording a payout. The frontend preview does not transfer real money.',
           ),

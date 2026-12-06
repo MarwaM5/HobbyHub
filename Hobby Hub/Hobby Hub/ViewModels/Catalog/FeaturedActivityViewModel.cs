@@ -7,6 +7,6 @@ public record HomeCatalogViewModel(List<CatalogCategoryViewModel> Categories, Li
 public record ActivityDetailsViewModel(int Id, string Title, string Type, decimal PriceJod, string? ImageUrl,
     string HobbyId, string HobbyName, string CategoryId, string CategoryName, string? Emoji, string Organizer, string Level,
     string Delivery, string? Location, string Description, string? WhatYouLearn, int Seats,
-    List<ActivitySessionViewModel> ScheduledSessions);
+    List<ActivitySessionViewModel> ScheduledSessions, bool IsEnrolled);
 
 public record ActivitySessionViewModel(DateTime StartsAt, DateTime EndsAt);
