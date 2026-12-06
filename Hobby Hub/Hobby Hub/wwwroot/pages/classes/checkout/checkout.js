@@ -1,22 +1,52 @@
-(function(){
- const loggedIn=isLoggedIn();document.body.classList.toggle("hasUserSession",loggedIn);
- if(!loggedIn){const shell=document.querySelector(".hhUserApp"),main=document.querySelector(".hhUserMain");if(shell)shell.classList.remove("hhUserApp");if(main)main.classList.remove("hhUserMain");const head=document.getElementById("hhUserHeaderSlot");if(head)head.remove();}
- mountSharedUi({userApp:loggedIn,active:loggedIn?"classesBrowse":"classes",title:"Checkout",subtitle:"Complete your activity enrollment"});
- const params=new URLSearchParams(location.search),id=params.get("id"),a=activities.find(x=>x.id===id&&(x.status||"published")==="published");
- const form=document.getElementById("checkoutForm"),success=document.getElementById("checkoutSuccess");
- if(!loggedIn){document.querySelector(".coLayout").innerHTML='<section class="coLoginRequired"><span>🌱</span><h2>Log in to continue</h2><p>You need an account to enroll in an activity.</p><button class="hhBtn hhBtnPrimary" id="coLoginBtn">Log in or sign up</button></section>';document.getElementById("coLoginBtn").addEventListener("click",showLoginModal);return;}
- if(!a||!isActivityListed(a)||Number(a.priceJod||0)<=0){document.querySelector(".coLayout").innerHTML='<section class="coLoginRequired"><span>✦</span><h2>Checkout isn’t needed</h2><p>This activity is free or unavailable. Go back to browse experiences.</p><a class="hhBtn hhBtnPrimary" href="'+buildUrl('classesBrowse','?u=1')+'">Browse classes</a></section>';return;}
- document.getElementById("coActivityTitle").textContent=a.title;document.getElementById("coActivityMeta").textContent=`${a.type} · ${a.sessions||a.duration} · ${a.delivery}`;document.getElementById("coTotal").textContent=`JOD ${Number(a.priceJod).toFixed(2)}`;
- const detailsUrl=buildUrl("activityDetails","?id="+encodeURIComponent(a.id)+"&u=1");const enrolledDetailsUrl=buildUrl("activityDetails","?id="+encodeURIComponent(a.id)+"&u=1&enrolled=1");const liveSessionUrl=buildUrl("liveSession","?id="+encodeURIComponent(a.id)+"&u=1");document.getElementById("checkoutBack").href=detailsUrl;document.getElementById("coBackToActivity").addEventListener("click",()=>location.href=withProfilePreview(enrolledDetailsUrl));document.getElementById("coMyEnrollments").addEventListener("click",()=>location.href=buildUrl("profile","?u=1#myEnrollments"));
- const cardholder=document.getElementById("cardholderName"),cardNumber=document.getElementById("cardNumber"),city=document.getElementById("city"),expiry=document.getElementById("expiry"),cvv=document.getElementById("cvv");
- cardNumber.addEventListener("input",e=>{const digits=e.target.value.replace(/\D/g,"").slice(0,19);e.target.value=digits.replace(/(.{4})/g,"$1 ").trim();});
- expiry.addEventListener("input",e=>{let v=e.target.value.replace(/\D/g,"").slice(0,4);if(v.length>2)v=v.slice(0,2)+" / "+v.slice(2);e.target.value=v;});
- cvv.addEventListener("input",e=>e.target.value=e.target.value.replace(/\D/g,"").slice(0,4));
- const validateExpiry=()=>{const digits=expiry.value.replace(/\D/g,"");if(!/^\d{4}$/.test(digits)){expiry.setCustomValidity("Enter expiry as MM / YY.");return;}const month=Number(digits.slice(0,2)),year=2000+Number(digits.slice(2));const now=new Date(),currentMonth=now.getFullYear()*12+now.getMonth(),expiryMonth=year*12+(month-1);expiry.setCustomValidity(month<1||month>12||expiryMonth<currentMonth?"Enter a valid expiry date that has not passed.":"");};
- expiry.addEventListener("input",validateExpiry);expiry.addEventListener("change",validateExpiry);
- cardholder.addEventListener("input",()=>cardholder.setCustomValidity(/^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .’'-]{1,79}$/.test(cardholder.value.trim())?"":"Enter the cardholder name using letters and spaces."));
- city.addEventListener("input",()=>city.setCustomValidity(/^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]{1,59}$/.test(city.value.trim())?"":"Enter a valid city name."));
- cardNumber.addEventListener("input",()=>{const digits=cardNumber.value.replace(/\D/g,"");cardNumber.setCustomValidity(digits.length>=13&&digits.length<=19?"":"Enter a card number containing 13 to 19 digits.");});
- cvv.addEventListener("input",()=>cvv.setCustomValidity(/^\d{3,4}$/.test(cvv.value)?"":"Enter a 3 or 4 digit security code."));
- form.addEventListener("submit",e=>{e.preventDefault();form.classList.add("was-validated");validateExpiry();if(!form.checkValidity()){form.reportValidity();return;}try{enrollInActivity(a.id,true);}catch(error){let node=document.getElementById('checkoutRecordError');if(!node){node=document.createElement('p');node.id='checkoutRecordError';node.setAttribute('role','alert');form.prepend(node);}node.textContent=error.message;return;}form.hidden=true;document.getElementById("orderSummary").hidden=true;success.hidden=false;});
-})();
+document.body.classList.toggle('hasUserSession', isLoggedIn());
+mountSharedUi({
+  userApp: true,
+  active: 'classesBrowse',
+  title: 'Checkout',
+  subtitle: 'Complete your activity enrollment',
+});
+
+const cliqButton = document.getElementById('btnPayEnroll');
+cliqButton?.addEventListener('click', async () => {
+  const message = document.getElementById('cliqMessage');
+  const { cliqUrl: url, localDemo } = document.getElementById('checkoutForm').dataset;
+  const starting = cliqButton.dataset.action === 'start';
+  cliqButton.disabled = true;
+  message.textContent = starting ? 'Contacting CliQ…' : 'Checking payment status…';
+  try {
+    const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]').value;
+    const request = (method) => fetch(url, {
+      method,
+      headers: { RequestVerificationToken: token },
+      redirect: 'manual',
+    });
+    let response = await request(starting ? 'POST' : 'GET');
+    if (!response.ok) throw Error('Could not reach checkout. Reload the page to check your payment.');
+
+    let result = await response.json();
+    if (localDemo === 'true' && result.state === 'pending') {
+      message.textContent = result.message;
+      await new Promise(resolve => setTimeout(resolve, 4500));
+      response = await request('GET');
+      if (!response.ok) throw Error('Could not check payment status. Try again.');
+      result = await response.json();
+    }
+    message.textContent = result.message;
+    if (result.state === 'unavailable') {
+      cliqButton.textContent = 'Booking unavailable';
+      return;
+    }
+    cliqButton.dataset.action = 'status';
+    cliqButton.textContent = 'Check payment status →';
+    if (result.state === 'confirmed') {
+      window.location.assign('/pages/profile/profile.html#myEnrollments');
+      return;
+    }
+
+  } catch (error) {
+    message.textContent = error.message;
+    cliqButton.dataset.action = 'status';
+    cliqButton.textContent = 'Check payment status →';
+  }
+  cliqButton.disabled = false;
+});

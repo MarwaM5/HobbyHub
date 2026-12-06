@@ -39,3 +39,17 @@ Require(!ActivityPublicationService.MatchesFee(4.249m, 4250), "Reject short rece
 Require(!ActivityPublicationService.MatchesFee(4.251m, 4250), "Reject extra amount");
 Require(!ActivityPublicationService.MatchesFee(0, 0), "Free publication skips receipt");
 Console.WriteLine("PASS: intake rules, calendar and Amman conversion, price precision, payout, and Zoom domain.");
+
+var bookingTime = new DateTime(2030, 6, 1, 9, 0, 0, DateTimeKind.Utc);
+var enrollments = new[]
+{
+    new Hobby_Hub.Models.Enrollment { EnrollmentId = 1, Status = "Confirmed" },
+    new Hobby_Hub.Models.Enrollment { EnrollmentId = 2, Status = "PendingPayment", HoldExpiresAt = bookingTime.AddSeconds(1) },
+    new Hobby_Hub.Models.Enrollment { EnrollmentId = 3, Status = "PendingPayment", HoldExpiresAt = bookingTime },
+    new Hobby_Hub.Models.Enrollment { EnrollmentId = 4, Status = "PendingPayment", HoldExpiresAt = bookingTime.AddSeconds(-1) },
+    new Hobby_Hub.Models.Enrollment { EnrollmentId = 5, Status = "PaymentFailed", HoldExpiresAt = bookingTime.AddSeconds(1) }
+};
+Require(ActivitySeats.Reserved(enrollments.AsQueryable(), bookingTime)
+    .Select(enrollment => enrollment.EnrollmentId).SequenceEqual([1, 2]),
+    "Only confirmed bookings and unexpired payment holds reserve seats");
+Console.WriteLine("PASS: confirmed seats and active holds are counted; expired and failed holds are excluded.");

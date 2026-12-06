@@ -1,11 +1,16 @@
+using System.Security.Claims;
+using Hobby_Hub.Models;
+using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Catalog;
+using Hobby_Hub.Services.Payments;
 using Hobby_Hub.ViewModels.Catalog;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hobby_Hub.Controllers;
 
-public class ClassesController(PublishedActivityReadService activities, CatalogReadService catalog) : Controller
+public class ClassesController(PublishedActivityReadService activities, CatalogReadService catalog,
+    FreeEnrollmentService freeEnrollment) : Controller
 {
     [HttpGet("/pages/classes/classesBrowse/classesBrowse.html")]
     public async Task<IActionResult> Browse(CancellationToken cancellationToken)
@@ -27,7 +32,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
 
         ViewData["DatabaseActivity"] = true;
         var activity = await activities.GetDetailsAsync(activityId,
-            User.Identity?.IsAuthenticated == true, cancellationToken);
+            User.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken);
         if (activity is null)
         {
             Response.StatusCode = StatusCodes.Status404NotFound;
@@ -36,9 +41,46 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         return View(activity);
     }
 
-    [Authorize]
+    [Authorize(Roles = AccountRoles.User)]
+    [HttpPost("/pages/classes/activities/{id:int}/enrollment")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Enroll(int id, CancellationToken cancellationToken)
+    {
+        var result = await freeEnrollment.EnrollAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken);
+        return result switch
+        {
+            FreeEnrollmentResult.Confirmed => NoContent(),
+            FreeEnrollmentResult.MemberRequired => Forbid(),
+            FreeEnrollmentResult.SoldOut => Conflict(new { message = "This activity is sold out." }),
+            FreeEnrollmentResult.PaymentRequired => Conflict(new { message = "This activity requires payment." }),
+            FreeEnrollmentResult.PaymentPending => Conflict(new { message = "A payment for this activity is still pending." }),
+            _ => Conflict(new { message = "Bookings are closed or this activity is unavailable." })
+        };
+    }
+
+    [Authorize(Roles = AccountRoles.User)]
     [HttpGet("/pages/classes/checkout/checkout.html")]
-    public IActionResult Checkout() => View();
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Checkout(int id, [FromServices] CliqCheckoutService payment,
+        [FromServices] IWebHostEnvironment environment, [FromServices] IConfiguration configuration,
+        CancellationToken cancellationToken)
+    {
+        var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (accountId is null) return Forbid();
+        var activity = await activities.GetDetailsAsync(id, accountId, cancellationToken);
+        if (activity is null || activity.PriceJod <= 0) return View();
+        if (activity.IsEnrolled) return LocalRedirect("/pages/profile/profile.html#myEnrollments");
+        var sandboxEnabled = environment.IsDevelopment() && configuration.GetValue<int>("CliqSandbox:TestHoldMinutes") > 0;
+        ViewData["CliqSandboxEnabled"] = sandboxEnabled;
+        if (sandboxEnabled)
+        {
+            var attempt = await payment.FindAttemptAsync(id, accountId, cancellationToken);
+            ViewData["CliqAttemptStatus"] = attempt?.Status;
+            ViewData["CliqLocalDemo"] = attempt?.ExecutionMode == "Demo" ||
+                configuration.GetValue<bool>("CliqSandbox:UseLocalDemo");
+        }
+        return View(activity);
+    }
 
     [HttpGet("/pages/liveSession/liveSession.html")]
     public IActionResult LiveSession() => View();

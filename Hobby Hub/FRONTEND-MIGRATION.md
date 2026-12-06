@@ -160,6 +160,14 @@ Verify the academy JoPACC CliQ flow via Postman and HobbyHub using sanitized sam
 
 Marwa confirmed that using the academy-provided JoPACC CliQ integration is an evaluation requirement. Phase 7 must incorporate the supplied integration and demonstrate a verified end-to-end Sandbox payment for the paid member checkout. The local CliQ Demo is a separately labeled presentation fallback and does not satisfy the JoPACC requirement. Reproduce the academy's working Postman request with test data, verify the final provider state, and verify the same flow through HobbyHub. Use the Sandbox only.
 
+The Phase 7 Sandbox client now builds the academy's JOD initiation request, preserves the same idempotency and end-to-end IDs when retrying a logical attempt, and URL-encodes the provider message ID for a status query. Transport tests passed against a controlled response. A December 6 direct request with synthetic data to the academy's configured development gateway timed out without a provider message ID. No final provider status was observed. Verify the provider's response and correlation fields before confirming enrollments.
+
+On December 6, also built and ran the unmodified academy sample in a temporary directory. Its checkout page returned HTTP 200. Submitting the sample Basic plan through its own checkout endpoint reached the outbound JoPACC call, then returned local HTTP 500 after its configured 30-second HttpClient timeout. No separate API key is used in the academy sample.
+
+The development Checkout now initiates a CliQ Sandbox attempt from its Pay button. Its ten-minute hold is for Sandbox testing only. The request and response references are persisted, repeated clicks reuse the attempt, and an uncorrelated or missing provider response never confirms the enrollment. A late-result operator workflow and production hold policy remain open.
+
+Development checkout now defaults to the labeled CliQ Local Demo while testing locally. It records the attempt as Demo, waits about four seconds, and confirms the simulated payment and enrollment together under the activity seat lock. Set CliqSandbox:UseLocalDemo to false in the development configuration to test the academy gateway. An unresolved academy attempt still requires separate verification. The local test does not satisfy the academy gateway acceptance criterion.
+
 ### Journey AI scope and browser verification (2026-12-04)
 
 Marwa confirmed that the generated idea should be realistically achievable during the chosen session, based on experience and available tools. The session time defines project scope. Preserve the supportive timer check-in at expiry, optional time extension, and the ability to keep unfinished milestones for a later session.
@@ -198,3 +206,7 @@ The .NET 10 project already has EF Core SqlServer, Design and Tools 10.0.14, and
 
 
 Local implementation setup: branch renamed to Marwa-CodeFirstMigration. Neither the old nor new branch was present on origin when checked. SQL Server on localhost accepted a read-only Windows-authenticated connection. Choose and verify a named development database before Marwa runs Update-Database.
+
+### Admin payments and settlement
+
+Bookings & Money reads SQL for student bookings and organizer payouts. New receiving accounts use CliQ. HobbyHub requires the account holder, bank or wallet provider, and registered CliQ identifier. Publication fees are recorded from the verified offer receipt and the public listing stays hidden until its Amman publication window. Organizer settlement uses the booked commission and links the included enrollments after the final session. Local simulated payouts have their own Demo receipt and cannot be recorded as actual transfers. The academy provider remains a test sandbox.

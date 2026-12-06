@@ -1,6 +1,110 @@
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-@{ Layout = null; }<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Checkout — HobbyHub</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"><link rel="stylesheet" href="../../../shared/css/base.css"><link rel="stylesheet" href="../../../shared/css/components.css"><link rel="stylesheet" href="../../../shared/css/layout.css"><link rel="stylesheet" href="../../../pages/dashboard/dashboard.css"><link rel="stylesheet" href="../classesBrowse/classesBrowse.css"><link rel="stylesheet" href="checkout.css"></head>
+@model Hobby_Hub.ViewModels.Catalog.ActivityDetailsViewModel?
+@using System.Globalization
+@{
+    Layout = null;
+    var sandboxEnabled = ViewData["CliqSandboxEnabled"] is true;
+    var attemptStatus = ViewData["CliqAttemptStatus"] as string;
+    var checkStatus = attemptStatus is "Pending" or "Unknown" or "Succeeded";
+    var localDemo = ViewData["CliqLocalDemo"] is true;
+    var canPay = sandboxEnabled && (checkStatus || attemptStatus == "Created" || Model is { Seats: > 0 });
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Checkout — HobbyHub</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../../../shared/css/base.css">
+    <link rel="stylesheet" href="../../../shared/css/components.css">
+    <link rel="stylesheet" href="../../../shared/css/layout.css">
+    <link rel="stylesheet" href="../../../shared/css/motion.css">
+    <link rel="stylesheet" href="../../../pages/dashboard/dashboard.css">
+    <link rel="stylesheet" href="../classesBrowse/classesBrowse.css">
+    <link rel="stylesheet" href="checkout.css">
+</head>
 <body data-root="../../../">
-  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")<div id="hhNavbar"></div><div class="hhUserApp"><div class="hhUserMain"><div id="hhUserHeaderSlot"></div><main class="checkoutPage"><a class="coBack" id="checkoutBack" href="#">← Back to activity</a><div class="coHeading"><p class="cbEyebrow">ALMOST YOURS</p><h2>Secure checkout</h2><p>Review your experience and confirm your enrollment.</p></div><div class="coLayout"><section class="coSummary" id="orderSummary"><p class="coLabel">ORDER SUMMARY</p><h3 id="coActivityTitle">Loading activity…</h3><p id="coActivityMeta"></p><div class="coTotalLabel">Total</div><div class="coTotal" id="coTotal">JOD 0.00</div><div class="coSummaryFoot">Your enrollment will appear in My Enrollments after payment.</div></section><form class="coForm" id="checkoutForm" novalidate><div class="coFormHeading"><span>PAYMENT DETAILS</span><span class="coSecure">♧ Simulated payment</span></div><label>Cardholder name<input id="cardholderName" name="cardholderName" autocomplete="cc-name" placeholder="Name on card" minlength="2" maxlength="80" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'’-]{1,79}" title="Enter the cardholder name using letters and spaces." required></label><label>Card number<input id="cardNumber" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="23" pattern="(?:[0-9] ?){13,19}" title="Enter a card number containing 13 to 19 digits." required></label><div class="coTwoCols"><label>Country<select id="country" name="country" autocomplete="country-name" required><option value="Jordan">Jordan</option><option value="Saudi Arabia">Saudi Arabia</option><option value="United Arab Emirates">United Arab Emirates</option><option value="Other">Other</option></select></label><label>City<input id="city" name="city" autocomplete="address-level2" placeholder="Amman" minlength="2" maxlength="60" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]{1,59}" title="Enter a valid city name." required></label></div><div class="coTwoCols"><label>Expiry<input id="expiry" name="expiry" autocomplete="cc-exp" placeholder="MM / YY" maxlength="7" inputmode="numeric" pattern="(0[1-9]|1[0-2]) ?/ ?[0-9]{2}" title="Use MM / YY format with a valid future month." required></label><label>CVV<input id="cvv" name="cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="•••" minlength="3" maxlength="4" pattern="[0-9]{3,4}" title="Enter a 3 or 4 digit security code." required></label></div><p class="coDemoNote">This is a front-end demo. No real payment is processed and card details are not stored.</p><button class="hhBtn hhBtnPrimary coPay" type="submit" id="btnPayEnroll">Pay &amp; Enroll <span>→</span></button></form></div><div class="coSuccess" id="checkoutSuccess" hidden role="status"><span>✓</span><h3>You're enrolled!</h3><p>Your enrollment is confirmed.</p><button class="hhBtn hhBtnPrimary coFutureProfile" type="button" id="coMyEnrollments">Continue to My Enrollments</button><button class="hhBtn hhBtnOutline" type="button" id="coBackToActivity">Back to activity</button></div></main><div id="hhFooter"></div></div></div><div id="hhModals"></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="../../../shared/js/data.js"></script><script src="../../../shared/js/dataService.js"></script><script src="../../../shared/js/demo-store.js"></script><script src="../../../shared/js/utils.js"></script><script src="../../../shared/js/components.js"></script><script src="checkout.js"></script></body></html>
+    @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+    <div id="hhNavbar"></div>
+    <div class="hhUserApp">
+        <div class="hhUserMain">
+            <div id="hhUserHeaderSlot"></div>
+            <main class="checkoutPage">
+                @if (Model is null)
+                {
+                    <div class="coLayout">
+                        <section class="coLoginRequired">
+                            <span>✦</span>
+                            <h2>Checkout isn’t needed</h2>
+                            <p>This activity is free or unavailable.</p>
+                            <a class="hhBtn hhBtnPrimary" href="../classesBrowse/classesBrowse.html">Browse classes</a>
+                        </section>
+                    </div>
+                }
+                else
+                {
+                    <a class="coBack" id="checkoutBack" href="../classesDetails/classesDetails.html?id=@Model.Id">← Back to activity</a>
+                    <div class="coHeading">
+                        <p class="cbEyebrow">ALMOST YOURS</p>
+                        <h2>Secure checkout</h2>
+                        <p>Review your experience and confirm your enrollment.</p>
+                    </div>
+                    <div class="coLayout">
+                        <section class="coSummary" id="orderSummary">
+                            <p class="coLabel">ORDER SUMMARY</p>
+                            <h3 id="coActivityTitle">@Model.Title</h3>
+                            <p id="coActivityMeta">@Model.Type · @(Model.Delivery == "InPerson" ? "In person" : "Online")</p>
+                            <div class="coTotalLabel">Total</div>
+                            <div class="coTotal" id="coTotal">JOD @Model.PriceJod.ToString("0.000", CultureInfo.InvariantCulture)</div>
+                            <div class="coSummaryFoot">Your enrollment will appear in My Enrollments after payment.</div>
+                        </section>
+                        <section class="coForm" id="checkoutForm" aria-label="Payment details"
+                                 data-local-demo="@(localDemo ? "true" : "false")"
+                                 data-cliq-url="/pages/classes/checkout/@Model.Id/cliq">
+                            <div class="coFormHeading">
+                                <span>PAYMENT DETAILS</span>
+                                <span class="coSecure">@(sandboxEnabled ? (localDemo ? "CliQ Local Demo" : "CliQ Sandbox") : "CliQ")</span>
+                            </div>
+                            <p class="coDemoNote" id="cliqMessage" role="status">
+                                @if (!sandboxEnabled)
+                                {
+                                    <text>CliQ checkout is not available.</text>
+                                }
+                                else if (checkStatus)
+                                {
+                                    <text>An existing CliQ attempt is on record.</text>
+                                }
+                                else if (Model.Seats <= 0)
+                                {
+                                    <text>This activity is sold out.</text>
+                                }
+                                else if (localDemo)
+                                {
+                                    <text>This test simulates payment on this device.</text>
+                                }
+                                else
+                                {
+                                    <text>This checkout uses the academy’s CliQ test environment.</text>
+                                }
+                            </p>
+                            <button class="hhBtn hhBtnPrimary coPay" type="button" id="btnPayEnroll"
+                                    data-action="@(checkStatus ? "status" : "start")" disabled="@(!canPay)">
+                                @(checkStatus ? "Check payment status" : localDemo ? "Simulate payment with CliQ" : "Pay with CliQ") <span>→</span>
+                            </button>
+                        </section>
+                    </div>
+                }
+            </main>
+            <div id="hhFooter"></div>
+        </div>
+    </div>
+    <div id="hhModals"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../../shared/js/data.js"></script>
+    <script src="../../../shared/js/dataService.js"></script>
+    <script src="../../../shared/js/utils.js"></script>
+    <script src="../../../shared/js/components.js"></script>
+    <script src="checkout.js"></script>
+</body>
+</html>

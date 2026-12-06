@@ -1,0 +1,38 @@
+using System.Security.Claims;
+using Hobby_Hub.Models;
+using Hobby_Hub.Services.Activities;
+using Hobby_Hub.Services.Payments;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Hobby_Hub.Controllers;
+
+[Authorize(Roles = AccountRoles.User)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class CliqCheckoutController(CliqCheckoutService checkout, IWebHostEnvironment environment,
+    IConfiguration configuration, ActivityPreviewClock previewClock) : Controller
+{
+    [HttpPost("/pages/classes/checkout/{id:int}/cliq")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Start(int id, CancellationToken token)
+    {
+        var minutes = configuration.GetValue<int>("CliqSandbox:TestHoldMinutes");
+        if (!environment.IsDevelopment() || minutes <= 0) return NotFound();
+
+        var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (accountId is null) return Forbid();
+        var useLocalDemo = configuration.GetValue<bool>("CliqSandbox:UseLocalDemo");
+        return Json(await checkout.StartAsync(id, accountId, TimeSpan.FromMinutes(minutes), token,
+            useLocalDemo, useLocalDemo ? previewClock.UtcNow : null));
+    }
+
+    [HttpGet("/pages/classes/checkout/{id:int}/cliq")]
+    public async Task<IActionResult> Status(int id, CancellationToken token)
+    {
+        if (!environment.IsDevelopment()) return NotFound();
+        var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (accountId is null) return Forbid();
+        return Json(await checkout.CheckAsync(id, accountId, token,
+            configuration.GetValue<bool>("CliqSandbox:UseLocalDemo")));
+    }
+}
