@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Catalog;
 
-public class PublishedActivityReadService(ApplicationDbContext database, ActivityPreviewClock clock)
+public class PublishedActivityReadService(ApplicationDbContext database, ActivityPreviewClock clock, TimeProvider timeProvider)
 {
     public Task<List<FeaturedActivityViewModel>> GetFeaturedAsync(CancellationToken cancellationToken)
         => (from activity in ListedAt(clock.UtcNow)
@@ -63,6 +63,53 @@ public class PublishedActivityReadService(ApplicationDbContext database, Activit
                     .OrderBy(session => session.StartsAt)
                     .Select(session => new ActivitySessionViewModel(session.StartsAt, session.EndsAt)).ToList(), enrolled))
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<OnlineSessionViewModel?> GetOnlineSessionAsync(int id, string accountId,
+        CancellationToken cancellationToken)
+    {
+        // Meeting details belong to the confirmed participant, even when public bookings have closed.
+        var session = await (from activity in database.Activities.AsNoTracking()
+            join enrollment in database.Enrollments on activity.ActivityId equals enrollment.ActivityId
+            join profile in database.UserProfiles on enrollment.UserId equals profile.UserId
+            where activity.ActivityId == id && activity.Status == "Published" && activity.Delivery == "Online" &&
+                profile.IdentityUserId == accountId && enrollment.Status == "Confirmed"
+            select new OnlineSessionViewModel(activity.ActivityId, activity.Title, activity.ActivityType,
+                database.Organizers.Where(organizer => organizer.OrganizerId == activity.OrganizerId)
+                    .Select(organizer => organizer.BusinessName).FirstOrDefault() ?? "HobbyHub",
+                activity.ZoomLink, activity.ZoomMeetingId, activity.ZoomPasscode,
+                database.ActivitySessions.Where(item => item.ActivityId == activity.ActivityId)
+                    .OrderBy(item => item.StartsAt)
+                    .Select(item => new ActivitySessionViewModel(item.StartsAt, item.EndsAt)).ToList()))
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (session is null) return null;
+
+        // Use actual time for meeting access, independent of the catalog preview clock.
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var active = session.Sessions.FirstOrDefault(item => item.StartsAt <= now && now < item.EndsAt);
+        var next = session.Sessions.FirstOrDefault(item => item.StartsAt > now);
+        if (active is not null && ActivitySubmissionRules.HasValidZoomDetails(session.ZoomUrl, session.ZoomMeetingId))
+        {
+            return session with
+            {
+                JoinState = "open",
+                RefreshAfterMilliseconds = (long)Math.Ceiling((active.EndsAt - now).TotalMilliseconds)
+            };
+        }
+
+        var refreshAt = active?.EndsAt ?? next?.StartsAt;
+        return session with
+        {
+            JoinState = active is not null ? "missing" : next is not null ? "upcoming" :
+                session.Sessions.Count == 0 ? "unscheduled" : "finished",
+            NextSessionStartsAt = next?.StartsAt,
+            RefreshAfterMilliseconds = refreshAt is { } boundary
+                ? (long)Math.Ceiling((boundary - now).TotalMilliseconds) : null,
+            ZoomUrl = null,
+            ZoomMeetingId = null,
+            ZoomPasscode = null
+        };
     }
 
     private IQueryable<Activity> ListedAt(DateTime now)

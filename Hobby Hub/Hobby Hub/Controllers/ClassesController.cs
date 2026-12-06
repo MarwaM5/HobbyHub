@@ -83,5 +83,22 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
     }
 
     [HttpGet("/pages/liveSession/liveSession.html")]
-    public IActionResult LiveSession() => View();
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> LiveSession(int? id, CancellationToken cancellationToken)
+    {
+        if (User.Identity?.IsAuthenticated != true) return View();
+        var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (id is not { } activityId || accountId is null) return View();
+
+        var session = await activities.GetOnlineSessionAsync(activityId, accountId, cancellationToken);
+        if (session is null)
+        {
+            var activity = await activities.GetDetailsAsync(activityId, accountId, cancellationToken);
+            ViewData["EnrollmentRequired"] = activity is { Delivery: "Online", IsEnrolled: false };
+            Response.StatusCode = ViewData["EnrollmentRequired"] is true
+                ? StatusCodes.Status403Forbidden : StatusCodes.Status404NotFound;
+        }
+
+        return View(session);
+    }
 }

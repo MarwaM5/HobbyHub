@@ -27,7 +27,7 @@
  <p class="adTaxonomy">Category: ${escapeHtml(category?category.name:'Activities')} <span>•</span> Hobby: ${escapeHtml(hobby?hobby.name:'Various')} <span>•</span> Level: ${escapeHtml(activity.level||'All levels')}</p>
  <div class="adMetaGrid">${!online?`<div><span>Location</span><strong>${escapeHtml(activityVenue(activity)||(alreadyEnrolled?'Venue details are currently unavailable. Contact HobbyHub for directions.':'Venue details are currently unavailable. Contact HobbyHub for the location.'))}</strong></div>`:''}<div><span>Activity dates &amp; session times</span><strong>${escapeHtml(schedule.dates)}<br>${escapeHtml(schedule.hours)}<br>${escapeHtml(schedule.days)}</strong>${schedule.individual?.length ? '<details><summary>View session times</summary><ul>' + schedule.individual.map(value => '<li>' + escapeHtml(value) + '</li>').join('') + '</ul></details>' : ''}</div><div><span>Duration</span><strong>${escapeHtml([...new Set([schedule.duration || activity.duration,activity.sessions].filter(Boolean))].join(' · ')||'Details provided by host')}</strong></div><div><span>Spots available</span><strong class="adAvailable">${Number(activity.seats||0)} spots left</strong></div></div>
  <div class="adDescription"><h3>About this experience</h3><p>${escapeHtml(activity.description||'A welcoming experience to explore your interests and build new skills.')}</p><h3>What you will learn</h3><p>${escapeHtml(activity.whatYouLearn||'Explore the activity, practice at your own pace, and build confidence.')}</p></div>
- </div><aside class="adPriceCard"><p>Price</p><div class="adPrice ${free?'isFree':''}">${price}</div><small>${free?'No payment needed to enroll.':'Secure checkout for paid activities.'}</small><button class="hhBtn hhBtnPrimary adEnroll" id="btnEnroll">${alreadyEnrolled?'Continue to my enrollments':free?'Enroll for free':'Enroll now'} <span>→</span></button><p class="adCardNote">${alreadyEnrolled?(online?'Your enrollment is confirmed. Open your online session when it is time to join.':'Your enrollment is confirmed. Check the venue and schedule for your session.'):(online?'Your online session will be available after enrollment.':'Review the venue and schedule above before booking.')}</p></aside></section>
+ </div><aside class="adPriceCard"><p>Price</p><div class="adPrice ${free?'isFree':''}">${price}</div><small>${free?'No payment needed to enroll.':'Secure checkout for paid activities.'}</small><button class="hhBtn hhBtnPrimary adEnroll" id="btnEnroll">${alreadyEnrolled&&online?'Continue to Live Session':alreadyEnrolled?'Continue to my enrollments':free?'Enroll for free':'Enroll now'} <span>→</span></button><p class="adCardNote">${alreadyEnrolled?(online?'Your enrollment is confirmed. Open your online session when it is time to join.':'Your enrollment is confirmed. Check the venue and schedule for your session.'):(online?'Your online session will be available after enrollment.':'Review the venue and schedule above before booking.')}</p></aside></section>
  <div class="adInfoNote"><span>✦</span><p>${online?'Open your online session after enrolling.':'Bring your curiosity — all listed details are provided by the activity host.'}</p></div>`;
  ActivityMedia.bind(host);
  if (databaseData) {
@@ -37,8 +37,11 @@
    return;
   }
   function showEnrollmentLink() {
-   button.textContent = "Continue to my enrollments →";
-   button.onclick = () => location.href = buildUrl("profile", "?u=1#myEnrollments");
+   button.textContent = online ? "Continue to Live Session →" : "Continue to my enrollments →";
+   const url = online
+    ? buildUrl("liveSession", "?id=" + encodeURIComponent(activity.id))
+    : buildUrl("profile", "?u=1#myEnrollments");
+   button.onclick = () => location.href = url;
   }
   if (alreadyEnrolled) {
    showEnrollmentLink();
