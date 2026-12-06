@@ -561,7 +561,6 @@
           ui.toast('Create an invoice for this charge first.');
           return;
         }
-        if (command === 'reviewActivityRequest') return AdminRequestFlow.open(key, refresh);
         if (command === 'reopenActivityRequest') {
           updateActivityRequestStatus(key, 'followUp');
           refresh();

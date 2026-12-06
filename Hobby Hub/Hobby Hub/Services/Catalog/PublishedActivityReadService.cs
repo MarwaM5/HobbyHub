@@ -1,3 +1,4 @@
+using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
 using Hobby_Hub.ViewModels.Catalog;
@@ -5,10 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Catalog;
 
-public class PublishedActivityReadService(ApplicationDbContext database)
+public class PublishedActivityReadService(ApplicationDbContext database, ActivityPreviewClock clock)
 {
     public Task<List<FeaturedActivityViewModel>> GetFeaturedAsync(CancellationToken cancellationToken)
-        => (from activity in ListedAt(DateTime.UtcNow)
+        => (from activity in ListedAt(clock.UtcNow)
             join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
             where activity.IsHomepageFeatured && hobby.IsActive && hobby.Category.IsActive &&
                 database.Categories.Any(category => category.CategoryId == activity.CategoryId && category.IsActive)
@@ -19,7 +20,7 @@ public class PublishedActivityReadService(ApplicationDbContext database)
 
     public Task<List<ActivityCardViewModel>> GetBrowseAsync(bool signedIn, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         return (from activity in ListedAt(now)
             join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
             join category in database.Categories on activity.CategoryId equals category.CategoryId
@@ -39,7 +40,7 @@ public class PublishedActivityReadService(ApplicationDbContext database)
 
     public Task<ActivityDetailsViewModel?> GetDetailsAsync(int id, bool signedIn, CancellationToken cancellationToken)
     {
-        var now = DateTime.UtcNow;
+        var now = clock.UtcNow;
         return (from activity in ListedAt(now)
             join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
             join category in database.Categories on activity.CategoryId equals category.CategoryId

@@ -1,1 +1,7 @@
 /* Classes / Events / Training page styles are scoped here; shared layout lives in admin-shell.css. */
+
+@media (min-width: 851px) {
+  .adminTable:has([data-saved-request]) th:nth-last-child(2) {
+    width: 8rem;
+  }
+}

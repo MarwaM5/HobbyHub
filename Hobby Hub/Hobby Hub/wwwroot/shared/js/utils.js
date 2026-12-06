@@ -136,3 +136,27 @@ document.addEventListener('click',event=>{
  if(!href||/^(?:[a-z]+:|\/\/)/i.test(href))return;
  link.setAttribute('href',withProfilePreview(href));
 },true);
+
+function databaseSchedule(sessions) {
+ if (sessions.length === 0) return { dates: "Date to be confirmed", hours: "Time to be confirmed", days: "" };
+ const zone = { timeZone: "Asia/Amman" };
+ const dates = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", ...zone });
+ const times = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, ...zone });
+ const weekdays = new Intl.DateTimeFormat("en-GB", { weekday: "short", ...zone });
+ const asUtc = value => new Date(value.endsWith("Z") ? value : value + "Z");
+ const entries = sessions.map(session => {
+  const start = asUtc(session.startsAt);
+  const end = asUtc(session.endsAt);
+  return { start, hours: times.formatRange(start, end), minutes: Math.round((end - start) / 60000) };
+ });
+ const hours = [...new Set(entries.map(entry => entry.hours))];
+ const minutes = [...new Set(entries.map(entry => entry.minutes))];
+ const count = sessions.length + (sessions.length === 1 ? " session" : " sessions");
+ return {
+  dates: dates.formatRange(entries[0].start, entries.at(-1).start),
+  hours: hours.length === 1 ? hours[0] + " (Amman time)" : "Times vary (Amman time)",
+  days: [...new Set(entries.map(entry => weekdays.format(entry.start)))].join(", "),
+  duration: minutes.length === 1 ? count + " · " + minutes[0] + " min each" : count,
+  individual: hours.length > 1 ? entries.map(entry => dates.format(entry.start) + " · " + entry.hours) : [],
+ };
+}

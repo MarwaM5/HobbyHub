@@ -1,4 +1,4 @@
-/* Organizer proposals remain in memory until the server is connected. */
+/* Submit the existing organizer form to HobbyHub. */
 document.addEventListener('DOMContentLoaded', () => {
   mountSharedUi({ active: 'partner' });
   const get = (id) => document.getElementById(id),
@@ -9,24 +9,70 @@ document.addEventListener('DOMContentLoaded', () => {
     featured = get('requestFeatured'),
     terms = get('requestTerms');
   let coverUrl = null,
-    coverData = '',
+    coverBlob = null,
     coverReady = Promise.resolve();
   const business = () => true;
   const hobby = get('request-hobbyId');
+  const catalog = JSON.parse(get('partnerCatalog').textContent);
   hobby.innerHTML =
     '<option value="">Choose a hobby</option>' +
-    categories
+    catalog
       .map(
         (c) =>
-          `<optgroup label="${escapeHtml(c.name)}">${hobbies
-            .filter((h) => h.categoryId === c.id)
+          `<optgroup label="${escapeHtml(c.name)}">${c.hobbies
             .map((h) => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`)
             .join('')}</optgroup>`,
       )
       .join('');
+  const draftKey = 'hobbyhub.partner.request-draft';
+  const draftFields = [
+    'contactName', 'contactEmail', 'contactBusinessName', 'contactPhone', 'contactMessage',
+    'request-title', 'request-type', 'request-hobbyId', 'request-level', 'request-description',
+    'request-seats', 'request-priceJod', 'request-date', 'request-endDate', 'request-time',
+    'request-endTime', 'request-delivery', 'request-location', 'request-publishAt',
+    'request-bookingClosesAt', 'requestFeatured', 'requestContactMethod', 'requestTerms', 'payoutMethod',
+  ].map(get);
+  const sessionDays = [...host.querySelectorAll('[data-session-day]')];
+
+  function saveDraft() {
+    const fields = Object.fromEntries(draftFields.map(field =>
+      [field.id, field.type === 'checkbox' ? field.checked : field.value]));
+    const days = sessionDays.filter(field => field.checked).map(field => field.dataset.sessionDay);
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({ fields, days, hadCover: Boolean(coverUrl) }));
+    } catch {
+      // Submission still works when browser storage is unavailable.
+    }
+  }
+
+  function restoreDraft() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(draftKey));
+      if (!draft?.fields || !Array.isArray(draft.days)) return null;
+      for (const field of draftFields) {
+        const value = draft.fields[field.id];
+        if (field.type === 'checkbox') field.checked = value === true;
+        else if (typeof value === 'string') field.value = value;
+      }
+      for (const field of sessionDays) field.checked = draft.days.includes(field.dataset.sessionDay);
+      return draft;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearDraft() {
+    try {
+      sessionStorage.removeItem(draftKey);
+    } catch {
+      // Storage may be blocked by the browser.
+    }
+  }
+
+  const restoredDraft = restoreDraft();
   enhanceHobbySelect(hobby);
   get('requestTariffs').innerHTML =
-    `<p><b>Paid activity:</b> 15% per paid booking, no daily listing fee.</p><p><b>Free activity:</b> ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.freeListingDailyFils))} per day for listing.</p><p><b>Homepage:</b> add ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.homepageDailyFils))} per day for the same listing period.</p><small>Prototype demo rates. A day is 24 hours; partial days are prorated by the actual hours, rounded to the nearest fils. Admin confirms the final offer.</small>`;
+    `<p><b>Paid activity:</b> 15% per paid booking, no daily listing fee.</p><p><b>Free activity:</b> ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.freeListingDailyFils))} per day for listing.</p><p><b>Homepage:</b> add ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.homepageDailyFils))} per day for the same listing period.</p><small>Estimated rates. A day is 24 hours; partial days are prorated by the actual hours, rounded to the nearest fils. Admin confirms the final offer.</small>`;
   function requestValue() {
     const a = Object.fromEntries(
       inputs
@@ -66,6 +112,11 @@ document.addEventListener('DOMContentLoaded', () => {
     error.textContent = text;
   }
   function updateSchedule() {
+    const start = activityRequestClock(get('request-time').value),
+      end = activityRequestClock(get('request-endTime').value);
+    errorFor('request-endTime', start && end && end <= start
+      ? 'Session end time must be after its start time on the same day.'
+      : '');
     const first = get('request-date'),
       last = get('request-endDate');
     last.setCustomValidity('');
@@ -100,19 +151,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   function updatePeriod() {
-    get('request-bookingClosesAt').setCustomValidity('');
     const first = get('request-date').value,
-      startTime = get('request-time').value,
-      close = get('request-bookingClosesAt');
-    if (first && startTime) {
-      close.max = first + 'T' + startTime;
-      if (!close.value) close.value = close.max;
+      startTime = activityRequestClock(get('request-time').value),
+      close = get('request-bookingClosesAt'),
+      start = get('request-publishAt');
+    const sessionStart = first && startTime ? first + 'T' + startTime : '';
+    const oldLimit = close.max;
+
+    close.max = sessionStart;
+    // Default to the first session, while preserving a deadline the organizer entered.
+    if (sessionStart && (!close.value || close.value === oldLimit)) {
+      close.value = sessionStart;
     }
-    get('request-publishAt').max = close.value || '';
+    start.max = close.value;
+    errorFor('request-bookingClosesAt', '');
     const raw = get('request-priceJod').value;
+    let amount = null;
     try {
-      const amount = HobbyHubService.toFils(raw),
-        q = HobbyHubService.split(amount, 15);
+      amount = HobbyHubService.toFils(raw);
+      const q = HobbyHubService.split(amount, 15);
       get('requestFeePreview').textContent =
         amount === 0
           ? 'Free for attendees. Your organization pays the publication fee shown below.'
@@ -121,15 +178,16 @@ document.addEventListener('DOMContentLoaded', () => {
       get('requestFeePreview').textContent =
         'Enter a ticket price, or 0 for a free activity, to see your fees.';
     }
-    if (!get('request-publishAt').value || !close.value || !first || !startTime) {
-      get('requestPeriod').textContent =
-        'Choose the display start and booking deadline. Homepage placement uses the same period.';
+    if (!start.value || !close.value || amount === null) {
+      get('requestPeriod').textContent = !start.value || !close.value
+        ? 'Choose the display start and booking deadline. Homepage placement uses the same period.'
+        : 'Enter a ticket price, or 0 for a free activity, to calculate display fees.';
       get('requestFeeTotal').textContent = 'Your total display fees will appear here.';
       return;
     }
     try {
       const a = requestValue(),
-        q = quoteActivityPublication(a);
+        q = quoteActivityPublication({ ...a, time: startTime }, undefined, { checkSession: Boolean(sessionStart) });
       get('requestPeriod').textContent =
         'Display period: ' +
         formatDisplayPeriod(q.publicationHours) +
@@ -330,7 +388,7 @@ document.addEventListener('DOMContentLoaded', () => {
     () => (get('messageCount').textContent = get('contactMessage').value.length + ' / 1000'),
   );
   get('requestCover').addEventListener('change', (event) => {
-    coverData = '';
+    coverBlob = null;
     coverReady = Promise.resolve();
     const file = event.target.files?.[0];
     if (coverUrl) URL.revokeObjectURL(coverUrl);
@@ -343,6 +401,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     coverUrl = URL.createObjectURL(file);
+    const selectedUrl = coverUrl;
     coverReady = new Promise((resolve, reject) => {
       const image = new Image();
       image.onload = () => {
@@ -352,14 +411,17 @@ document.addEventListener('DOMContentLoaded', () => {
           canvas.width = Math.round(image.width * scale);
           canvas.height = Math.round(image.height * scale);
           canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-          coverData = canvas.toDataURL('image/jpeg', 0.75);
-          resolve();
+          canvas.toBlob(blob => {
+            if (!blob) { reject(Error('The image could not be prepared. Choose another image.')); return; }
+            if (coverUrl === selectedUrl) coverBlob = blob;
+            resolve();
+          }, 'image/jpeg', 0.75);
         } catch (error) {
           reject(error);
         }
       };
       image.onerror = () => reject(Error('The image could not be prepared. Choose another image.'));
-      image.src = coverUrl;
+      image.src = selectedUrl;
     });
     coverReady.catch(() => {});
     get('requestImagePreview').src = coverUrl;
@@ -371,59 +433,76 @@ document.addEventListener('DOMContentLoaded', () => {
     phone();
     updateSchedule();
     updatePeriod();
+    saveDraft();
     if (!form.reportValidity()) return;
+    const submit = form.querySelector('.contactSubmit');
+    if (submit.disabled) return;
+    submit.disabled = true;
     try {
       await coverReady;
-      const values = {
-        name: get('contactName').value.trim(),
-        email: get('contactEmail').value.trim(),
-        topic: 'list-activity',
-        message: get('contactMessage').value.trim(),
-        businessName: business() ? get('contactBusinessName').value.trim() : '',
-        phone: business() ? get('contactPhone').value : '',
-        preferredContact: business() ? get('requestContactMethod').value : 'email',
-      };
-      if (business()) {
-        values.activityRequest = validateActivityRequest(requestValue());
-        if (!values.message) values.message = values.activityRequest.description;
-        const file = get('requestCover').files?.[0];
-        if (file) values.coverFile = { name: file.name, type: file.type, size: file.size };
-        if (Number(values.activityRequest.priceJod) > 0)
-          values.payoutDetails = {
-            name: get('payoutName').value.trim(),
-            method: get('payoutMethod').value,
-            provider: get('payoutProvider').value.trim(),
-            identifier: get('payoutIdentifier').value.trim(),
-          };
+      const activity = validateActivityRequest(requestValue(), catalog.flatMap(category => category.hobbies.map(item => item.id)));
+      const data = new FormData();
+      data.set('__RequestVerificationToken', form.querySelector('[name="__RequestVerificationToken"]').value);
+      for (const [key, value] of Object.entries(activity)) {
+        if (key !== 'sessionDays') data.set(key, value);
       }
-      if (coverData) values.coverImageData = coverData;
-      AdminService.submitContact(values);
-      if (window.DemoStore && !DemoStore.save())
-        throw Error('The local demo could not be saved. Use Live Server and check browser storage space.');
-      message(
-        business()
-          ? 'Your activity request is saved in the local demo inbox. Admin review, your approval and any required fees come before publication. No email or money transfer has been sent.'
-          : 'Your message is saved in the admin’s local demo inbox. No email has been sent.',
-      );
+      for (const day of activity.sessionDays) data.append('sessionDays', day);
+      for (const [name, id] of Object.entries({
+        name: 'contactName', email: 'contactEmail', message: 'contactMessage',
+        businessName: 'contactBusinessName', phone: 'contactPhone', preferredContact: 'requestContactMethod',
+      })) data.set(name, get(id).value.trim());
+      if (activity.priceJod > 0) {
+        const payout = validateOrganizerPayout({
+          name: get('payoutName').value, method: get('payoutMethod').value,
+          provider: get('payoutProvider').value, identifier: get('payoutIdentifier').value,
+        });
+        data.set('payoutName', payout.name);
+        data.set('payoutMethod', payout.method);
+        data.set('payoutProvider', payout.provider);
+        data.set('payoutIdentifier', payout.identifier);
+      }
+      if (coverBlob) data.set('cover', coverBlob, 'activity.jpg');
+      let response;
+      try {
+        response = await fetch('/pages/partner/requests', { method: 'POST', body: data });
+      } catch {
+        throw Error('Could not reach HobbyHub. Keep this page open and try again when the site is running.');
+      }
+      if (!response.ok || response.redirected) {
+        const result = await response.json().catch(() => null);
+        throw Error(result?.message || 'Could not submit your activity request. Please try again.');
+      }
+      message('Your activity request was submitted. HobbyHub will review it and contact you through your preferred channel.');
+      clearDraft();
       form.reset();
+      get('messageCount').textContent = '0 / 1000';
       host.querySelectorAll('[aria-invalid]').forEach((input) => input.setCustomValidity(''));
       get('request-hobbyIdSearch').value = '';
       if (coverUrl) URL.revokeObjectURL(coverUrl);
       coverUrl = null;
-      coverData = '';
+      coverBlob = null;
       coverReady = Promise.resolve();
       get('requestImagePreview').hidden = true;
       update();
     } catch (error) {
       message(error.message, true);
+    } finally {
+      submit.disabled = false;
     }
   });
   window.addEventListener(
     'pagehide',
-    () => {
-      if (coverUrl) URL.revokeObjectURL(coverUrl);
+    (event) => {
+      if (!event.persisted && coverUrl) URL.revokeObjectURL(coverUrl);
     },
-    { once: true },
   );
   update();
+  if (restoredDraft) {
+    get('messageCount').textContent = get('contactMessage').value.length + ' / 1000';
+    message('Draft restored.' + (restoredDraft.hadCover ? ' Choose the activity image again.' : '') +
+      (Number(get('request-priceJod').value) > 0 ? ' Re-enter the payout details.' : '') +
+      (get('request-delivery').value === 'online' ? ' Re-enter your Zoom details.' : ''));
+  }
+  form.addEventListener('input', saveDraft);
+  form.addEventListener('change', saveDraft);
 });

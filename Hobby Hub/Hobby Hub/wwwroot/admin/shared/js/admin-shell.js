@@ -228,27 +228,35 @@
       const controls = document.createElement('div');
       controls.className = 'adminDemoBar';
       const stamp = DemoStore.clock ? new Date(DemoStore.clock + 3 * 3600000).toISOString().slice(0, 16) : '';
-      controls.innerHTML = `<strong>Local demo</strong><span>${!DemoStore.available ? 'Local storage is blocked; allow browser storage before continuing.' : location.protocol === 'file:' ? 'Use Live Server on one origin to share data across pages.' : 'Requests and changes persist on this browser.'}</span><label for="adminDemoClock">Demo time (Amman)</label><input id="adminDemoClock" type="datetime-local" value="${stamp}"><button type="button" class="adminBtn secondary" id="applyDemoClock">Apply</button><button type="button" class="adminBtn secondary" id="realDemoClock">Real time</button><button type="button" class="adminBtn secondary" id="resetDemoData">Reset demo</button>`;
+      controls.innerHTML = `<strong>Local demo</strong><span>${!DemoStore.available ? 'Local storage is blocked; allow browser storage before continuing.' : location.protocol === 'file:' ? 'Use Live Server on one origin to share data across pages.' : 'Preview time applies to this browser.'}</span><label for="adminDemoClock">Demo time (Amman)</label><input id="adminDemoClock" type="datetime-local" value="${stamp}"><button type="button" class="adminBtn secondary" id="applyDemoClock">Apply</button><button type="button" class="adminBtn secondary" id="realDemoClock">Real time</button><button type="button" class="adminBtn secondary" id="resetDemoData">Reset demo</button>`;
       document.getElementById('adminHeaderSlot').appendChild(controls);
-      controls.querySelector('#applyDemoClock').addEventListener('click', () => {
+      async function setPreviewClock(value) {
+        const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]');
+        if (token && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+          const body = new URLSearchParams({ ammanTime: value || '', __RequestVerificationToken: token.value });
+          const response = await fetch('/admin/activity-requests/preview-clock', { method: 'POST', body });
+          if (!response.ok && response.status !== 404) throw Error('Could not set the preview clock.');
+        }
+        DemoStore.setClock(value);
+      }
+      async function applyClock(value) {
         try {
-          DemoStore.setClock(controls.querySelector('#adminDemoClock').value);
+          await setPreviewClock(value);
           location.reload();
         } catch (error) {
           toast(error.message);
         }
-      });
-      controls.querySelector('#realDemoClock').addEventListener('click', () => {
-        DemoStore.setClock(null);
-        location.reload();
-      });
+      }
+      controls.querySelector('#applyDemoClock').addEventListener('click',
+        () => applyClock(controls.querySelector('#adminDemoClock').value));
+      controls.querySelector('#realDemoClock').addEventListener('click', () => applyClock(null));
       controls
         .querySelector('#resetDemoData')
         .addEventListener('click', () =>
           dialog(
             'Reset local demo?',
             '<p>Remove this project’s saved demo requests, bookings and settings and return to sample data?</p>',
-            () => DemoStore.reset(),
+            () => setPreviewClock(null).then(() => DemoStore.reset()).catch(error => toast(error.message)),
           ),
         );
     }

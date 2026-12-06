@@ -4,6 +4,7 @@ using Hobby_Hub.Services.Email;
 using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Catalog;
 using Hobby_Hub.Services.Discovery;
+using Hobby_Hub.Services.Activities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -45,6 +46,11 @@ builder.Services.AddScoped<DiscoverySavedHobbies>();
 builder.Services.Configure<DiscoveryAiOptions>(builder.Configuration.GetSection("DiscoveryAi"));
 builder.Services.AddHttpClient<DiscoveryAiService>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<PublishedActivityReadService>();
+builder.Services.AddScoped<ActivitySubmissionService>();
+builder.Services.AddScoped<ActivityOfferService>();
+builder.Services.AddScoped<ActivityPublicationService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ActivityPreviewClock>();
 builder.Services.AddScoped<AdminAccountService>();
 
 var app = builder.Build();
@@ -90,5 +96,24 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("HobbyHub:OpenLocalBrowser"))
+{
+    app.Lifetime.ApplicationStarted.Register(() =>
+    {
+        try
+        {
+            using var browser = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "https://localhost:7100",
+                UseShellExecute = true
+            });
+        }
+        catch (System.ComponentModel.Win32Exception error)
+        {
+            app.Logger.LogWarning(error, "Could not open HobbyHub in the default browser.");
+        }
+    });
+}
 
 app.Run();

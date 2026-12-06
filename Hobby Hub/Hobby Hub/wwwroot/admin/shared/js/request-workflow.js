@@ -11,157 +11,299 @@ window.AdminRequestFlow = (() => {
     publish: 'Ready to schedule',
     published: 'Scheduled / published',
   };
+  let savedRequests = [];
+  let loadError = false;
+
+  async function load() {
+    try {
+      const response = await fetch('/admin/activity-requests');
+      if (!response.ok || response.redirected) throw Error();
+      savedRequests = await response.json();
+      loadError = false;
+    } catch {
+      loadError = true;
+    }
+  }
+
+  function requestCount() {
+    return savedRequests.filter(request => !['Published', 'Declined'].includes(request.reviewStatus)).length;
+  }
+
+  function savedCard(request) {
+    const stage = {
+      Review: 'Review request', AwaitingReply: 'Waiting for organizer reply', ChangesRequested: 'Changes requested',
+      Declined: 'Declined', AwaitingFees: 'Verify incoming fees', ReadyToPublish: 'Ready to schedule',
+      Published: 'Scheduled / published',
+    }[request.reviewStatus];
+    const action = request.reviewStatus === 'Published' ? 'View approved request' : 'Continue request';
+    return '<article class="adminPanel requestCard"><div><span class="adminBadge">' + e(stage) +
+      '</span><h3>' + e(request.title) + '</h3><p>' + e(request.submittedBusinessName) + ' · ' +
+      e(request.submitterEmail) + '</p></div><button class="adminBtn" data-saved-request="' +
+      e(request.id) + '">' + e(action) + ' →</button></article>';
+  }
+
+  async function openSavedRequest(id, refresh) {
+    try {
+      const response = await fetch('/admin/activity-requests/' + encodeURIComponent(id));
+      if (!response.ok || response.redirected) throw Error();
+      const item = await response.json();
+      const amman = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Amman', dateStyle: 'medium', timeStyle: 'short',
+      });
+      const time = utc => amman.format(new Date(utc.endsWith('Z') ? utc : utc + 'Z'));
+      const row = (label, value) => value ? '<p><strong>' + e(label) + '</strong> ' + e(value) + '</p>' : '';
+      const contact = [item.submitterName, item.submitterEmail, item.submitterPhone].join(' · ');
+      const receipt = [item.payoutAccountName, item.payoutMethod, item.payoutProvider, item.payoutAccountNumber]
+        .filter(Boolean).join(' · ');
+      const schedule = sessionSummary(item.sessions);
+      const detail =
+        '<details class="adminPanel"><summary>Activity & organizer details</summary>' +
+        row('Organizer', item.submittedBusinessName) + row('Contact', contact) + row('Preferred contact', item.preferredContact) +
+        row('Submitted (Amman)', time(item.submittedAt)) + row('Description', item.description) + row('Message', item.message) +
+        row('Experience', [item.activityType, item.hobby, item.level.replace('AllLevels', 'All levels')].join(' · ')) +
+        row('Seats', item.capacity) + row('Ticket price', money(Math.round(item.priceJod * 1000))) +
+        row('Delivery', item.delivery === 'InPerson' ? 'In person' : 'Online') + row('Venue', item.venueAddress) +
+        row('Zoom link', item.zoomLink) + row('Zoom meeting ID', item.zoomMeetingId) + row('Zoom passcode', item.zoomPasscode) +
+        row('Proposed listing starts (Amman)', time(item.publishAt)) + row('Booking closes (Amman)', time(item.bookingClosesAt)) +
+        row('Home placement', item.isHomepageFeatured ? 'Requested' : 'Not requested') + row('Payout details', receipt) +
+        (item.coverImage?.startsWith('/activity-covers/') ? '<p><a href="' + e(item.coverImage) +
+          '" target="_blank" rel="noopener">View submitted image ↗</a></p>' : '') +
+        row('Sessions (Amman)', schedule) + '</details>';
+      showSavedWorkflow(id, item, detail, time, refresh);
+    } catch {
+      AdminUI.toast('Could not load the activity request. Try again.');
+    }
+  }
+
+  function sessionSummary(sessions) {
+    if (!sessions.length) return '';
+    const zone = { timeZone: 'Asia/Amman' };
+    const dates = new Intl.DateTimeFormat('en-GB', { ...zone, dateStyle: 'medium' });
+    const times = new Intl.DateTimeFormat('en-GB', { ...zone, timeStyle: 'short' });
+    const weekdays = new Intl.DateTimeFormat('en-GB', { ...zone, weekday: 'long' });
+    const utc = value => new Date(value.endsWith('Z') ? value : value + 'Z');
+    const start = utc(sessions[0].startsAt);
+    const finish = utc(sessions.at(-1).startsAt);
+    const days = [...new Set(sessions.map(session => weekdays.format(utc(session.startsAt))))].join(', ');
+    const timeRanges = [...new Set(sessions.map(session =>
+      times.format(utc(session.startsAt)) + '–' + times.format(utc(session.endsAt))))];
+    return [dates.formatRange(start, finish), timeRanges.join(', '), days,
+      sessions.length + (sessions.length === 1 ? ' session' : ' sessions')].join(' · ');
+  }
+
+  function showSavedWorkflow(id, item, detail, time, refresh) {
+    const offer = item.offer;
+    const stage = {
+      Review: 'review', AwaitingReply: 'reply', ChangesRequested: 'changes', Declined: 'declined',
+      AwaitingFees: 'payment', ReadyToPublish: 'publish', Published: 'published',
+    }[item.reviewStatus];
+    const steps = ['review', 'reply', 'payment', 'publish', 'published'];
+    const index = Math.max(0, steps.indexOf(stage));
+    const progress = ['Review', 'Organizer reply', 'Fees received', 'Schedule', 'Published']
+      .map((label, i) => '<li class="' + (i <= index ? 'complete' : '') + '">' + (i + 1) + '. ' + label + '</li>').join('');
+    const fees = offer ? (offer.listingFeeFils + offer.homepageFeeFils) : 0;
+    const summary = offer ? '<p>Offer version ' + e(offer.versionNumber) +
+      ' · Free-activity listing: ' + e(money(offer.listingFeeFils)) + ' · Homepage: ' +
+      e(money(offer.homepageFeeFils)) + ' · Total: <strong>' + e(money(fees)) + '</strong></p>' : '';
+    let action = '';
+    if (['review', 'changes', 'declined'].includes(stage)) {
+      action = '<h3>1. Review the proposal</h3><p>Check the dates, activity and organizer details.</p>' +
+        '<button class="adminBtn" id="sqlPrepare">Review &amp; prepare final offer</button>' +
+        '<button class="adminBtn secondary" id="sqlEdit">Edit activity details</button>';
+    }
+    if (stage === 'reply') action = replyFields(item, offer, time, fees);
+    if (stage === 'payment') action = receiptFields(fees);
+    if (stage === 'publish') {
+      action = '<h3>4. Schedule publication</h3><p>The organizer approved. ' +
+        (fees > 0 ? 'Publication fees are recorded as received.' : 'No fixed publication fees are due.') +
+        '</p><p>Display: ' + e(time(offer.publishAt)) + ' → ' + e(time(offer.bookingClosesAt)) +
+        ' (Amman time).</p><button class="adminBtn" id="sqlSchedule">Approve &amp; schedule publication →</button>';
+    }
+    if (stage === 'published') action = '<h3>Activity approved</h3><p>It appears within the agreed display and booking period.</p>';
+    const recordedReply = offer?.replyDecision ? '<p>Organizer reply: ' + e(offer.replyDecision) + ' · ' +
+      e(offer.replyChannel) + ' · ' + e(offer.replyReference) + '</p>' : '';
+    const receipt = item.receipt ? '<details class="adminPanel"><summary>Publication receipt &amp; internal invoice</summary>' +
+      '<p>Received: ' + e(money(item.receipt.amountFils)) + ' · ' + e(time(item.receipt.confirmedAt).split(',')[0]) + '</p>' +
+      '<p>Reference: ' + e(item.receipt.transferReference) + '</p><p>Internal invoice: ' + e(item.receipt.invoiceNumber) +
+      '</p></details>' : '';
+    const box = AdminUI.dialog('Activity request — ' + item.title,
+      '<ol class="requestProgress">' + progress + '</ol><section class="adminPanel requestCurrent">' +
+      '<span class="adminBadge">' + e(labels[stage]) + '</span>' + summary + action + recordedReply +
+      '</section>' + detail + receipt + '<p id="sqlError" class="adminFormError" role="alert" hidden></p>');
+    const get = id => box.querySelector('#' + id);
+    function error(message) {
+      get('sqlError').textContent = message;
+      get('sqlError').hidden = false;
+      get('sqlError').scrollIntoView({ block: 'nearest' });
+    }
+    async function save(button, endpoint, fields, dialog = box) {
+      button.disabled = true;
+      try {
+        const data = new FormData();
+        data.set('offerId', offer?.offerId ?? 0);
+        const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]');
+        data.set('__RequestVerificationToken', token.value);
+        for (const [key, value] of Object.entries(fields)) data.set(key, value);
+        const response = await fetch('/admin/activity-requests/' + encodeURIComponent(id) + '/' + endpoint,
+          { method: 'POST', body: data });
+        if (!response.ok || response.redirected) {
+          const failure = await response.json().catch(() => null);
+          throw Error(failure?.message || 'Could not save the request. Try again.');
+        }
+        if (dialog !== box) dialog.close();
+        box.close();
+        await load();
+        refresh();
+        await openSavedRequest(id, refresh);
+      } catch (failure) {
+        const message = dialog.querySelector('[role="alert"]');
+        message.textContent = failure.message;
+        message.hidden = false;
+        message.scrollIntoView({ block: 'nearest' });
+      } finally {
+        button.disabled = false;
+      }
+    }
+    get('sqlPrepare')?.addEventListener('click', event => save(event.currentTarget, 'offer', {}));
+    get('sqlCopy')?.addEventListener('click', async () => {
+      if (fees > 0 && !offer.receivingMethod) {
+        error('Save HobbyHub’s receiving details before sharing this offer.');
+        return;
+      }
+      const text = get('sqlOffer');
+      try {
+        await navigator.clipboard.writeText(text.value);
+        AdminUI.toast('Offer copied. Send it using the agreed contact method.');
+      } catch {
+        text.focus();
+        text.select();
+      }
+    });
+    const identifier = get('sqlIdentifier');
+    function validateAccountNumber() {
+      identifier.setCustomValidity('');
+      if (!identifier.value) return;
+      try {
+        validateOrganizerPayout({ name: 'Account holder', provider: 'Provider',
+          method: get('sqlMethod').value, identifier: identifier.value });
+      } catch (failure) {
+        identifier.setCustomValidity(failure.message);
+      }
+    }
+    identifier?.addEventListener('input', validateAccountNumber);
+    get('sqlMethod')?.addEventListener('change', validateAccountNumber);
+    get('sqlAccount')?.addEventListener('click', event => {
+      validateAccountNumber();
+      if (!identifier.reportValidity()) return;
+      save(event.currentTarget, 'offer', {
+        accountName: get('sqlHolder').value, method: get('sqlMethod').value,
+        provider: get('sqlProvider').value, accountNumber: identifier.value,
+      });
+    });
+    get('sqlReply')?.addEventListener('click', event => save(event.currentTarget, 'reply', {
+      decision: get('sqlDecision').value, channel: get('sqlChannel').value, reference: get('sqlReference').value,
+      confirmed: get('sqlConfirmed').checked,
+    }));
+    get('sqlReceipt')?.addEventListener('click', event => save(event.currentTarget, 'receipt', {
+      amountJod: get('sqlAmount').value, receivedOn: get('sqlReceivedOn').value,
+      reference: get('sqlTransferReference').value, confirmed: get('sqlFunds').checked,
+    }));
+    get('sqlSchedule')?.addEventListener('click', event => save(event.currentTarget, 'schedule', {}));
+    get('sqlEdit')?.addEventListener('click', () => editProposal(item, save));
+  }
+
+  function field(id, label, input) {
+    return '<div class="adminField"><label for="' + id + '">' + label + '</label>' + input + '</div>';
+  }
+
+  function choice(id, label, options, selected) {
+    return field(id, label, '<select id="' + id + '">' + options.map(([value, text]) =>
+      '<option value="' + e(value) + '"' + (selected === value ? ' selected' : '') + '>' + e(text) + '</option>').join('') +
+      '</select>');
+  }
+
+  function input(id, label, value, attributes = '') {
+    return field(id, label, '<input id="' + id + '" value="' + e(value ?? '') + '" ' + attributes + '>');
+  }
+
+  function receiptFields(fees) {
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman', dateStyle: 'short' }).format(new Date());
+    return '<h3>3. Verify publication fees received</h3><p>Organizer approval is recorded. Verify the transfer in HobbyHub’s receiving account before continuing.</p>' +
+      '<p><strong>Expected: ' + e(money(fees)) + '</strong></p><div class="adminFormGrid">' +
+      input('sqlAmount', 'Amount received (JOD)', fees / 1000, 'type="number" min="0" step=".001"') +
+      input('sqlReceivedOn', 'Received on', '', 'type="date" max="' + e(today) + '"') +
+      input('sqlTransferReference', 'Transfer reference', '', 'maxlength="100"') +
+      '</div><label class="adminWorkflowCheck"><input id="sqlFunds" type="checkbox"> I checked HobbyHub’s bank or wallet account and confirmed this amount was received.</label>' +
+      '<button class="adminBtn" id="sqlReceipt">Record receipt &amp; continue →</button>';
+  }
+
+  function replyFields(item, offer, time, fees) {
+    const contact = item.preferredContact === 'Email' ? item.submitterEmail : item.submitterPhone;
+    const account = [offer.receivingAccountName, offer.receivingMethod, offer.receivingProvider, offer.receivingAccountNumber];
+    const text = [
+      'HobbyHub activity offer · Version ' + offer.versionNumber, item.title, 'Organizer: ' + item.submittedBusinessName,
+      'Publication: ' + time(offer.publishAt) + ' → ' + time(offer.bookingClosesAt) + ' (Amman)',
+      'Home placement: ' + (offer.isHomepageFeatured ? 'Included' : 'Not included'),
+      'Ticket: ' + money(offer.ticketPriceFils) + ' · Commission: ' + offer.commissionPercent + '%',
+      'Listing fee: ' + money(offer.listingFeeFils), 'Homepage placement fee: ' + money(offer.homepageFeeFils),
+      'Total publication fees: ' + money(fees),
+      fees > 0 ? (offer.receivingMethod ? 'Pay HobbyHub: ' + account.filter(Boolean).join(' · ') : 'Receiving details pending.') : 'No fixed publication payment due.',
+      'Please reply to confirm, request changes, or decline this offer.',
+    ].join('\n');
+    const receivingOpen = fees > 0 && !offer.receivingMethod ? ' open' : '';
+    return '<h3>2. Confirm with the organizer</h3><p>Send this offer manually to <strong>' + e(contact) +
+      '</strong>. Then record the actual reply.</p><textarea id="sqlOffer" readonly rows="9" style="width:100%">' +
+      e(text) + '</textarea><button class="adminBtn secondary" id="sqlCopy">Copy offer</button>' +
+      '<button class="adminBtn secondary" id="sqlEdit">Edit activity details</button>' +
+      (fees > 0 ? '<details' + receivingOpen + '><summary>HobbyHub receiving account for this offer</summary>' +
+        '<p>Enter HobbyHub’s receiving details to include them in the offer.</p><div class="adminFormGrid">' +
+        input('sqlHolder', 'Account holder', offer.receivingAccountName, 'maxlength="120"') +
+        choice('sqlMethod', 'Method', [['cliq','CliQ']], offer.receivingMethod?.toLowerCase()) +
+        input('sqlProvider', 'Bank or wallet provider', offer.receivingProvider, 'maxlength="100"') +
+        input('sqlIdentifier', 'Receiving alias / mobile / IBAN', offer.receivingAccountNumber, 'maxlength="120"') +
+        '</div><button class="adminBtn secondary" id="sqlAccount">Update account &amp; offer</button></details>' : '') +
+      '<div class="adminFormGrid">' +
+      choice('sqlDecision', 'Organizer reply', [['Accepted','Accepted'],['ChangesRequested','Requested changes'],['Declined','Declined']]) +
+      choice('sqlChannel', 'Received through', [['email','Email'],['whatsapp','WhatsApp'],['phone','Phone']], item.preferredContact.toLowerCase()) +
+      input('sqlReference', 'Dated reply / conversation reference', '', 'maxlength="300"') +
+      '</div><label class="adminWorkflowCheck"><input id="sqlConfirmed" type="checkbox"> I received this response from the organizer.</label>' +
+      '<button class="adminBtn" id="sqlReply">Record organizer reply →</button>';
+  }
+
+  function editProposal(item, save) {
+    const formatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman', year: 'numeric', month: '2-digit',
+      day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const local = utc => formatter.format(new Date(utc.endsWith('Z') ? utc : utc + 'Z')).replace(' ', 'T');
+    const box = AdminUI.dialog('Edit activity details', '<form class="adminFormGrid">' +
+      input('sqlTitle', 'Title', item.title, 'required minlength="3" maxlength="150"') +
+      field('sqlDescription', 'Description', '<textarea id="sqlDescription" required minlength="10" maxlength="3000">' + e(item.description) + '</textarea>') +
+      input('sqlPrice', 'Ticket price (JOD)', item.priceJod, 'type="number" min="0" step=".001" required') +
+      input('sqlCapacity', 'Seats', item.capacity, 'type="number" min="1" max="100000" required') +
+      input('sqlStart', 'Display starts (Amman)', local(item.publishAt), 'type="datetime-local" required') +
+      input('sqlDeadline', 'Booking deadline (Amman)', local(item.bookingClosesAt), 'type="datetime-local" required') +
+      '<label class="adminWorkflowCheck"><input id="sqlFeatured" type="checkbox"' + (item.isHomepageFeatured ? ' checked' : '') +
+      '> Homepage placement</label><p class="adminFormError adminFull" role="alert" hidden></p>' +
+      '<div class="adminFormActions adminFull"><button class="adminBtn" type="submit">Save draft</button></div></form>');
+    box.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      const get = id => box.querySelector('#' + id);
+      save(box.querySelector('[type=submit]'), 'proposal', {
+        title: get('sqlTitle').value, description: get('sqlDescription').value, priceJod: get('sqlPrice').value,
+        capacity: get('sqlCapacity').value, publishAt: get('sqlStart').value, bookingClosesAt: get('sqlDeadline').value,
+        isHomepageFeatured: get('sqlFeatured').checked,
+      }, box);
+    });
+  }
+
   function inbox(s) {
-    const proposals = s.contactMessages.filter((r) => r.activityRequest),
+    const proposals = savedRequests.map(savedCard).join(''),
       messages = s.contactMessages.filter((r) => !r.activityRequest);
-    return `<div class="requestIntro"><h2>Activity requests</h2><p>Review → organizer approval → fees received if due → schedule publication.</p></div><div class="requestCards">${proposals.map((r) => `<article class="adminPanel requestCard"><div><span class="adminBadge">${e(labels[requestStage(r)])}</span><h3>${e(r.activityRequest.title)}</h3><p>${e(r.businessName)} · ${e(r.email)}</p></div><button class="adminBtn" data-guided-request="${e(r.id)}">${requestStage(r) === 'published' ? 'View approved request' : 'Continue request'} →</button></article>`).join('') || '<p>No activity requests yet.</p>'}</div><details class="adminPanel"><summary>General messages (${messages.length})</summary>${messages.map((r) => `<article class="adminModerationPost"><strong>${e(r.name)} · ${e(r.email)}</strong><p>${e(r.message)}</p></article>`).join('')}</details>`;
+    return `<div class="requestIntro"><h2>Activity requests</h2><p>Review → organizer approval → fees received if due → schedule publication.</p></div><div class="requestCards">${loadError ? '<p role="alert">Could not load activity requests. Refresh the page to try again.</p>' : proposals || '<p>No activity requests yet.</p>'}</div><details class="adminPanel"><summary>General messages (${messages.length})</summary>${messages.map((r) => `<article class="adminModerationPost"><strong>${e(r.name)} · ${e(r.email)}</strong><p>${e(r.message)}</p></article>`).join('')}</details>`;
   }
   function bind(host, s, refresh) {
     host
-      .querySelectorAll('[data-guided-request]')
-      .forEach((b) => b.addEventListener('click', () => open(b.dataset.guidedRequest, refresh)));
+      .querySelectorAll('[data-saved-request]')
+      .forEach((b) => b.addEventListener('click', () => openSavedRequest(b.dataset.savedRequest, refresh)));
   }
-  function organizer(r) {
-    let org = organizers.find(
-      (o) => o.id === r.organizerId || o.email.toLowerCase() === r.email.toLowerCase(),
-    );
-    if (!org)
-      org = AdminService.save('organizers', {
-        name: r.businessName || r.name,
-        email: r.email,
-        phone: r.phone,
-        sourceContactId: r.id,
-        payoutRecipient: r.payoutDetails,
-      });
-    if (r.payoutDetails && !org.payoutRecipient)
-      org = AdminService.save('organizers', { id: org.id, payoutRecipient: r.payoutDetails });
-    r.organizerId = org.id;
-    return org;
-  }
-  function open(id, refresh) {
-    const r = contactMessages.find((r) => r.id === id);
-    if (!r?.activityRequest) return;
-    r.status = 'read';
-    window.DemoStore?.save();
-    const a = activities.find((a) => a.sourceContactId === id) || r.activityRequest,
-      stage = requestStage(r),
-      offer = r.agreement;
-    const steps = ['review', 'reply', 'payment', 'publish', 'published'],
-      index = steps.indexOf(stage),
-      quote = offer || quoteActivityPublication(a);
-    const receipt = r.publicationReceipt
-      ? `<details class="adminPanel"><summary>Publication receipt & internal invoice</summary><p>Received: ${money(r.publicationReceipt.amountFils)} · ${e(r.publicationReceipt.receivedOn)}</p><p>Reference: ${e(r.publicationReceipt.reference)}</p><p>Internal invoice: ${e(invoices.find((i) => i.sourceRequestId === id)?.number || 'Created when publication is approved')}</p></details>`
-      : '';
-    const detail = `<details class="adminPanel"><summary>Activity & organizer details</summary><p>${e(r.name)} · ${e(r.email)} · ${e(r.phone)} · Preferred: ${e(r.preferredContact || 'email')}</p><p>${e(a.description)}</p><p>${e(a.date)} → ${e(a.endDate)} · ${e(a.time)}–${e(a.endTime)} · ${e(a.meetingDays)}</p><p>${e(a.delivery)} · ${e(a.location || a.onlineProvider || '')}</p><p>Organizer receiving details: ${r.payoutDetails ? e([r.payoutDetails.name, r.payoutDetails.method, r.payoutDetails.provider, r.payoutDetails.identifier].join(' · ')) : 'Not provided / not required for free activity.'}</p></details>`;
-    let action = '';
-    if (['review', 'changes', 'declined'].includes(stage))
-      action = `<h3>1. Review the proposal</h3><p>Check the dates, activity and organizer details. Preparing an offer does not publish the activity.</p><button class="adminBtn" id="wfPrepare">Review & prepare final offer</button><button class="adminBtn secondary" id="wfEdit">Edit activity details</button>`;
-    if (stage === 'reply')
-      action = `<h3>2. Confirm with the organizer</h3><p>Send this offer manually to <strong>${e(r.preferredContact === 'email' || !r.preferredContact ? r.email : r.phone)}</strong>. Then record the actual reply.</p><textarea id="wfOffer" readonly rows="9" style="width:100%">${e(organizerQuoteText(r))}</textarea><button class="adminBtn secondary" id="wfCopy">Copy offer</button><details><summary>HobbyHub receiving account for this offer</summary><p>Enter your actual receiving details. No card credentials or passwords.</p><div class="adminFormGrid"><div class="adminField"><label for="wfHolder">Account holder</label><input id="wfHolder" value="${e(platformSettings.receivingAccount.holder)}"></div><div class="adminField"><label for="wfMethod">Method</label><select id="wfMethod"><option value="cliq">CliQ</option><option value="wallet">Wallet</option><option value="bank">Bank</option></select></div><div class="adminField"><label for="wfProvider">Provider</label><input id="wfProvider" value="${e(platformSettings.receivingAccount.provider)}"></div><div class="adminField"><label for="wfIdentifier">Receiving alias / mobile / IBAN</label><input id="wfIdentifier" value="${e(platformSettings.receivingAccount.identifier)}"></div></div><button class="adminBtn secondary" id="wfAccount">Update account & offer</button></details><div class="adminFormGrid"><div class="adminField"><label for="wfReply">Organizer reply</label><select id="wfReply"><option value="accepted">Accepted</option><option value="changesRequested">Requested changes</option><option value="declined">Declined</option></select></div><div class="adminField"><label for="wfChannel">Received through</label><select id="wfChannel"><option value="email">Email</option><option value="whatsapp">WhatsApp</option><option value="phone">Phone</option></select></div><div class="adminField adminFull"><label for="wfReference">Dated reply / conversation reference</label><input id="wfReference" maxlength="300"></div></div><label class="adminWorkflowCheck"><input id="wfConfirmed" type="checkbox"> I received this response from the organizer.</label><button class="adminBtn" id="wfSaveReply">Record organizer reply →</button>`;
-    if (stage === 'payment')
-      action = `<h3>3. Verify publication fees received</h3><p>Organizer approval is recorded. Verify the transfer in HobbyHub’s receiving account before continuing.</p><p><strong>Expected: ${money(offer.totalFils)}</strong></p><div class="adminFormGrid"><div class="adminField"><label for="wfAmount">Amount received (JOD)</label><input id="wfAmount" type="number" min="0" step=".001" value="${offer.totalFils / 1000}"></div><div class="adminField"><label for="wfDate">Received on</label><input id="wfDate" type="date" max="${new Date(demoNow()).toISOString().slice(0, 10)}"></div><div class="adminField adminFull"><label for="wfPaymentRef">Transfer reference</label><input id="wfPaymentRef" maxlength="100"></div></div><label class="adminWorkflowCheck"><input id="wfFunds" type="checkbox"> I checked HobbyHub’s bank or wallet account and confirmed this amount was received.</label><button class="adminBtn" id="wfReceipt">Record receipt & continue →</button>`;
-    if (stage === 'publish')
-      action = `<h3>4. Schedule publication</h3><p>The organizer approved. ${offer.totalFils ? 'Publication fees are recorded as received.' : 'No fixed publication fees are due.'}</p><p>Display: ${e(offer.publishAt)} → ${e(offer.bookingClosesAt)} (Amman time).</p><button class="adminBtn" id="wfPublish">Approve & schedule publication →</button>`;
-    if (stage === 'published')
-      action = `<h3>Activity approved</h3><p>It appears only within the agreed display/booking period. Enrolled users retain their bookings afterward.</p><a class="adminBtn" href="${buildUrl('adminActivities', '?activity=' + encodeURIComponent(r.activityId))}">Manage activity →</a><a class="adminBtn secondary" href="${buildUrl('adminPayments', '?tab=payments&activity=' + encodeURIComponent(r.activityId))}">View student bookings</a>`;
-    const box = AdminUI.dialog(
-      'Activity request — ' + a.title,
-      `<ol class="requestProgress">${['Review', 'Organizer reply', 'Fees received', 'Schedule', 'Published'].map((label, i) => `<li class="${i <= index ? 'complete' : ''}">${i + 1}. ${label}</li>`).join('')}</ol><section class="adminPanel requestCurrent"><span class="adminBadge">${e(labels[stage])}</span><p>Free-activity listing: ${money(quote.listingFeeFils)} · Homepage: ${money(quote.featuredFeeFils)} · Total: <strong>${money(quote.totalFils)}</strong></p>${action}</section>${detail}${receipt}<p id="wfError" class="adminFormError" role="alert" hidden></p>`,
-    );
-    box.addEventListener('close', () => refresh(), { once: true });
-    const get = (id) => box.querySelector('#' + id);
-    function run(fn) {
-      try {
-        fn();
-        window.DemoStore?.save();
-        box.close();
-        refresh();
-        open(id, refresh);
-      } catch (error) {
-        get('wfError').textContent = error.message;
-        get('wfError').hidden = false;
-      }
-    }
-    get('wfPrepare')?.addEventListener('click', () =>
-      run(() => {
-        organizer(r);
-        prepareOrganizerQuote(id);
-      }),
-    );
-    get('wfEdit')?.addEventListener('click', () => {
-      try {
-        organizer(r);
-        const prefill = requestActivityPrefill(id);
-        box.close();
-        AdminManager.editor(
-          'activities',
-          prefill.existingId || null,
-          () => {
-            window.DemoStore?.save();
-            refresh();
-            open(id, refresh);
-          },
-          prefill,
-        );
-      } catch (error) {
-        get('wfError').textContent = error.message;
-        get('wfError').hidden = false;
-      }
-    });
-    get('wfCopy')?.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(organizerQuoteText(r));
-        AdminUI.toast('Offer copied. Send it using the agreed contact method.');
-      } catch {
-        get('wfOffer').focus();
-        get('wfOffer').select();
-      }
-    });
-    get('wfAccount')?.addEventListener('click', () =>
-      run(() => {
-        const valid = validateOrganizerPayout({
-          name: get('wfHolder').value,
-          method: get('wfMethod').value,
-          provider: get('wfProvider').value,
-          identifier: get('wfIdentifier').value,
-        });
-        Object.assign(platformSettings.receivingAccount, {
-          holder: valid.name,
-          method: valid.method,
-          provider: valid.provider,
-          identifier: valid.identifier,
-        });
-        prepareOrganizerQuote(id);
-      }),
-    );
-    get('wfSaveReply')?.addEventListener('click', () =>
-      run(() =>
-        recordOrganizerDecision(id, {
-          decision: get('wfReply').value,
-          channel: get('wfChannel').value,
-          reference: get('wfReference').value,
-          confirmed: get('wfConfirmed').checked,
-        }),
-      ),
-    );
-    get('wfReceipt')?.addEventListener('click', () =>
-      run(() =>
-        recordPublicationReceipt(id, {
-          amountJod: get('wfAmount').value,
-          receivedOn: get('wfDate').value,
-          reference: get('wfPaymentRef').value,
-          confirmed: get('wfFunds').checked,
-        }),
-      ),
-    );
-    get('wfPublish')?.addEventListener('click', () =>
-      run(() => {
-        organizer(r);
-        const prefill = requestActivityPrefill(id);
-        const draft = prefill.existingId ? activities.find((a) => a.id === prefill.existingId) : prefill;
-        AdminService.save('activities', { ...draft, status: 'published' });
-      }),
-    );
-  }
-  return { inbox, bind, open };
+  return { load, requestCount, inbox, bind, open: openSavedRequest, records: () => savedRequests };
 })();
