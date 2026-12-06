@@ -44,3 +44,7 @@ Shared dependency across product routes: navigation and footer, route/query pres
 ## Follow-up: Visual Studio Debug exits during profile photo save
 
 Marwa reproduced a connection refusal after saving a profile photo while running under the Visual Studio debugger. The Debug output ends with completed EF Core profile queries followed by `Hobby Hub.exe` exiting with `4294967295 (0xffffffff)`. The supplied log contains no exception. Running without debugging succeeded with the same image. The Visual Studio build also saved and served that image over HTTPS in the isolated test database. After Phase 4, reproduce under the debugger and capture the first exception or the process termination event before choosing a fix.
+
+## Follow-up after Phase 8 acceptance
+
+- Decide how completed activities appear in the member profile after the final scheduled session ends. Review keeping them in My Enrollments, hiding them from the default view, or showing them in a separate History section. Preserve confirmed enrollment records and their payment links. No profile change is approved yet.

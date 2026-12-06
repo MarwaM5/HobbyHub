@@ -71,6 +71,13 @@
                   <div class="pfEnrollmentTitleRow"><h3>@enrollment.Title</h3><span class="pfStatus">Confirmed</span></div>
                   <p>@enrollment.Type <span>•</span> @(enrollment.Delivery == "Online" ? "Online" : "In person")</p>
               </div>
+              <div class="pfEnrollmentActions">
+                  <a class="hhBtn hhBtnWhite" href="../../pages/classes/classesDetails/classesDetails.html?id=@enrollment.ActivityId&amp;u=1">View</a>
+                  @if (enrollment.Delivery == "Online")
+                  {
+                      <a class="hhBtn hhBtnPrimary" href="../../pages/liveSession/liveSession.html?id=@enrollment.ActivityId">Join online ↗</a>
+                  }
+              </div>
           </article>
       }
     </div><div class="pfEmptyState" id="profileEnrollmentEmpty" hidden="@(Model.Enrollments.Count > 0)"><span>🌱</span><h3>Your next chapter starts here.</h3><p>When you enroll in a class, event or training, it will show up here.</p><a class="hhBtn hhBtnPrimary" href="../../pages/classes/classesBrowse/classesBrowse.html?u=1">Explore classes</a></div></section>
