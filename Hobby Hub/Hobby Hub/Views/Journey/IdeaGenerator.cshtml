@@ -1,3 +1,4 @@
+@model IReadOnlyList<Hobby_Hub.ViewModels.Catalog.CatalogCategoryViewModel>
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{ Layout = null; }<!doctype html>
 <html lang="en">
@@ -46,7 +47,7 @@
             <form id="aiGeneratorForm">
               <div class="aiGenField">
                 <label for="aiHobby">What hobby are you in the mood for?</label>
-                <select id="aiHobby" name="hobby" required><option value="">Choose a hobby</option></select>
+                <select id="aiHobby" name="hobby" required><option value="">Choose a hobby</option>@foreach (var category in Model) { <optgroup label="@category.Name">@foreach (var hobby in category.Hobbies) { <option value="@hobby.Id" selected="@(hobby.Id == "photography" ? "selected" : null)">@hobby.Name</option> }</optgroup> }</select>
                 <small>Pick something you enjoy — or want to explore.</small>
               </div>
               <fieldset class="aiGenField">
@@ -60,11 +61,11 @@
               <div class="aiGenField" id="aiSessionDuration"></div>
               <div class="aiGenField">
                 <label for="aiTools">What tools or materials do you have?</label>
-                <div class="aiGenInputWrap"><span aria-hidden="true">🧰</span><input id="aiTools" name="tools" type="text" placeholder="e.g. phone, pencil, paper, guitar"></div>
+                <div class="aiGenInputWrap"><span aria-hidden="true">🧰</span><input id="aiTools" name="tools" type="text" maxlength="250" placeholder="e.g. phone, pencil, paper, guitar"></div>
                 <small>Keep it simple. Everyday things count, too.</small>
               </div>
               <button class="hhBtn hhBtnPrimary aiGenSubmit" id="btnGenerateIdeas" type="submit"><span class="aiGenButtonSpark" aria-hidden="true">✦</span> Generate ideas <span aria-hidden="true">→</span></button>
-              <p class="aiGenFormFoot"><span aria-hidden="true">✧</span> Demo mode: ideas are sample suggestions, not live AI results.</p>
+              <p class="aiGenFormFoot"><span aria-hidden="true">✧</span> Only ideas you choose to save are added to My Journey.</p>
             </form>
           </section>
 
@@ -91,6 +92,7 @@
   <script src="../../../shared/js/dataService.js"></script><script src="../../../shared/js/demo-store.js"></script>
   <script src="../../../shared/js/utils.js"></script>
   <script src="../../../shared/js/components.js"></script>
+  <script src="../../../shared/js/journey.js"></script>
   <script src="aiGenerator.js"></script>
 </body>
 </html>

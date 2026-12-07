@@ -1,3 +1,4 @@
+@model IReadOnlyList<Hobby_Hub.ViewModels.Journey.JourneyGoalCard>
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{ Layout = null; }<!DOCTYPE html>
 <html lang="en">
@@ -32,10 +33,29 @@
           </div>
         </section>
         <section class="journeySectionHead">
-          <div><p class="journeyEyebrow">KEEP THE MOMENTUM</p><h2>Your goals <span id="journeyGoalCount">2 goals</span></h2><p>Big dreams become doable when you break them into little steps.</p></div>
+          <div><p class="journeyEyebrow">KEEP THE MOMENTUM</p><h2>Your goals <span id="journeyGoalCount">@Model.Count @(Model.Count == 1 ? "goal" : "goals")</span></h2><p>Big dreams become doable when you break them into little steps.</p></div>
           <div class="journeyMiniStats"><span>🌿 <b>Every step counts</b></span><span>✧ Progress over perfection</span></div>
         </section>
-        <section class="journeyGoalsGrid" id="journeyGoalsGrid" aria-live="polite"></section>
+        <section class="journeyGoalsGrid" id="journeyGoalsGrid" aria-live="polite">
+          @foreach (var goal in Model)
+          {
+            <article class="journeyGoalCard" data-goal-id="@goal.Id" style="--goalAccent:#ed7052;--goalEnd:#f6a15a;--goalTint:#fbe3da;--progress:@(goal.Progress)%">
+              <div class="journeyGoalTop">
+                <div class="journeyGoalIcon" aria-hidden="true">@(goal.Emoji ?? "🌱")</div>
+                <div class="journeyGoalInfo"><p class="journeyGoalHobby">@goal.Hobby journey · @goal.PlannedMinutes min / session</p><h3>@goal.Title</h3></div>
+              </div>
+              <div class="journeyGoalProgress">
+                <div class="journeyProgressLabels"><span>You're making progress</span><strong>@(goal.Progress)%</strong></div>
+                <div class="journeyProgressTrack" role="progressbar" aria-label="@goal.Title progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@goal.Progress"><div class="journeyProgressFill"></div></div>
+              </div>
+              <div class="journeyGoalFoot"><span class="journeyMilestoneHint">✓ @goal.MilestonesDone of @goal.MilestonesTotal milestones complete</span><a class="journeyViewBtn" href="@Url.Action("Goal", "Journey", new { id = goal.Id, u = 1 })">View goal <span aria-hidden="true">→</span></a></div>
+            </article>
+          }
+          @if (Model.Count == 0)
+          {
+            <p>Start by creating your first goal.</p>
+          }
+        </section>
         <section class="journeyBottomNote"><span aria-hidden="true">🌼</span><div><b>There’s no perfect pace.</b><p>Celebrate the effort you put in, not just the finish line.</p></div><span class="journeyNoteDoodle" aria-hidden="true">♡</span></section>
       </main>
       <div id="hhFooter"></div>

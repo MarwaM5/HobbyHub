@@ -241,7 +241,6 @@ const HobbyHubService = (() => {
       faqs,
       settings: platformSettings,
       content: websiteContent,
-      journeyGoals: sharedJourneyGoals,
       ideaTemplates: [...Object.values(sharedIdeaBank).flat(), ...sharedGenericIdeas],
       recent: platformActivityLog,
       summary: summary(),
@@ -1120,78 +1119,6 @@ function isValidPaymentDay(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
   const date = new Date(value + 'T12:00:00Z');
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-/* Frontend project suggestions: replace with an AI endpoint later. */
-function createHobbyProject(hobbyId, variation, time, level) {
-  const projects = {
-    drawing: ['Create a three-panel postcard', 'Sketch three scenes from your day'],
-    calligraphy: ['Make a hand-lettered gift tag', 'Letter a short quote for your desk'],
-    photography: ['Tell a story in five photos', 'Create a three-photo colour collection'],
-    pottery: ['Make a small pinch-pot dish', 'Shape a textured clay pendant'],
-    crochet: ['Crochet a small coaster', 'Make a two-colour bookmark'],
-    tatreez: ['Stitch a small geometric motif', 'Make a stitched bookmark motif'],
-    accessoriesHandicrafts: ['Make a personalised beaded bracelet', 'Design a matching keyring'],
-    guitar: ['Record a short three-chord song', 'Create a four-bar chord loop'],
-    oud: ['Record a short oud melody', 'Create a four-bar oud phrase'],
-    singing: ['Record a verse of a favourite song', 'Create a short vocal harmony'],
-    piano: ['Record a short piano melody', 'Compose a four-bar piano phrase'],
-    dabke: ['Build a short dabke sequence', 'Record a short dabke step combination'],
-    modernDance: ['Create a short dance sequence', 'Choreograph a chorus-length routine'],
-    hiking: ['Create a local walking-route journal', 'Make a nearby trail photo map'],
-    camping: ['Build a campsite layout plan', 'Pack and test a basic camp kit at home'],
-    snorkeling: [
-      'Make a marine-life identification card',
-      'Create a supervised snorkelling preparation checklist',
-    ],
-    windsurfing: ['Create a windsurfing preparation card', 'Build a supervised lesson preparation plan'],
-    cycling: ['Map a short local cycling route', 'Create a bike preparation checklist'],
-    football: ['Complete a three-station ball-control circuit', 'Record a short passing challenge'],
-    running: ['Complete a comfortable walk-run session', 'Create a personal warm-up card'],
-    swimming: ['Create a supervised pool-session plan', 'Make a pool preparation and reflection card'],
-    tennis: ['Complete a short controlled rally challenge', 'Record a ball-control practice sequence'],
-    padel: ['Complete a short partner rally challenge', 'Create a court-positioning diagram'],
-    cooking: ['Make a colourful three-ingredient salad', 'Prepare a simple lunch bowl'],
-    bakingDesserts: ['Make a small batch of oat cookies', 'Create a no-bake dessert cup'],
-    homeGardening: ['Plant a small herb pot', 'Create a labelled seed-starting tray'],
-    coffeeBrewing: ['Make a two-cup coffee comparison card', 'Create your own coffee recipe card'],
-    chess: ['Build an annotated three-puzzle collection', 'Annotate a short chess game'],
-    tawleh: ['Create an illustrated opening-move card', 'Annotate one friendly tawleh round'],
-    reading: ['Create a one-page illustrated book review', 'Make a character relationship map'],
-    groupBoardGames: ['Create a quick-start game guide', 'Design a small paper board game'],
-  };
-  const hobby = hobbies.find((h) => h.id === hobbyId);
-  const title = (projects[hobbyId] || ['Create a small personal hobby project'])[
-    variation % (projects[hobbyId]?.length || 1)
-  ];
-  const parsed =
-    typeof time === 'number' ? time : time === '1 hour' ? 60 : Number(String(time).replace(/ minutes?$/, ''));
-  if (!Number.isInteger(parsed) || parsed < 5 || parsed > 480)
-    throw Error('Choose a session between 5 and 480 whole minutes.');
-  const minutes = parsed;
-  const parts = [Math.round(minutes * 0.2), Math.round(minutes * 0.6)];
-  parts.push(minutes - parts[0] - parts[1]);
-  return {
-    title,
-    description: `Your outcome: ${title.toLowerCase()}. Use this ${minutes}-minute session to make a first version; finishing can take another session.`,
-    emoji: hobby?.emoji || '🌱',
-    place: 'Choose a suitable space',
-    minutes,
-    steps: [
-      [
-        'Prepare your first version',
-        `Choose the materials and a manageable scope for: ${title.toLowerCase()}. About ${parts[0]} min.`,
-      ],
-      [
-        'Make the project',
-        `${level === 'Beginner' ? 'Keep the first version simple' : 'Add one detail that challenges you'}. Work toward the named outcome with the tools you have. About ${parts[1]} min.`,
-      ],
-      [
-        'Keep your result',
-        `Save, photograph or write down what you made. Mark only completed milestones and note what remains. About ${parts[2]} min.`,
-      ],
-    ],
-  };
 }
 
 function activitySchedule(activity) {

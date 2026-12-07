@@ -20,7 +20,6 @@
     contactMessages,
     faqs,
     platformActivityLog,
-    sharedJourneyGoals,
   };
   const objects = { platformSettings, websiteContent };
   let override = null,
