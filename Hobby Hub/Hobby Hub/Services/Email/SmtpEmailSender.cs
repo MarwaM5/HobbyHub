@@ -40,7 +40,8 @@ namespace Hobby_Hub.Services.Email
 
             try
             {
-                await client.ConnectAsync(smtp.Host, smtp.Port, SecureSocketOptions.StartTls, timeout.Token);
+                var encryption = smtp.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+                await client.ConnectAsync(smtp.Host, smtp.Port, encryption, timeout.Token);
                 await client.AuthenticateAsync(sender.Address, smtp.AppPassword, timeout.Token);
                 await client.SendAsync(message, timeout.Token);
                 return true;
@@ -51,7 +52,8 @@ namespace Hobby_Hub.Services.Email
                 return false;
             }
             catch (Exception error) when (error is IOException or SocketException
-                                            or SmtpCommandException or AuthenticationException
+                                            or SmtpCommandException or SmtpProtocolException
+                                            or AuthenticationException or SslHandshakeException
                                             or ServiceNotConnectedException or ServiceNotAuthenticatedException)
             {
                 logger.LogWarning("SMTP delivery failed ({ErrorType}).", error.GetType().Name);
