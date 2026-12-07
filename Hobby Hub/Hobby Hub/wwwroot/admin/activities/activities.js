@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   const time = value => value ? amman.format(new Date(value.endsWith('Z') ? value : value + 'Z')) : '—';
   async function loadRecords() {
-    const response = await fetch('/admin/activities/records');
+    const response = await fetch('/admin/activities/records' + (new URLSearchParams(location.search).has('listed') ? '?listed=true' : ''));
     if (!response.ok) throw Error('Could not load activities and organizers.');
     return response.json();
   }

@@ -17,6 +17,7 @@
     <link href="partner.css" rel="stylesheet" />
   </head>
   <body data-page="partner" data-root="../../">
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
     <div id="hhNavbar"></div>
     <main class="contactPage">
       <section class="contactHero">
@@ -441,7 +442,7 @@
               <fieldset id="requestPayout" class="requestFollowUp" hidden>
                 <legend>Where should your booking proceeds be paid?</legend>
                 <p>
-                  For paid activities, HobbyHub deducts the 15% booking commission and pays the remaining
+                  For paid activities, HobbyHub deducts the <span data-booking-commission>15%</span> booking commission and pays the remaining
                   share to this recipient. The admin must verify the details with you first.
                 </p>
                 <div class="formRow">
@@ -471,7 +472,7 @@
                 >
               </fieldset>
               <label class="requestCheck"
-                ><input type="checkbox" id="requestTerms" required /> I have reviewed the 15% paid-booking
+                ><input type="checkbox" id="requestTerms" required /> I have reviewed the <span data-booking-commission>15%</span> paid-booking
                 commission, the free-activity publication fee when applicable, and the additional homepage fee
                 when selected. I understand the admin must confirm the final offer with me. Submission is a
                 request, not publication.</label

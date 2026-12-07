@@ -1,4 +1,5 @@
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Hobby_Hub.ViewModels.Accounts.MemberIdentityViewModel
 @{ Layout = null; }<!doctype html>
 <html lang="en">
   <head>
@@ -80,11 +81,11 @@
               <p>Reach the HobbyHub team directly.</p>
               <a
                 class="contactDirectLink"
-                href="https://wa.me/962785477413"
+                id="contactWhatsAppLink"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Chat with HobbyHub on WhatsApp, opens a new tab"
-                >0785477413 <span aria-hidden="true">↗</span></a
+                ><span id="contactWhatsAppNumber"></span> <span aria-hidden="true">↗</span></a
               >
             </div>
           </div>
@@ -93,9 +94,7 @@
             <div>
               <h3>Email us</h3>
               <p>Prefer email? We’d love to hear from you.</p>
-              <a class="contactDirectLink" href="mailto:albadarnehmarwa@gmail.com"
-                >albadarnehmarwa@gmail.com</a
-              >
+              <a class="contactDirectLink" id="contactEmailLink"></a>
             </div>
           </div>
           <a class="contactDirectLink" data-route="partner" href="../partner/partner.html"
@@ -118,7 +117,8 @@
               <p data-content-key="contact-7">Fill in the details below and let us know how we can help.</p>
             </div>
           </div>
-          <form id="contactForm" novalidate>
+          <form id="contactForm" data-from-member="@((Model is not null).ToString().ToLowerInvariant())" novalidate>
+            @Html.AntiForgeryToken()
             <div class="formRow">
               <div class="fieldGroup">
                 <label for="contactName">Your name <span>*</span></label
@@ -128,6 +128,8 @@
                   type="text"
                   placeholder="e.g. Alex Morgan"
                   autocomplete="name"
+                  value="@Model?.Name"
+                  readonly="@(Model is not null)"
                   maxlength="100"
                   required
                 /><small class="fieldError" id="nameError"></small>
@@ -140,6 +142,8 @@
                   type="email"
                   placeholder="you@example.com"
                   autocomplete="email"
+                  value="@Model?.Email"
+                  readonly="@(Model is not null)"
                   maxlength="254"
                   required
                 /><small class="fieldError" id="emailError"></small>

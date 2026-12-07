@@ -1,0 +1,2 @@
+@inject Hobby_Hub.Services.Site.SiteSettingsService SiteSettings
+<script type="application/json" id="publicSiteSettings">@Json.Serialize(await SiteSettings.ReadPublicAsync(Context.RequestAborted))</script>

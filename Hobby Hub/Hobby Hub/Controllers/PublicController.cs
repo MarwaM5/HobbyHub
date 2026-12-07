@@ -1,10 +1,12 @@
+using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Catalog;
 using Hobby_Hub.ViewModels.Catalog;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hobby_Hub.Controllers;
 
-public class PublicController(CatalogReadService catalog, PublishedActivityReadService activities) : Controller
+public class PublicController(CatalogReadService catalog, PublishedActivityReadService activities,
+    MemberIdentityService memberIdentity) : Controller
 {
     [HttpGet("/pages/home/home.html")]
     public async Task<IActionResult> Home(CancellationToken cancellationToken)
@@ -18,7 +20,13 @@ public class PublicController(CatalogReadService catalog, PublishedActivityReadS
     public IActionResult About() => View();
 
     [HttpGet("/pages/contact/contact.html")]
-    public IActionResult Contact() => View();
+    public async Task<IActionResult> Contact([FromQuery] string? from)
+    {
+        var member = from == "member" && User.Identity?.IsAuthenticated == true
+            ? await memberIdentity.GetAsync(User)
+            : null;
+        return View(member);
+    }
 
     [HttpGet("/pages/partner/partner.html")]
     public async Task<IActionResult> Partner(CancellationToken cancellationToken) =>

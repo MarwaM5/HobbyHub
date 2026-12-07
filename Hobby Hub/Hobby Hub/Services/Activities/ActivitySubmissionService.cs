@@ -1,6 +1,7 @@
 using System.Data;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Site;
 using Hobby_Hub.ViewModels.Activities;
 using Microsoft.EntityFrameworkCore;
 
@@ -58,13 +59,14 @@ public class ActivitySubmissionService(ApplicationDbContext database)
         }
 
         var paid = form.PriceJod > 0;
+        var rates = await SiteSettingsService.ReadRatesAsync(database, cancellationToken);
         var online = form.Delivery == "online";
         var activityRecord = new Activity
         {
             OrganizerId = organizer.OrganizerId, Title = title, HobbyId = hobby.HobbyId, CategoryId = hobby.CategoryId,
             Description = form.Description.Trim(), LearningOutcomes = form.LearningOutcomes?.Trim(),
             Level = form.Level == "All levels" ? "AllLevels" : form.Level, ActivityType = form.Type, Capacity = form.Seats,
-            TicketPriceFils = (long)(form.PriceJod!.Value * 1000), CommissionPercent = paid ? 15 : 0,
+            TicketPriceFils = (long)(form.PriceJod!.Value * 1000), CommissionPercent = paid ? rates.DefaultCommissionPercent : 0,
             Delivery = online ? "Online" : "InPerson", VenueAddress = online ? null : form.Location?.Trim(),
             ZoomLink = online ? form.ZoomUrl : null, ZoomMeetingId = online ? form.ZoomMeetingId : null,
             ZoomPasscode = online ? form.ZoomPasscode : null, IsHomepageFeatured = form.IsFeatured,

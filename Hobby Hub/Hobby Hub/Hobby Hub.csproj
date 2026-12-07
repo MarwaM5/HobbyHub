@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Data/SiteContentCatalog.json" LogicalName="HobbyHub.SiteContentCatalog.json" />
     <EmbeddedResource Include="Data/SeedHomepageImages.sql" LogicalName="HobbyHub.SeedHomepageImages.sql" />
     <EmbeddedResource Include="Data/SeedDiscoveryQuestions.sql" LogicalName="HobbyHub.SeedDiscoveryQuestions.sql" />
     <EmbeddedResource Include="Data/UseSpecificDiscoveryChoices.sql" LogicalName="HobbyHub.UseSpecificDiscoveryChoices.sql" />

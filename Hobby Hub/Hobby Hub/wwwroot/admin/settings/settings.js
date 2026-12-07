@@ -1,7 +1,49 @@
-document.addEventListener('DOMContentLoaded', () => {
-  const u = AdminUI,
-    e = u.esc,
-    m = AdminManager;
+document.addEventListener('DOMContentLoaded', async () => {
+  const u = AdminUI, e = u.esc;
+  let settings;
+
+  async function loadSettings() {
+    const response = await fetch('/admin/site-settings', { redirect: 'manual' });
+    if (!response.ok) throw Error('Could not load site settings.');
+    settings = await response.json();
+    applySiteSettings(settings.site);
+  }
+
+  async function saveSettings(path, body, method = 'POST') {
+    const response = await fetch('/admin/site-settings/' + path, {
+      method, redirect: 'manual',
+      headers: {
+        'Content-Type': 'application/json',
+        RequestVerificationToken: document.querySelector('#accountLogoutForm input[name=__RequestVerificationToken]').value,
+      },
+      body: body === null ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      throw Error(error?.message || 'Could not save the site settings.');
+    }
+    await loadSettings();
+  }
+
+  function snapshot() {
+    return {
+      settings: {
+        theme: settings.site.theme,
+        requestPricing: settings.site.rates,
+        defaultCommissionPercent: settings.site.rates.defaultCommissionPercent,
+        categoryTints: Object.fromEntries(settings.categoryTints.map(category => [category.id, category.tintColor])),
+        receivingAccount: settings.account,
+      },
+      categories: settings.categoryTints,
+      content: websiteContent,
+      faqs: settings.site.faqs,
+    };
+  }
+
+  let loadError = false;
+  try { await loadSettings(); }
+  catch { loadError = true; }
+
   const defaults = {
     primary: '#ED7052',
     secondary: '#F6A15A',
@@ -11,16 +53,6 @@ document.addEventListener('DOMContentLoaded', () => {
     warning: '#E0A63A',
     error: '#C8503E',
     info: '#5B8FA8',
-  };
-  const vars = {
-    primary: '--hhPrimary',
-    secondary: '--hhSecondary',
-    background: '--hhBg',
-    text: '--hhText',
-    success: '--hhSuccess',
-    warning: '--hhWarning',
-    error: '--hhError',
-    info: '--hhInfo',
   };
   const theme = (s) =>
     billing(s) +
@@ -42,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
       a = s.settings.receivingAccount;
     return u.panel(
       'Organizer pricing & HobbyHub receiving account',
-      `<form id="requestPricingForm" class="adminSettingsForm"><p>Demo tariffs: a day is 24 hours. Partial days are prorated to actual display hours and rounded to the nearest fils. Existing prepared offers keep their rate snapshot.</p><div class="adminFormGrid"><div class="adminField"><label for="freeDaily">Free-activity listing (JOD / day)</label><input id="freeDaily" type="number" min="0" max="1000" step=".001" value="${r.freeListingDailyFils / 1000}" required></div><div class="adminField"><label for="homeDaily">Additional homepage placement (JOD / day)</label><input id="homeDaily" type="number" min="0" max="1000" step=".001" value="${r.homepageDailyFils / 1000}" required></div></div><p>Paid activities: 15% per paid booking; no daily listing charge. Homepage fees are additional.</p><h3>Where organizers pay HobbyHub’s publication fees</h3><p>Enter your real receiving details before sharing payment instructions. These are separate from organizer accounts used for payouts. Never enter card details, PINs or passwords.</p><div class="adminFormGrid"><div class="adminField"><label for="platformAccountHolder">HobbyHub account holder</label><input id="platformAccountHolder" maxlength="120" value="${e(a.holder)}"></div><div class="adminField"><label for="platformAccountMethod">Receiving method</label><select id="platformAccountMethod">${['cliq', 'wallet', 'bank'].map((m) => `<option ${m === a.method ? 'selected' : ''} value="${m}">${e(m)}</option>`).join('')}</select></div><div class="adminField"><label for="platformAccountProvider">Bank / wallet provider</label><input id="platformAccountProvider" maxlength="120" value="${e(a.provider)}"></div><div class="adminField"><label for="platformAccountId">CliQ alias / wallet mobile / IBAN</label><input id="platformAccountId" maxlength="80" value="${e(a.identifier)}"></div></div><button class="adminBtn" type="submit">Save pricing & receiving details</button><p id="requestPricingError" role="alert" hidden></p></form>`,
+      `<form id="requestPricingForm" class="adminSettingsForm"><p>A day is 24 hours. Partial days are prorated to actual display hours and rounded to the nearest fils. Existing prepared offers keep their rate snapshot.</p><div class="adminFormGrid"><div class="adminField"><label for="freeDaily">Free-activity listing (JOD / day)</label><input id="freeDaily" type="number" min="0" max="1000" step=".001" value="${r.freeListingDailyFils / 1000}" required></div><div class="adminField"><label for="homeDaily">Additional homepage placement (JOD / day)</label><input id="homeDaily" type="number" min="0" max="1000" step=".001" value="${r.homepageDailyFils / 1000}" required></div></div><p>Paid activities: ${r.defaultCommissionPercent}% per paid booking; no daily listing charge. Homepage fees are additional.</p><h3>Where organizers pay HobbyHub’s publication fees</h3><p>Enter your real receiving details before sharing payment instructions. These are separate from organizer accounts used for payouts. Never enter card details, PINs or passwords.</p><div class="adminFormGrid"><div class="adminField"><label for="platformAccountHolder">HobbyHub account holder</label><input id="platformAccountHolder" maxlength="120" value="${e(a.holder)}"></div><div class="adminField"><label for="platformAccountMethod">Receiving method</label><select id="platformAccountMethod"><option value="cliq">CliQ</option></select></div><div class="adminField"><label for="platformAccountProvider">Bank / wallet provider</label><input id="platformAccountProvider" maxlength="100" value="${e(a.provider)}"></div><div class="adminField"><label for="platformAccountId">CliQ alias, email or mobile</label><input id="platformAccountId" maxlength="80" value="${e(a.identifier)}"></div></div><button class="adminBtn" type="submit">Save pricing & receiving details</button><p id="requestPricingError" role="alert" hidden></p></form>`,
     );
   }
   const content = (s) =>
@@ -63,53 +95,45 @@ document.addEventListener('DOMContentLoaded', () => {
     u.panel(
       'Frequently Asked Questions',
       `<button type="button" class="adminBtn" data-edit-faq="">＋ Add FAQ</button>${s.faqs.map((f) => `<div class="adminModerationPost"><strong>${e(f.question)}</strong><p>${e(f.answer)}</p><button type="button" class="adminBtn link" data-edit-faq="${f.id}">Edit</button><button type="button" class="adminBtn link" data-delete-faq="${f.id}">Delete</button></div>`).join('')}`,
-    ) +
-    u.panel(
-      'Idea templates',
-      `<div class="adminField"><label for="ideaTemplate">Template</label><select id="ideaTemplate">${s.ideaTemplates.map((i) => `<option value="${e(i.id)}">${e(i.title)}</option>`).join('')}</select></div><button class="adminBtn secondary" id="editIdeaTemplate">Edit template</button>`,
     );
   const renderContent = content;
-  function bind(host, s, refresh) {
-    m.bind(host, s, refresh);
-    host.querySelector('#contactSettingsForm')?.addEventListener('submit', async (event) => {
+  function bind(host, state, refresh) {
+    if (loadError) return;
+    const s = snapshot();
+    host.querySelector('#contactSettingsForm')?.addEventListener('submit', async event => {
       event.preventDefault();
-      if (!event.target.reportValidity()) return;
-      await saveContactInformation({
-        email: host.querySelector('#siteContactEmail').value.trim(),
-        phone: host.querySelector('#siteContactPhone').value.trim(),
-      });
-      u.toast('Contact information saved.');
-    });
-    host.querySelector('#requestPricingForm')?.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const get = (id) => host.querySelector('#' + id);
+      const button = event.currentTarget.querySelector('button');
+      button.disabled = true;
       try {
-        const rates = {
+        await saveSettings('contact', {
+          email: host.querySelector('#siteContactEmail').value.trim(),
+          phone: host.querySelector('#siteContactPhone').value.trim(),
+        });
+        u.toast('Contact information saved.');
+      } catch (error) { u.toast(error.message); }
+      finally { button.disabled = false; }
+    });
+    host.querySelector('#requestPricingForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const get = id => host.querySelector('#' + id);
+      const errorBox = get('requestPricingError');
+      const button = event.currentTarget.querySelector('button[type=submit]');
+      errorBox.hidden = true;
+      button.disabled = true;
+      try {
+        await saveSettings('billing', {
           freeListingDailyFils: HobbyHubService.toFils(get('freeDaily').value),
           homepageDailyFils: HobbyHubService.toFils(get('homeDaily').value),
-        };
-        const account = {
-          holder: get('platformAccountHolder').value.trim(),
-          method: get('platformAccountMethod').value,
-          provider: get('platformAccountProvider').value.trim(),
-          identifier: get('platformAccountId').value.trim(),
-        };
-        if (account.holder || account.provider || account.identifier) {
-          const valid = validateOrganizerPayout({
-            name: account.holder,
-            method: account.method,
-            provider: account.provider,
-            identifier: account.identifier,
-          });
-          account.identifier = valid.identifier;
-        }
-        saveRequestPricing(rates);
-        Object.assign(platformSettings.receivingAccount, account);
-        u.toast('Pricing and receiving details updated for this preview. Existing offers remain unchanged.');
+          account: {
+            holder: get('platformAccountHolder').value.trim(), method: get('platformAccountMethod').value,
+            provider: get('platformAccountProvider').value.trim(), identifier: get('platformAccountId').value.trim(),
+          },
+        });
+        u.toast('Pricing and receiving details saved. Existing offers retain their prices.');
       } catch (error) {
-        get('requestPricingError').textContent = error.message;
-        get('requestPricingError').hidden = false;
-      }
+        errorBox.textContent = error.message;
+        errorBox.hidden = false;
+      } finally { button.disabled = false; }
     });
     host.querySelectorAll('[data-reset-color]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -124,16 +148,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const values = Object.fromEntries(Object.keys(defaults).map((k) => [k, form.elements[k].value]));
         const commission = Number(form.elements.defaultCommission.value);
         HobbyHubService.split(1000, commission);
-        const packages = s.settings.adPackages;
-        await savePlatformConfig({
+        await saveSettings('theme', {
           theme: values,
           defaultCommissionPercent: commission,
-          categoryTints: Object.fromEntries(
-            s.categories.map((c) => [c.id, form.elements['tint-' + c.id].value]),
-          ),
-          adPackages: packages,
+          categoryTints: Object.fromEntries(s.categories.map(c => [c.id, form.elements['tint-' + c.id].value])),
         });
-        for (const [key, value] of Object.entries(values)) document.body.style.setProperty(vars[key], value);
         refresh();
         u.toast('Settings saved.');
       } catch (error) {
@@ -163,22 +182,13 @@ document.addEventListener('DOMContentLoaded', () => {
       cf.addEventListener('submit', async (event) => {
         event.preventDefault();
         try {
-          await saveWebsiteBlock(select.value, body.value, image.value);
+          await saveSettings('content/' + encodeURIComponent(select.value), { body: body.value, imageUrl: image.value });
           u.toast('Content saved.');
         } catch (error) {
           u.toast(error.message);
         }
       });
     }
-    host.querySelector('#featuredForm')?.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      await saveFeaturedSelection(
-        s.activities
-          .filter((a) => a.status === 'published' && event.target.elements[a.id].checked)
-          .map((a) => a.id),
-      );
-      u.toast('Featured selection saved.');
-    });
     host.querySelectorAll('[data-edit-faq]').forEach((button) =>
       button.addEventListener('click', () => {
         const old = s.faqs.find((f) => f.id === button.dataset.editFaq);
@@ -189,8 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dialog.querySelector('#faqForm').addEventListener('submit', async (event) => {
           event.preventDefault();
           try {
-            await saveFaq({
-              id: old?.id,
+            await saveSettings(old ? 'faq/' + encodeURIComponent(old.id) : 'faq', {
               question: dialog.querySelector('#faqQuestion').value,
               answer: dialog.querySelector('#faqAnswer').value,
             });
@@ -205,50 +214,30 @@ document.addEventListener('DOMContentLoaded', () => {
     host.querySelectorAll('[data-delete-faq]').forEach((button) =>
       button.addEventListener('click', () =>
         u.dialog('Delete FAQ?', '<p>Remove this question from the website?</p>', async () => {
-          await removeFaq(button.dataset.deleteFaq);
-          refresh();
+          try {
+            await saveSettings('faq/' + encodeURIComponent(button.dataset.deleteFaq), null, 'DELETE');
+            refresh();
+          } catch (error) { u.toast(error.message); }
         }),
       ),
     );
-    host.querySelector('#editIdeaTemplate')?.addEventListener('click', () => {
-      const idea = s.ideaTemplates.find((i) => i.id === host.querySelector('#ideaTemplate').value);
-      const dialog = u.dialog(
-        'Edit idea template',
-        `<form id="ideaForm" class="adminSettingsForm"><div class="adminField"><label for="ideaTitle">Title</label><input id="ideaTitle" value="${e(idea.title)}" required></div><div class="adminField"><label for="ideaDescription">Description</label><textarea id="ideaDescription" required>${e(idea.description)}</textarea></div><div class="adminField"><label for="ideaSteps">Steps (one title | instruction per line)</label><textarea id="ideaSteps" rows="6" required>${e(idea.steps.map((x) => x.join(' | ')).join('\n'))}</textarea></div><button class="adminBtn">Save template</button></form>`,
-      );
-      dialog.querySelector('#ideaForm').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        try {
-          await saveIdeaTemplate(idea.id, {
-            title: dialog.querySelector('#ideaTitle').value,
-            description: dialog.querySelector('#ideaDescription').value,
-            steps: dialog
-              .querySelector('#ideaSteps')
-              .value.split('\n')
-              .filter(Boolean)
-              .map((line) => line.split('|').map((x) => x.trim())),
-          });
-          dialog.close();
-          refresh();
-        } catch (error) {
-          u.toast(error.message);
-        }
-      });
-    });
   }
   u.start({
     page: 'settings',
     bind,
     tabs: [
-      { label: 'Theme & colors', render: theme },
+      { label: 'Theme & colors', render: () => loadError ? u.panel('Unable to load settings', '<p>Refresh this page to try again.</p>') : theme(snapshot()) },
       {
         label: 'Website content',
-        render: (s) =>
-          renderContent(s) +
+        render: () => {
+          if (loadError) return u.panel('Unable to load settings', '<p>Refresh this page to try again.</p>');
+          const s = snapshot();
+          return renderContent(s) +
           u.panel(
             'Contact information',
             `<form id="contactSettingsForm" class="adminSettingsForm"><div class="adminField"><label for="siteContactEmail">Email</label><input id="siteContactEmail" type="email" value="${e(s.content.contact.email)}" required></div><div class="adminField"><label for="siteContactPhone">Phone</label><input id="siteContactPhone" value="${e(s.content.contact.phone)}" required></div><button class="adminBtn">Save contact information</button></form>`,
-          ),
+          );
+        },
       },
     ],
   });

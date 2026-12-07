@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const restoredDraft = restoreDraft();
   enhanceHobbySelect(hobby);
   get('requestTariffs').innerHTML =
-    `<p><b>Paid activity:</b> 15% per paid booking, no daily listing fee.</p><p><b>Free activity:</b> ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.freeListingDailyFils))} per day for listing.</p><p><b>Homepage:</b> add ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.homepageDailyFils))} per day for the same listing period.</p><small>Estimated rates. A day is 24 hours; partial days are prorated by the actual hours, rounded to the nearest fils. Admin confirms the final offer.</small>`;
+    `<p><b>Paid activity:</b> ${platformSettings.defaultCommissionPercent}% per paid booking, no daily listing fee.</p><p><b>Free activity:</b> ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.freeListingDailyFils))} per day for listing.</p><p><b>Homepage:</b> add ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.homepageDailyFils))} per day for the same listing period.</p><small>Estimated rates. A day is 24 hours; partial days are prorated by the actual hours, rounded to the nearest fils. Admin confirms the final offer.</small>`;
   function requestValue() {
     const a = Object.fromEntries(
       inputs
@@ -193,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formatDisplayPeriod(q.publicationHours) +
         (featured.checked ? ' · Same period on the homepage' : '');
       get('requestFeeTotal').innerHTML =
-        `<strong>Total display fees: ${escapeHtml(HobbyHubService.money(q.totalFils))}</strong><span>Free-activity listing: ${escapeHtml(HobbyHubService.money(q.listingFeeFils))}</span><span>Homepage placement: ${escapeHtml(HobbyHubService.money(q.featuredFeeFils))}</span><small>Separate from the 15% commission on paid bookings. No booking commission on free registrations.</small>`;
+        `<strong>Total display fees: ${escapeHtml(HobbyHubService.money(q.totalFils))}</strong><span>Free-activity listing: ${escapeHtml(HobbyHubService.money(q.listingFeeFils))}</span><span>Homepage placement: ${escapeHtml(HobbyHubService.money(q.featuredFeeFils))}</span><small>Separate from the ${platformSettings.defaultCommissionPercent}% commission on paid bookings. No booking commission on free registrations.</small>`;
       errorFor('request-bookingClosesAt', '');
     } catch (error) {
       get('requestPeriod').textContent = error.message;

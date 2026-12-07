@@ -9,10 +9,9 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
 {
     public async Task<object> ReadAsync(CancellationToken token)
     {
-        var bookings = await (from enrollment in database.Enrollments.AsNoTracking()
+        var bookings = await (from enrollment in ActivitySeats.Reserved(database.Enrollments.AsNoTracking(), DateTime.UtcNow)
             join activity in database.Activities on enrollment.ActivityId equals activity.ActivityId
             join member in database.UserProfiles on enrollment.UserId equals member.UserId
-            where enrollment.Status == "Confirmed" || enrollment.Status == "PendingPayment"
             orderby enrollment.EnrollmentId descending
             select new
             {
@@ -84,6 +83,36 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             };
         }).ToArray();
         return new { Bookings = bookings, Settlements = settlements };
+    }
+
+    public async Task<DashboardSettlementTotals> ReadDashboardTotalsAsync(CancellationToken token)
+    {
+        var payments = await ConfirmedPayments().Where(payment => payment.Mode == "External").ToListAsync(token);
+        var activityIds = payments.Select(payment => payment.ActivityId).Distinct().ToArray();
+        var unsettledActivities = await database.Activities.AsNoTracking()
+            .Where(activity => activityIds.Contains(activity.ActivityId) && activity.OrganizerId != null &&
+                !database.OrganizerPayouts.Any(payout => payout.ActivityId == activity.ActivityId && payout.Status == "Paid"))
+            .Select(activity => new
+            {
+                activity.ActivityId,
+                LastSession = database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
+                    .Max(session => (DateTime?)session.EndsAt)
+            }).ToListAsync(token);
+
+        var paymentsByActivity = payments.ToLookup(payment => payment.ActivityId);
+        var now = DateTime.UtcNow;
+        var ready = 0;
+        long outstanding = 0;
+        foreach (var activity in unsettledActivities)
+        {
+            var share = paymentsByActivity[activity.ActivityId]
+                .Sum(payment => payment.AmountFils - Commission(payment.AmountFils, payment.Percent));
+            outstanding += share;
+            if (share > 0 && activity.LastSession is { } last && last <= now) ready++;
+        }
+
+        return new DashboardSettlementTotals(
+            payments.Sum(payment => Commission(payment.AmountFils, payment.Percent)), outstanding, ready);
     }
 
     public async Task<string?> RecordAsync(int activityId, string? accountId, SettlementTransfer form, CancellationToken token)
@@ -174,6 +203,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         public string Mode { get; init; } = "";
     }
 }
+
+public record DashboardSettlementTotals(long CommissionFils, long OutstandingFils, int Ready);
 
 public record SettlementTransfer(string? Mode, string? Name, string? Provider, string? Identifier, bool CheckedWithOrganizer,
     bool ConfirmedReview, bool ExternalTransferCompleted, DateOnly? PaidOn, string? Reference,

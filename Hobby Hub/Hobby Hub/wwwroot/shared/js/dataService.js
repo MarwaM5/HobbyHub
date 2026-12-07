@@ -897,20 +897,61 @@ function hasActivityEnrollment(activityId) {
     (e) => e.activityId === activityId && e.userId === currentUser.id && e.status === 'confirmed',
   );
 }
+const originalSiteBlocks = structuredClone(websiteContent.blocks);
+const siteThemeProperties = {
+  primary: '--hhPrimary', secondary: '--hhSecondary', background: '--hhBg', text: '--hhText',
+  success: '--hhSuccess', warning: '--hhWarning', error: '--hhError', info: '--hhInfo',
+};
+
+function applySiteSettings(site) {
+  if (!site) {
+    const snapshot = document.getElementById('publicSiteSettings');
+    if (!snapshot) return;
+    site = JSON.parse(snapshot.textContent);
+  }
+  websiteContent.blocks = structuredClone(originalSiteBlocks);
+  for (const block of site.blocks) {
+    if (!Object.hasOwn(websiteContent.blocks, block.id)) continue;
+    const original = websiteContent.blocks[block.id];
+    original.body = block.body ?? original.body;
+    original.imageUrl = block.imageUrl ?? original.imageUrl;
+  }
+  Object.assign(websiteContent.contact, site.contact);
+  faqs.splice(0, faqs.length, ...site.faqs);
+  platformSettings.defaultCommissionPercent = site.rates.defaultCommissionPercent;
+  Object.assign(platformSettings.requestPricing, site.rates);
+  if (site.theme) {
+    Object.assign(platformSettings.theme, site.theme);
+    for (const [key, property] of Object.entries(siteThemeProperties)) {
+      document.documentElement.style.setProperty(property, site.theme[key]);
+    }
+  }
+  document.querySelectorAll('[data-booking-commission]').forEach(node => {
+    node.textContent = site.rates.defaultCommissionPercent + '%';
+  });
+}
+
 function applyWebsiteContent() {
   document.querySelectorAll('[data-content-key]').forEach((node) => {
     const block = websiteContent.blocks?.[node.dataset.contentKey];
     if (block && node.textContent.trim() !== block.body) node.textContent = block.body;
   });
   if (document.body.dataset.page === 'contact') {
-    document.querySelectorAll('a[href^="mailto:"]').forEach((a) => {
-      a.href = 'mailto:' + websiteContent.contact.email;
-      a.textContent = websiteContent.contact.email;
-    });
-    document.querySelectorAll('a[href^="tel:"]').forEach((a) => {
-      a.href = 'tel:' + websiteContent.contact.phone;
-      a.textContent = websiteContent.contact.phone;
-    });
+    const { email, phone } = websiteContent.contact;
+    const emailLink = document.getElementById('contactEmailLink');
+    if (emailLink) {
+      const hasEmail = email && !email.toLowerCase().endsWith('.example');
+      if (hasEmail) emailLink.href = 'mailto:' + email;
+      emailLink.textContent = hasEmail ? email : 'Use the contact form';
+    }
+    const whatsApp = document.getElementById('contactWhatsAppLink');
+    const mobile = phone.replace(/[ ()-]/g, '').match(/^(?:[+]962|00962|0)(7[789]\d{7})$/)?.[1];
+    if (whatsApp) {
+      const hasMobile = mobile && mobile !== '790000000';
+      if (hasMobile) whatsApp.href = 'https://wa.me/962' + mobile;
+      whatsApp.hidden = !hasMobile;
+      document.getElementById('contactWhatsAppNumber').textContent = phone;
+    }
   }
   document.querySelectorAll('[data-content-image]').forEach((node) => {
     const block = websiteContent.blocks?.[node.dataset.contentImage];

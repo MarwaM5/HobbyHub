@@ -53,3 +53,12 @@ Require(ActivitySeats.Reserved(enrollments.AsQueryable(), bookingTime)
     .Select(enrollment => enrollment.EnrollmentId).SequenceEqual([1, 2]),
     "Only confirmed bookings and unexpired payment holds reserve seats");
 Console.WriteLine("PASS: confirmed seats and active holds are counted; expired and failed holds are excluded.");
+
+
+Require(Hobby_Hub.Services.Site.SiteSettingsService.IsJordanianPhone("+962 79 123 4567"),
+    "Contact settings accept the Jordanian international format");
+Require(Hobby_Hub.Services.Site.SiteSettingsService.IsJordanianPhone("065551234"),
+    "Contact settings accept a Jordanian landline");
+Require(!Hobby_Hub.Services.Site.SiteSettingsService.IsJordanianPhone("0712345678"),
+    "Contact settings reject unrecognized Jordanian mobile prefixes");
+Console.WriteLine("PASS: site settings validate Jordanian phone formats.");
