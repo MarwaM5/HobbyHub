@@ -8,6 +8,7 @@ using Hobby_Hub.Services.Discovery;
 using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Payments;
 using Hobby_Hub.Services.Journey;
+using Hobby_Hub.Services.Site;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
@@ -50,6 +51,7 @@ builder.Services.AddScoped<MemberOverviewService>();
 builder.Services.AddScoped<CatalogReadService>();
 builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<JourneyService>();
+builder.Services.AddScoped<SiteSettingsService>();
 builder.Services.Configure<JourneyAiOptions>(builder.Configuration.GetSection("JourneyAi"));
 builder.Services.AddHttpClient<JourneyAiService>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });

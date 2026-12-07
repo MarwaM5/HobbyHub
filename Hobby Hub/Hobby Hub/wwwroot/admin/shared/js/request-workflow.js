@@ -25,9 +25,6 @@ window.AdminRequestFlow = (() => {
     }
   }
 
-  function requestCount() {
-    return savedRequests.filter(request => !['Published', 'Declined'].includes(request.reviewStatus)).length;
-  }
 
   function savedCard(request) {
     const stage = {
@@ -295,15 +292,17 @@ window.AdminRequestFlow = (() => {
     });
   }
 
-  function inbox(s) {
-    const proposals = savedRequests.map(savedCard).join(''),
-      messages = s.contactMessages.filter((r) => !r.activityRequest);
-    return `<div class="requestIntro"><h2>Activity requests</h2><p>Review → organizer approval → fees received if due → schedule publication.</p></div><div class="requestCards">${loadError ? '<p role="alert">Could not load activity requests. Refresh the page to try again.</p>' : proposals || '<p>No activity requests yet.</p>'}</div><details class="adminPanel"><summary>General messages (${messages.length})</summary>${messages.map((r) => `<article class="adminModerationPost"><strong>${e(r.name)} · ${e(r.email)}</strong><p>${e(r.message)}</p></article>`).join('')}</details>`;
+  function inbox(messages) {
+    const proposals = savedRequests.map(savedCard).join('');
+    const enquiries = messages === null
+      ? '<p role="alert">Could not load general messages. Refresh the page to try again.</p>'
+      : messages.map(item => `<article class="adminModerationPost"><strong>${e(item.name)} · ${e(item.email)}</strong><p>${e(item.message)}</p></article>`).join('');
+    return `<div class="requestIntro"><h2>Activity requests</h2><p>Review → organizer approval → fees received if due → schedule publication.</p></div><div class="requestCards">${loadError ? '<p role="alert">Could not load activity requests. Refresh the page to try again.</p>' : proposals || '<p>No activity requests yet.</p>'}</div><details class="adminPanel" id="generalMessages"><summary>General messages${messages === null ? '' : ' (' + messages.length + ')'}</summary>${enquiries}</details>`;
   }
   function bind(host, s, refresh) {
     host
       .querySelectorAll('[data-saved-request]')
       .forEach((b) => b.addEventListener('click', () => openSavedRequest(b.dataset.savedRequest, refresh)));
   }
-  return { load, requestCount, inbox, bind, open: openSavedRequest, records: () => savedRequests };
+  return { load, inbox, bind, open: openSavedRequest, records: () => savedRequests };
 })();

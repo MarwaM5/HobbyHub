@@ -2,15 +2,13 @@ using System.Data;
 using Hobby_Hub.Areas.Admin.ViewModels;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Site;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Activities;
 
 public class ActivityOfferService(ApplicationDbContext database)
 {
-    private const long DailyListingFils = 1000;
-    private const long DailyHomeFils = 1000;
-
     public static long FeeForPeriod(DateTime start, DateTime end, long dailyRate) =>
         (long)Math.Round((decimal)(end - start).Ticks * dailyRate / TimeSpan.TicksPerDay, MidpointRounding.AwayFromZero);
 
@@ -41,6 +39,10 @@ public class ActivityOfferService(ApplicationDbContext database)
         if (request.ReviewStatus == "AwaitingReply" && form.Method is null)
             return "Update the receiving details or record the organizer’s reply.";
 
+        var rates = await SiteSettingsService.ReadRatesAsync(database, token);
+        var savedPricing = request.ReviewStatus == "AwaitingReply" ? latest : null;
+        var configuredAccount = await database.PlatformSettings.AsNoTracking().SingleOrDefaultAsync(token);
+
         var offer = new ActivityOffer
         {
             RequestId = id, VersionNumber = (latest?.VersionNumber ?? 0) + 1,
@@ -48,12 +50,14 @@ public class ActivityOfferService(ApplicationDbContext database)
             PublishAt = activity.PublishAt, BookingClosesAt = activity.BookingClosesAt,
             IsHomepageFeatured = activity.IsHomepageFeatured, TicketPriceFils = activity.TicketPriceFils,
             CommissionPercent = activity.CommissionPercent,
-            ListingFeeFils = activity.TicketPriceFils == 0 ? FeeForPeriod(activity.PublishAt, activity.BookingClosesAt, DailyListingFils) : 0,
-            HomepageFeeFils = activity.IsHomepageFeatured ? FeeForPeriod(activity.PublishAt, activity.BookingClosesAt, DailyHomeFils) : 0,
-            ReceivingAccountName = form.AccountName?.Trim() ?? latest?.ReceivingAccountName,
-            ReceivingMethod = method ?? latest?.ReceivingMethod,
-            ReceivingProvider = form.Provider?.Trim() ?? latest?.ReceivingProvider,
-            ReceivingAccountNumber = form.AccountNumber?.Trim() ?? latest?.ReceivingAccountNumber
+            ListingFeeFils = savedPricing?.ListingFeeFils ?? (activity.TicketPriceFils == 0
+                ? FeeForPeriod(activity.PublishAt, activity.BookingClosesAt, rates.FreeListingDailyFils) : 0),
+            HomepageFeeFils = savedPricing?.HomepageFeeFils ?? (activity.IsHomepageFeatured
+                ? FeeForPeriod(activity.PublishAt, activity.BookingClosesAt, rates.HomepageDailyFils) : 0),
+            ReceivingAccountName = form.AccountName?.Trim() ?? latest?.ReceivingAccountName ?? configuredAccount?.ReceivingAccountName,
+            ReceivingMethod = method ?? latest?.ReceivingMethod ?? configuredAccount?.ReceivingMethod,
+            ReceivingProvider = form.Provider?.Trim() ?? latest?.ReceivingProvider ?? configuredAccount?.ReceivingProvider,
+            ReceivingAccountNumber = form.AccountNumber?.Trim() ?? latest?.ReceivingAccountNumber ?? configuredAccount?.ReceivingAccountNumber
         };
         database.ActivityOffers.Add(offer);
         request.ReviewStatus = "AwaitingReply";
@@ -118,8 +122,11 @@ public class ActivityOfferService(ApplicationDbContext database)
         activity.Capacity = form.Capacity;
         activity.PublishAt = start;
         activity.BookingClosesAt = deadline;
-        activity.TicketPriceFils = (long)(form.PriceJod.Value * 1000);
-        activity.CommissionPercent = activity.TicketPriceFils > 0 ? 15 : 0;
+        var wasPaid = activity.TicketPriceFils > 0;
+        activity.TicketPriceFils = (long)(form.PriceJod!.Value * 1000);
+        if (activity.TicketPriceFils == 0) activity.CommissionPercent = 0;
+        else if (!wasPaid)
+            activity.CommissionPercent = (await SiteSettingsService.ReadRatesAsync(database, token)).DefaultCommissionPercent;
         activity.IsHomepageFeatured = form.IsHomepageFeatured;
         request.ReviewStatus = "Review";
         await database.SaveChangesAsync(token);

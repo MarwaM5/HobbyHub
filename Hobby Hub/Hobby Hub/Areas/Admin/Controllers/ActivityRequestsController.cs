@@ -16,13 +16,16 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     ActivityPublicationService publication, ActivityPreviewClock clock) : Controller
 {
     [HttpGet("/admin/activities/records")]
-    public async Task<IActionResult> Records(CancellationToken token)
+    public async Task<IActionResult> Records(bool listed, CancellationToken token)
     {
+        var now = clock.UtcNow;
         var activities = await (from activity in database.Activities.AsNoTracking()
             join organizer in database.Organizers on activity.OrganizerId equals organizer.OrganizerId into organizers
             from organizer in organizers.DefaultIfEmpty()
             join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
             join category in database.Categories on activity.CategoryId equals category.CategoryId
+            where !listed || activity.Status == "Published" && activity.PublishAt <= now &&
+                now < activity.BookingClosesAt && hobby.IsActive && hobby.Category.IsActive && category.IsActive
             orderby activity.CreatedAt descending, activity.ActivityId descending
             select new
             {

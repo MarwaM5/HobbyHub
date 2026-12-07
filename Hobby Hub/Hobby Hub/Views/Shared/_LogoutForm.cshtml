@@ -1,5 +1,6 @@
 @using Hobby_Hub.ViewModels.Accounts
 @inject Hobby_Hub.Services.Accounts.MemberIdentityService MemberIdentity
+@inject Hobby_Hub.Services.Activities.ActivityPreviewClock PreviewClock
 @{
     var signedIn = User.Identity?.IsAuthenticated == true;
     var member = ViewData.Model as MemberIdentityViewModel;
@@ -8,8 +9,10 @@
         member = await MemberIdentity.GetAsync(User);
     }
 }
+@await Html.PartialAsync("~/Views/Shared/_PublicSiteSettings.cshtml")
 <span id="accountSession" data-signed-in="@(signedIn ? "true" : "false")"
-      data-member-name="@member?.Name" hidden></span>
+      data-member-name="@member?.Name" data-is-admin="@User.IsInRole(Hobby_Hub.Models.AccountRoles.Admin).ToString().ToLowerInvariant()"
+      data-admin-preview="@((User.IsInRole(Hobby_Hub.Models.AccountRoles.Admin) && PreviewClock.CanPreview).ToString().ToLowerInvariant())" hidden></span>
 @if (signedIn)
 {
     <form id="accountLogoutForm" method="post" action="/pages/login/logout" hidden>

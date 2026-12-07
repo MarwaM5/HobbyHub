@@ -14,10 +14,13 @@ function renderLogo(extraClass = "") {
 
 // الـ Navbar للزائر. active = اسم الصفحة الحالية لتظليل زرها
 function renderNavbar(active = null) {
+  const signedIn = isLoggedIn();
+  const dashboardRoute = document.getElementById("accountSession")?.dataset.isAdmin === "true" ? "adminDashboard" : "dashboard";
   const links = [["discover", "Discover"], ["classes", "Classes"], ["groupsIntro", "Groups"], ["journey", "Journey"], ["ai", "AI"], ["partner", "Partner with us"]];
+  const memberRoutes = { discover: "discoveryFlow", classes: "classesBrowse", groupsIntro: "groups", journey: "journeyApp", ai: "aiApp" };
   const pills = links.map(([key, label]) => `
         <li class="nav-item">
-          <a class="nav-link hhPill ${active === key ? "isActive" : ""}" id="nav${label}" href="${buildUrl(key)}">${key === "partner" ? "Submit an activity" : label}</a>
+          <a class="nav-link hhPill ${active === key ? "isActive" : ""}" id="nav${label}" href="${buildUrl(signedIn ? memberRoutes[key] || key : key)}">${key === "partner" ? "Submit an activity" : label}</a>
         </li>`).join("");
   return `
     <nav class="navbar navbar-expand-lg hhNavbar" aria-label="Main navigation">
@@ -31,8 +34,10 @@ function renderNavbar(active = null) {
         <div class="collapse navbar-collapse" id="hhNavMenu">
           <ul class="navbar-nav hhNavPills mx-lg-auto">${pills}</ul>
           <div class="d-flex hhNavActions">
-            <a class="hhBtn hhBtnWhite" id="btnNavLogin" href="${buildUrl("login")}">Log in</a>
-            <a class="hhBtn hhBtnPrimary" id="btnNavSignup" href="${buildUrl("signup")}">Sign up</a>
+            ${signedIn
+              ? `<a class="hhBtn hhBtnPrimary" href="${buildUrl(dashboardRoute)}">Back to Dashboard</a>`
+              : `<a class="hhBtn hhBtnWhite" id="btnNavLogin" href="${buildUrl("login")}">Log in</a>
+                 <a class="hhBtn hhBtnPrimary" id="btnNavSignup" href="${buildUrl("signup")}">Sign up</a>`}
           </div>
         </div>
       </div>
@@ -49,14 +54,16 @@ function renderFooterColumn(title, links) {
     </div>`;
 }
 
-function renderFooter() {
+function renderFooter(memberApp = false) {
+  const aboutLinks = [["About Us", buildUrl("about")], ["FAQ", buildUrl("home", "#faq")], ["Contact Us", buildUrl("contact", memberApp ? "?from=member" : "")]];
+  if (!memberApp) aboutLinks.unshift(["Submit an activity", buildUrl("partner")]);
   return `
     <footer class="hhFooter">
       <div class="hhContainer">
         <div class="row gy-4">
           <div class="col-12 col-lg-4">${renderLogo("hhLogoFooter")}</div>
-          ${renderFooterColumn("Explore", [["Discover Hobbies", buildUrl(isLoggedIn() ? "discoveryFlow" : "discover", isLoggedIn() ? "?u=1" : "")], ["Classes &amp; Events", buildUrl(isLoggedIn() ? "classesBrowse" : "classes", isLoggedIn() ? "?u=1" : "")], ["Communities", buildUrl(isLoggedIn() ? "groups" : "groupsIntro", isLoggedIn() ? "?u=1" : "")]])}
-          ${renderFooterColumn("About", [["Submit an activity", buildUrl("partner")], ["About Us", buildUrl("about")], ["FAQ", buildUrl("home", "#faq")], ["Contact Us", buildUrl("contact", isLoggedIn() ? "?u=1" : "")]])}
+          ${renderFooterColumn("Explore", [["Discover Hobbies", buildUrl(isLoggedIn() ? "discoveryFlow" : "discover")], ["Classes &amp; Events", buildUrl(isLoggedIn() ? "classesBrowse" : "classes")], ["Communities", buildUrl(isLoggedIn() ? "groups" : "groupsIntro")]])}
+          ${renderFooterColumn("About", aboutLinks)}
           ${renderFooterColumn("Legal", [["Privacy Policy", buildUrl("privacy")], ["Terms &amp; Conditions", buildUrl("terms")]])}
           ${renderFooterColumn("Follow Us", [["Instagram", "https://www.instagram.com/", true], ["LinkedIn", "https://www.linkedin.com/", true]])}
         </div>
@@ -160,11 +167,12 @@ document.addEventListener("click", (event) => {
 });
 
 function renderUserFooter() {
-  return renderFooter();
+  return renderFooter(true);
 }
 
 // بتركّب الأجزاء المشتركة بأماكنها. صفحات الزوار بتحتفظ بالـ navbar العام.
 function mountSharedUi(options = {}) {
+  if (typeof applySiteSettings === "function") applySiteSettings();
   if (options.adminApp) {
     if (typeof mountAdminUi !== "function") throw new Error("Admin shell is not loaded.");
     return mountAdminUi(options);

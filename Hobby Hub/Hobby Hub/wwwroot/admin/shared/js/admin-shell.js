@@ -131,7 +131,7 @@
     document.getElementById('adminHeaderSlot').innerHTML =
       `<header class="adminHeader"><button class="adminMenu" id="adminMenuToggle" aria-label="Toggle admin navigation" aria-controls="adminSidebar" aria-expanded="false">☰</button><div><h1>${esc(section[1])}</h1><p>${esc(section[2])}</p></div><button class="adminIdentity" id="adminIdentity" aria-label="Admin account"><span class="adminAvatar">A</span><strong>Admin</strong></button></header>`;
     document.getElementById('adminFooterSlot').innerHTML =
-      `<footer class="adminFooter"><nav aria-label="Footer"><a href="${buildUrl('contact')}">Contact Us</a><a href="${buildUrl('about')}">About Us</a><a href="${buildUrl('privacy')}">Privacy</a></nav><span>© ${siteInfo.year} HobbyHub — Discover · Learn · Connect · Grow</span></footer>`;
+      `<footer class="adminFooter"><nav aria-label="Footer"><a href="${buildUrl('adminDashboard', '?tab=inbox#generalMessages')}">Contact Messages</a><a href="${buildUrl('about')}">About Us</a><a href="${buildUrl('privacy')}">Privacy</a></nav><span>© ${siteInfo.year} HobbyHub — Discover · Learn · Connect · Grow</span></footer>`;
     const menu = document.getElementById('adminMenuToggle');
     function closeMenu() {
       document.body.classList.remove('adminNavOpen');
@@ -224,7 +224,7 @@
     mountSharedUi({ adminApp: true, active: config.page });
     const host = document.getElementById('adminWorkspace'),
       tabs = document.getElementById('adminTabs');
-    if (window.DemoStore) {
+    if (window.DemoStore && document.getElementById("accountSession")?.dataset.adminPreview === "true") {
       const controls = document.createElement('div');
       controls.className = 'adminDemoBar';
       const stamp = DemoStore.clock ? new Date(DemoStore.clock + 3 * 3600000).toISOString().slice(0, 16) : '';

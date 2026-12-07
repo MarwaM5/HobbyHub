@@ -33,6 +33,7 @@
 
 <!-- data-root = المسافة من هالصفحة لجذر المشروع -->
 <body data-page="home" data-root="../../">
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
 
   <div id="hhNavbar"></div>
 
@@ -52,7 +53,7 @@
       decoding="async"
       width="1672"
       height="941"
-    / data-content-image="home-hero-image">
+    data-content-image="home-hero-image" />
     <span class="hhLandscapeVeil"></span>
     <div class="hhLivingUniverse" id="hhPortalViewport" aria-hidden="true">
       <span class="hhPortalBreath"></span>
