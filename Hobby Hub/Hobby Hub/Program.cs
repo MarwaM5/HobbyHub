@@ -7,7 +7,10 @@ using Hobby_Hub.Services.Communities;
 using Hobby_Hub.Services.Discovery;
 using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Payments;
+using Hobby_Hub.Services.Journey;
 using Microsoft.AspNetCore.Identity;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 var seedRoles = args.Length == 1 && args[0] == "--seed-roles";
@@ -46,6 +49,21 @@ builder.Services.AddScoped<MemberIdentityService>();
 builder.Services.AddScoped<MemberOverviewService>();
 builder.Services.AddScoped<CatalogReadService>();
 builder.Services.AddScoped<CommunityService>();
+builder.Services.AddScoped<JourneyService>();
+builder.Services.Configure<JourneyAiOptions>(builder.Configuration.GetSection("JourneyAi"));
+builder.Services.AddHttpClient<JourneyAiService>()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("JourneyAi", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = Math.Clamp(builder.Configuration.GetValue("JourneyAi:RequestsPerMinute", 4), 1, 20),
+            Window = TimeSpan.FromMinutes(1)
+        }));
+});
 builder.Services.AddScoped<DiscoveryQuestionReadService>();
 builder.Services.AddScoped<DiscoverySavedHobbies>();
 builder.Services.Configure<DiscoveryAiOptions>(builder.Configuration.GetSection("DiscoveryAi"));
@@ -119,6 +137,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseMiddleware<TemporaryPasswordMiddleware>();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.UseSession();
 
 app.MapStaticAssets();

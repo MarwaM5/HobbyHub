@@ -214,3 +214,12 @@ Bookings & Money reads SQL for student bookings and organizer payouts. New recei
 ### Phase 9 community setup
 
 The existing community tables store the directory, memberships, posts, replies, and Helpful reactions. For a database initialized from a fresh clone, run the MVC project with the --seed-communities argument after applying migrations. The command adds only missing hobby communities and preserves existing edits. New hobbies provision their community in the same catalog save. The optional --seed-community-test-members argument is Development-only and requires Communities:TestMemberPassword in local configuration. The normal signup confirmation flow remains in use.
+
+
+### Phase 10 Journey runtime
+
+My Journey uses the active SQL catalog for new goals and shows existing goals to their owners. Goal steps, notes, and practice sessions survive refresh. The session clock uses server time, counts active practice only, and never completes a milestone automatically. The original forms and cards use the same CSS.
+
+The full Idea Generator and inline title suggestion read the independent JourneyAi configuration. Default endpoints and models are Groq GPT-OSS 20B and OpenRouter ERNIE 5.5 Flash Preview free. Set JourneyAi:Primary:ApiKey and JourneyAi:Backup:ApiKey in local User Secrets or the deployment secret store. The endpoint and model can also be overridden in configuration. Optional UseJsonObjectMode and ReasoningEffort settings match the selected provider. The endpoint expects HTTPS and an OpenAI-compatible chat-completions response. JourneyAi:RequestsPerMinute defaults to four generation requests per member, counting the full and inline forms together. Each request makes at most one backup call. No Journey AI credential is inherited from Discovery. A generated draft remains in memory for 30 minutes and enters SQL only after Save idea.
+
+The Admin idea templates panel still uses its original demo data. It has no effect on Journey AI. Its retirement is tracked with the Admin settings work.

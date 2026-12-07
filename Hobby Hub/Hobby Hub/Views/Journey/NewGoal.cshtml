@@ -1,3 +1,4 @@
+@model IReadOnlyList<Hobby_Hub.ViewModels.Catalog.CatalogCategoryViewModel>
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{ Layout = null; }<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Create a Goal — HobbyHub</title>
@@ -8,13 +9,13 @@
 <section class="newGoalIntro"><div><p class="ngEyebrow">A NEW LITTLE ADVENTURE</p><h1>Give your hobby a <span>goal to grow.</span></h1><p>Start with what matters to you. We’ll help you break it into steps you can actually enjoy.</p></div><div class="ngArt" aria-hidden="true"><span>🌱</span><i>✦</i><b>♡</b></div></section>
 <form class="newGoalForm" id="newGoalForm" novalidate>
 <div class="ngFormHead"><div><p class="ngEyebrow">MAKE IT YOURS</p><h2>Your goal, your pace</h2></div><span class="ngStepBadge">LET’S BEGIN ✨</span></div>
-<div class="ngField"><label for="goalHobby">Hobby</label><select id="goalHobby" required><option value="">Choose a hobby</option><option>Guitar</option><option>Photography</option><option>Drawing</option><option>Pottery</option><option>Cooking</option><option>Calligraphy</option><option>Other</option></select><small>Choose the hobby this goal belongs to.</small></div>
+<div class="ngField"><label for="goalHobby">Hobby</label><select id="goalHobby" required><option value="">Choose a hobby</option>@foreach (var category in Model) { <optgroup label="@category.Name">@foreach (var hobby in category.Hobbies) { <option value="@hobby.Id">@hobby.Name</option> }</optgroup> }</select><small>Choose the hobby this goal belongs to.</small></div>
 <div class="ngField"><label for="goalTitleInput">Your goal</label><div class="ngSuggestRow"><input id="goalTitleInput" type="text" maxlength="100" placeholder="e.g. Play my first full song" required><button class="ngAiButton" type="button" id="btnSuggestGoal">✨ Suggest with AI</button></div><small id="goalTitleHelp">Make it specific, personal, and exciting.</small><div class="ngSuggestion" id="goalSuggestion" hidden></div></div>
 <div class="ngField"><div class="ngMilestoneHead"><label>Milestones</label><span>Break your goal into small wins</span></div><div id="newGoalMilestones" class="ngMilestones"></div><button type="button" class="ngAddMilestone" id="btnAddMilestone">＋ Add Milestone</button></div>
 <div class="ngField" id="goalSessionDuration"></div>
 <div class="ngFormActions"><a class="ngCancelButton" data-route="myJourney" data-query="?u=1">Cancel</a><button type="submit" class="ngCreateButton" id="btnCreateGoal">Create Goal <span aria-hidden="true">→</span></button></div>
-<p class="ngFormFootnote">Your goal is a demo for now. It will reset when you refresh the page.</p>
+<p class="ngFormFootnote">Your goal and milestones will be saved to My Journey.</p>
 </form>
 <div class="ngToast" id="newGoalToast" role="status" aria-live="polite" hidden></div>
 </main><div id="hhFooter"></div></div></div><div id="hhModals"></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="../../../shared/js/data.js"></script><script src="../../../shared/js/dataService.js"></script><script src="../../../shared/js/demo-store.js"></script><script src="../../../shared/js/utils.js"></script><script src="../../../shared/js/components.js"></script><script src="journeyNewGoal.js"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="../../../shared/js/data.js"></script><script src="../../../shared/js/dataService.js"></script><script src="../../../shared/js/demo-store.js"></script><script src="../../../shared/js/utils.js"></script><script src="../../../shared/js/components.js"></script><script src="../../../shared/js/journey.js"></script><script src="journeyNewGoal.js"></script></body></html>
