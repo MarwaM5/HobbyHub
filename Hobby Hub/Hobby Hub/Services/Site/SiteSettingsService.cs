@@ -13,7 +13,7 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
 {
     private static readonly SiteTheme DefaultTheme = new("#ED7052", "#F6A15A", "#FFF8F1", "#332E2A",
         "#7DA477", "#E0A63A", "#C8503E", "#5B8FA8");
-    private static readonly SiteContact DefaultContact = new("hello@hobbyhub.example", "+962 79 000 0000");
+    private static readonly SiteContact DefaultContact = new("hello@hobbyhub.example", "0790000000");
     private static readonly SiteRates DefaultRates = new(1000, 1000, 15);
     private static readonly ContentCatalog Catalog = LoadContentCatalog();
 
@@ -106,9 +106,10 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
     {
         var email = input.Email?.Trim() ?? "";
         var phone = input.Phone?.Trim() ?? "";
-        if (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email ||
-            !IsJordanianPhone(phone))
-            return "Enter a valid email and Jordanian phone number.";
+        if (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email)
+            return "Enter a valid email address.";
+        if (!JordanianMobile.IsValid(phone))
+            return JordanianMobile.ErrorMessage;
 
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         var settings = await LockSettingsAsync(adminId, token);
@@ -233,10 +234,6 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
 
     private static SiteRates Rates(PlatformSettings? settings) => settings is null ? DefaultRates :
         new SiteRates(settings.FreeListingDailyFils, settings.HomepageDailyFils, settings.DefaultCommissionPercent);
-
-    public static bool IsJordanianPhone(string phone) =>
-        phone.Length <= 20 && Regex.IsMatch(Regex.Replace(phone, "[ ()-]", ""),
-            @"^(?:(?:[+]|00)962|0)(?:7[789][0-9]{7}|[2356][0-9]{7})$");
 
     private static bool IsColor(string? value) => value is not null && Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$");
 

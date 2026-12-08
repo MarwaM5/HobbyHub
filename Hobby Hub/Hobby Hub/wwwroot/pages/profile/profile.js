@@ -10,10 +10,10 @@
 
   form.addEventListener("submit", (event) => {
     const phone = phoneInput.value.trim();
-    if (phone === "" || /^07[0-9]{8}$/.test(phone)) return;
+    if (phone === "" || isJordanianMobile(phone)) return;
 
     event.preventDefault();
-    phoneError.textContent = "Enter 10 digits starting with 07.";
+    phoneError.textContent = jordanianMobileError;
     phoneInput.setAttribute("aria-invalid", "true");
     phoneInput.focus();
   });
@@ -23,7 +23,7 @@
     phoneInput.setAttribute("aria-invalid", "false");
   }
 
-  phoneInput.addEventListener("input", clearPhoneError);
+  bindJordanianMobile(phoneInput, clearPhoneError);
 
   if (phoneInput.getAttribute("aria-invalid") === "true") phoneInput.focus();
 

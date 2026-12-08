@@ -154,9 +154,11 @@
                     inputmode="numeric"
                     placeholder="0791234567"
                     pattern="07[789][0-9]{7}"
-                    autocomplete="tel"
-                  /><small>Jordanian mobile · 10 digits · starts with 077, 078 or 079.</small
-                  ><small class="fieldError" id="phoneError" aria-live="polite"></small>
+                    autocomplete="tel-national"
+                    aria-describedby="contactPhoneHint phoneError"
+                  />
+                  <small id="contactPhoneHint">Jordanian mobile · 10 digits · starts with 077, 078 or 079.</small>
+                  <small class="fieldError" id="phoneError" aria-live="polite"></small>
                 </div>
               </div>
               <p>We’ll review your proposal and contact you before approving any publication or placement.</p>

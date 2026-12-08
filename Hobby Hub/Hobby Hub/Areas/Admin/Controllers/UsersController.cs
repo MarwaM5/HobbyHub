@@ -12,7 +12,7 @@ namespace Hobby_Hub.Areas.Admin.Controllers;
 [Area("Admin")]
 [Authorize(Roles = AccountRoles.Admin)]
 public class UsersController(ApplicationDbContext database, UserManager<ApplicationUser> users,
-    AdminAccountService accounts, IConfiguration configuration) : Controller
+    AdminAccountService accounts, MemberAccountStatusService accountStatus, IConfiguration configuration) : Controller
 {
     [HttpGet("/admin/users/users.html")]
     public IActionResult Index() => View("~/Areas/Admin/Views/Pages/Users.cshtml");
@@ -32,10 +32,24 @@ public class UsersController(ApplicationDbContext database, UserManager<Applicat
                 email = profile.IdentityUser.Email,
                 phoneNumber = profile.IdentityUser.PhoneNumber,
                 joinedAt = profile.CreatedAt.ToString("yyyy-MM-dd"),
-                status = profile.IdentityUser.MustChangePassword || !profile.IdentityUser.EmailConfirmed ? "pending" : "active"
+                status = profile.IdentityUser.LockoutEnd == ApplicationUser.DisabledUntil ? "deactivated" :
+                    profile.IdentityUser.MustChangePassword || !profile.IdentityUser.EmailConfirmed ? "pending" : "active"
             }).ToListAsync(cancellationToken);
 
         return Json(profiles);
+    }
+
+    [HttpGet("/admin/users/accounts/{id}/status")]
+    public async Task<IActionResult> ReviewStatus(string id, CancellationToken token) =>
+        await accountStatus.ReviewAsync(id, token) is { } review ? Json(review) : NotFound();
+
+    [HttpPost("/admin/users/accounts/{id}/status")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeStatus(string id, [FromForm] bool? deactivate, CancellationToken token)
+    {
+        if (deactivate is null) return BadRequest();
+        var error = await accountStatus.SetAsync(id, deactivate.Value, token);
+        return error is null ? NoContent() : Conflict(new { message = error });
     }
 
     [HttpPost("/admin/users/accounts")]

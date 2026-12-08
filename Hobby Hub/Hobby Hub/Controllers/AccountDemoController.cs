@@ -34,6 +34,12 @@ public class AccountDemoController(
             return View(form);
         }
 
+        if (user.IsDeactivated)
+        {
+            ModelState.AddModelError(string.Empty, "This account is deactivated. Contact HobbyHub for help.");
+            return View(form);
+        }
+
         var result = await signIn.PasswordSignInAsync(user, form.Password, isPersistent: false, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
@@ -161,7 +167,7 @@ public class AccountDemoController(
         if (TryGetPublicOrigin(out var origin))
         {
             var user = await users.FindByEmailAsync(email);
-            if (user is { EmailConfirmed: true, MustChangePassword: false })
+            if (user is { EmailConfirmed: true, MustChangePassword: false, IsDeactivated: false })
             {
                 var token = await users.GeneratePasswordResetTokenAsync(user);
                 var link = CreateAccountLink(nameof(ResetPassword), user.Id, token, origin);
@@ -184,7 +190,7 @@ public class AccountDemoController(
     {
         ProtectResetLink();
         var user = string.IsNullOrEmpty(userId) ? null : await users.FindByIdAsync(userId);
-        if (user is not { EmailConfirmed: true, MustChangePassword: false } ||
+        if (user is not { EmailConfirmed: true, MustChangePassword: false, IsDeactivated: false } ||
             string.IsNullOrEmpty(token) ||
             !await users.VerifyUserTokenAsync(user, users.Options.Tokens.PasswordResetTokenProvider,
                 UserManager<ApplicationUser>.ResetPasswordTokenPurpose, token))
@@ -206,7 +212,7 @@ public class AccountDemoController(
         }
 
         var user = await users.FindByIdAsync(form.UserId);
-        if (user is not { EmailConfirmed: true, MustChangePassword: false })
+        if (user is not { EmailConfirmed: true, MustChangePassword: false, IsDeactivated: false })
         {
             return InvalidResetLink();
         }

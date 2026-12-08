@@ -260,26 +260,15 @@ document.addEventListener('DOMContentLoaded', () => {
     updatePeriod();
     payoutHint();
   }
-  // Strip accidental letters and format a pasted +962 number as a local mobile.
   function phone() {
     const input = get('contactPhone');
-    let digits = input.value.replace(/\D/g, '');
-    if (digits.startsWith('00962')) digits = '0' + digits.slice(5);
-    else if (digits.startsWith('962')) digits = '0' + digits.slice(3);
-    input.value = digits.slice(0, 10);
-    const good = /^07[789]\d{7}$/.test(input.value),
-      text = !input.value ? '' : good ? '' : 'Use 10 digits starting with 077, 078 or 079.';
+    const text = input.value && !isJordanianMobile(input.value) ? jordanianMobileError : '';
     input.setCustomValidity(text);
     input.setAttribute('aria-invalid', String(Boolean(text)));
     get('phoneError').textContent = text;
   }
-  get('contactPhone').addEventListener('input', phone);
+  bindJordanianMobile(get('contactPhone'), phone);
   get('contactPhone').addEventListener('blur', phone);
-  get('contactPhone').addEventListener('paste', (event) => {
-    event.preventDefault();
-    get('contactPhone').value = event.clipboardData.getData('text');
-    phone();
-  });
   for (const id of ['contactName', 'contactEmail', 'contactBusinessName'])
     get(id).addEventListener('blur', () => {
       const value = get(id).value.trim();

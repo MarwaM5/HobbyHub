@@ -74,9 +74,9 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
             ModelState.AddModelError(nameof(fullName), "Enter a name between 2 and 120 characters.");
         }
 
-        if (phone is not null && !Regex.IsMatch(phone, @"^07[0-9]{8}$"))
+        if (phone is not null && !JordanianMobile.IsValid(phone))
         {
-            ModelState.AddModelError(nameof(phoneNumber), "Enter 10 digits starting with 07.");
+            ModelState.AddModelError(nameof(phoneNumber), JordanianMobile.ErrorMessage);
         }
 
         string? imageExtension = null;

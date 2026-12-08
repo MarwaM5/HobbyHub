@@ -1,11 +1,12 @@
 using System.Security.Claims;
 using Hobby_Hub.Data;
+using Hobby_Hub.Services.Activities;
 using Hobby_Hub.ViewModels.Accounts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Accounts;
 
-public class MemberOverviewService(ApplicationDbContext database)
+public class MemberOverviewService(ApplicationDbContext database, ActivityPreviewClock clock)
 {
     public async Task<MemberOverviewViewModel> GetAsync(ClaimsPrincipal account, CancellationToken cancellationToken)
     {
@@ -29,13 +30,17 @@ public class MemberOverviewService(ApplicationDbContext database)
             select new MemberHobbyViewModel(hobby.Name, category.Name, hobby.IconKey, saved.SavedAt))
             .ToListAsync(cancellationToken);
 
+        var now = clock.UtcNow;
         var enrollments = await (
             from enrollment in database.Enrollments
             join activity in database.Activities on enrollment.ActivityId equals activity.ActivityId
             where enrollment.UserId == profile.UserId && enrollment.Status == "Confirmed"
+            let endsAt = database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
+                .Max(session => (DateTime?)session.EndsAt)
             orderby enrollment.CreatedAt descending
             select new MemberEnrollmentViewModel(activity.ActivityId, activity.Title,
-                activity.ActivityType, activity.Delivery, enrollment.ConfirmedAt ?? enrollment.CreatedAt))
+                activity.ActivityType, activity.Delivery, enrollment.ConfirmedAt ?? enrollment.CreatedAt,
+                endsAt, enrollment.BookedPriceFils, endsAt != null && endsAt <= now))
             .ToListAsync(cancellationToken);
 
         var goals = database.Goals.Where(goal => goal.UserId == profile.UserId);

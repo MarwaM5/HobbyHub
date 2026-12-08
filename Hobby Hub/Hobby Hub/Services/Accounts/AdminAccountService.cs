@@ -28,7 +28,7 @@ public class AdminAccountService(UserManager<ApplicationUser> users,
         }
         else
         {
-            if (!user.MustChangePassword || !await users.IsInRoleAsync(user, AccountRoles.User))
+            if (user.IsDeactivated || !user.MustChangePassword || !await users.IsInRoleAsync(user, AccountRoles.User))
             {
                 return "An account already uses that email address.";
             }
