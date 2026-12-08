@@ -24,7 +24,7 @@ public static class ActivityOfferEmailTemplate
         var receiving = fees > 0
             ? $"Pay HobbyHub: {offer.ReceivingAccountName} · {offer.ReceivingMethod} · {offer.ReceivingProvider} · {offer.ReceivingAccountNumber}"
             : "No fixed publication payment is due.";
-        const string reply = "Reply to this email to confirm, request changes, or decline this offer. Include the offer version in your reply.";
+        var reply = $"Reply before {Amman(offer.PublishAt)} (Amman) to confirm, request changes, or decline this offer. Include the offer version in your reply.";
         var plainDetails = string.Join("\n", details.Select(row => $"{row.Label}: {row.Value}"));
         var plainText = $"""
             Hello {request.SubmitterName},

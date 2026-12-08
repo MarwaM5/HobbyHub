@@ -10,6 +10,7 @@ window.AdminRequestFlow = (() => {
     payment: 'Verify incoming fees',
     publish: 'Ready to schedule',
     published: 'Scheduled / published',
+    expired: 'Offer expired',
   };
   let savedRequests = [];
   let loadError = false;
@@ -27,7 +28,7 @@ window.AdminRequestFlow = (() => {
 
 
   function savedCard(request) {
-    const stage = {
+    const stage = request.offerExpired ? labels.expired : {
       Review: 'Review request', AwaitingReply: 'Waiting for organizer reply', ChangesRequested: 'Changes requested',
       Declined: 'Declined', AwaitingFees: 'Verify incoming fees', ReadyToPublish: 'Ready to schedule',
       Published: 'Scheduled / published',
@@ -90,7 +91,7 @@ window.AdminRequestFlow = (() => {
 
   function showSavedWorkflow(id, item, detail, time, refresh) {
     const offer = item.offer;
-    const stage = {
+    const stage = item.offerExpired ? 'expired' : {
       Review: 'review', AwaitingReply: 'reply', ChangesRequested: 'changes', Declined: 'declined',
       AwaitingFees: 'payment', ReadyToPublish: 'publish', Published: 'published',
     }[item.reviewStatus];
@@ -101,12 +102,27 @@ window.AdminRequestFlow = (() => {
     const fees = offer ? (offer.listingFeeFils + offer.homepageFeeFils) : 0;
     const summary = offer ? '<p>Offer version ' + e(offer.versionNumber) +
       ' · Free-activity listing: ' + e(money(offer.listingFeeFils)) + ' · Homepage: ' +
-      e(money(offer.homepageFeeFils)) + ' · Total: <strong>' + e(money(fees)) + '</strong></p>' : '';
+      e(money(offer.homepageFeeFils)) + ' · Total: <strong>' + e(money(fees)) + '</strong></p>' +
+      (['reply', 'payment', 'publish', 'expired'].includes(stage)
+        ? '<p>Offer deadline (Amman): <strong>' + e(time(offer.publishAt)) + '</strong></p>' : '') : '';
     let action = '';
     if (['review', 'changes', 'declined'].includes(stage)) {
-      action = '<h3>1. Review the proposal</h3><p>Check the dates, activity and organizer details.</p>' +
-        '<button class="adminBtn" id="sqlPrepare">Review &amp; prepare final offer</button>' +
-        '<button class="adminBtn secondary" id="sqlEdit">Edit activity details</button>';
+      action = '<h3>1. Review the proposal</h3>' + (item.firstSessionPassed
+        ? '<p>Ask the organizer to submit a new request with future session dates.</p>'
+        : item.listingStartPassed
+          ? '<p>The proposed listing start has passed. Update the dates before preparing an offer.</p>' +
+            '<button class="adminBtn" id="sqlEdit">Update publication dates</button>'
+          : '<p>Check the dates, activity and organizer details.</p>' +
+            '<button class="adminBtn" id="sqlPrepare">Review &amp; prepare final offer</button>' +
+            '<button class="adminBtn secondary" id="sqlEdit">Edit activity details</button>');
+    }
+    if (stage === 'expired') {
+      action = '<h3>Publication window needs review</h3>' + (item.receipt
+        ? '<p>Publication fees were already recorded. Review the saved receipt with the organizer before changing the offer.</p>'
+        : item.firstSessionPassed
+          ? '<p>Ask the organizer to submit a new request with future session dates.</p>'
+          : '<p>Update the dates and prepare a new version for the organizer to approve.</p>' +
+            '<button class="adminBtn" id="sqlEdit">Update publication dates</button>');
     }
     if (stage === 'reply') action = replyFields(item, offer, time, fees);
     if (stage === 'payment') action = receiptFields(fees);
@@ -251,7 +267,7 @@ window.AdminRequestFlow = (() => {
       'Listing fee: ' + money(offer.listingFeeFils), 'Homepage placement fee: ' + money(offer.homepageFeeFils),
       'Total publication fees: ' + money(fees),
       fees > 0 ? (offer.receivingMethod ? 'Pay HobbyHub: ' + account.filter(Boolean).join(' · ') : 'Receiving details pending.') : 'No fixed publication payment due.',
-      'Please reply to confirm, request changes, or decline this offer.',
+      'Please reply before ' + time(offer.publishAt) + ' (Amman) to confirm, request changes, or decline this offer.',
     ].join('\n');
     const receivingOpen = fees > 0 && !offer.receivingMethod ? ' open' : '';
     const viaEmail = item.preferredContact === 'Email';

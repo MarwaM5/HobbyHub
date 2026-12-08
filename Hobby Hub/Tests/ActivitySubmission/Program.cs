@@ -41,6 +41,10 @@ Require(!ActivityPublicationService.MatchesFee(0, 0), "Free publication skips re
 Console.WriteLine("PASS: intake rules, calendar and Amman conversion, price precision, payout, and Zoom domain.");
 
 var bookingTime = new DateTime(2030, 6, 1, 9, 0, 0, DateTimeKind.Utc);
+Require(!ActivityOfferService.HasExpired(bookingTime, bookingTime.AddSeconds(-1)), "Offer stays valid before the listing starts");
+Require(ActivityOfferService.HasExpired(bookingTime, bookingTime), "Offer expires exactly when the listing starts");
+Require(ActivityOfferService.HasExpired(bookingTime, bookingTime.AddSeconds(1)), "Offer stays expired after the listing starts");
+Console.WriteLine("PASS: offer validity ends at the agreed listing start.");
 var enrollments = new[]
 {
     new Hobby_Hub.Models.Enrollment { EnrollmentId = 1, Status = "Confirmed" },
