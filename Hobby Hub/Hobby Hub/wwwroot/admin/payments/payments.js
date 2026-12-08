@@ -113,7 +113,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ...request,
                 businessName: request.submittedBusinessName,
                 amount: fmt(request.agreedFeeFils),
-                receipt: request.reviewStatus === 'AwaitingFees' ? 'Awaiting payment' :
+                receipt: request.offerExpired ? (request.reviewStatus === 'ReadyToPublish' && request.agreedFeeFils > 0
+                  ? 'Received · review required' : 'Offer expired') : request.reviewStatus === 'AwaitingFees' ? 'Awaiting payment' :
                   ['ReadyToPublish', 'Published'].includes(request.reviewStatus) ?
                     (request.agreedFeeFils === 0 ? 'Not required' : 'Received') :
                     request.reviewStatus === 'Declined' ? 'Declined' : 'Awaiting approval',

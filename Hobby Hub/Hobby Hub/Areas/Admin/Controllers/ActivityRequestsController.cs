@@ -50,15 +50,19 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     [HttpGet("/admin/activity-requests")]
     public async Task<IActionResult> List(CancellationToken cancellationToken)
     {
+        var now = DateTime.UtcNow;
         var requests = await (from request in database.ActivityRequests.AsNoTracking()
                               join activity in database.Activities on request.ActivityId equals activity.ActivityId
+                              let offer = database.ActivityOffers.Where(offer => offer.RequestId == request.RequestId)
+                                  .OrderByDescending(offer => offer.VersionNumber).FirstOrDefault()
                               orderby request.SubmittedAt descending, request.RequestId descending
                               select new
                               {
                                   id = request.RequestId, activity.Title, request.SubmittedBusinessName,
-                                  agreedFeeFils = database.ActivityOffers.Where(offer => offer.RequestId == request.RequestId)
-                                      .OrderByDescending(offer => offer.VersionNumber)
-                                      .Select(offer => (long?)(offer.ListingFeeFils + offer.HomepageFeeFils)).FirstOrDefault(),
+                                  agreedFeeFils = offer == null ? (long?)null : offer.ListingFeeFils + offer.HomepageFeeFils,
+                                  offerExpired = offer != null && offer.PublishAt <= now &&
+                                      (request.ReviewStatus == "AwaitingReply" || request.ReviewStatus == "AwaitingFees" ||
+                                          request.ReviewStatus == "ReadyToPublish"),
                                   request.SubmitterEmail, request.ReviewStatus
                               }).ToListAsync(cancellationToken);
         return Json(requests);
@@ -67,10 +71,13 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     [HttpGet("/admin/activity-requests/{id:int}")]
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
     {
+        var now = DateTime.UtcNow;
         var details = await (from request in database.ActivityRequests.AsNoTracking()
                              join activity in database.Activities on request.ActivityId equals activity.ActivityId
                              join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
                              where request.RequestId == id
+                             let offer = database.ActivityOffers.Where(offer => offer.RequestId == request.RequestId)
+                                 .OrderByDescending(offer => offer.VersionNumber).FirstOrDefault()
                              select new
                              {
                                  request.SubmitterName, request.SubmittedBusinessName, request.SubmitterEmail,
@@ -81,8 +88,13 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
                                  activity.ZoomPasscode, activity.CoverImage, activity.IsHomepageFeatured,
                                  activity.PublishAt, activity.BookingClosesAt, request.PayoutAccountName,
                                  request.PayoutMethod, request.PayoutProvider, request.PayoutAccountNumber,
-                                 offer = database.ActivityOffers.Where(offer => offer.RequestId == request.RequestId)
-                                     .OrderByDescending(offer => offer.VersionNumber).FirstOrDefault(),
+                                 offer,
+                                 offerExpired = offer != null && offer.PublishAt <= now &&
+                                     (request.ReviewStatus == "AwaitingReply" || request.ReviewStatus == "AwaitingFees" ||
+                                         request.ReviewStatus == "ReadyToPublish"),
+                                 listingStartPassed = activity.PublishAt <= now,
+                                 firstSessionPassed = database.ActivitySessions.Any(session =>
+                                     session.ActivityId == activity.ActivityId && session.StartsAt <= now),
                                  receipt = (from invoice in database.Invoices
                                             join payment in database.PaymentTransactions on invoice.InvoiceId equals payment.InvoiceId
                                             join offer in database.ActivityOffers on invoice.OfferId equals offer.OfferId

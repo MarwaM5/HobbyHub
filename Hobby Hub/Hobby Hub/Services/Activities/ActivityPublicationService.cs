@@ -25,6 +25,8 @@ public class ActivityPublicationService(ApplicationDbContext database)
         var offer = await LatestAcceptedAsync(id, form.OfferId, cancellationToken);
         if (request?.ReviewStatus != "AwaitingFees" || offer is null || offer.ReceivingMethod is null)
             return "This request does not have an accepted offer awaiting a receipt.";
+        if (ActivityOfferService.HasExpired(offer.PublishAt, DateTime.UtcNow))
+            return ActivityOfferService.ExpiredOffer;
 
         var fee = offer.ListingFeeFils + offer.HomepageFeeFils;
         if (!MatchesFee(form.AmountJod, fee))
@@ -87,6 +89,8 @@ public class ActivityPublicationService(ApplicationDbContext database)
         var firstSession = await database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
             .MinAsync(session => (DateTime?)session.StartsAt, cancellationToken);
         var now = DateTime.UtcNow;
+        if (ActivityOfferService.HasExpired(offer.PublishAt, now))
+            return fee > 0 ? ActivityOfferService.ExpiredPaidOffer : ActivityOfferService.ExpiredOffer;
         if (activity.Status != "Draft" || firstSession is null || offer.BookingClosesAt <= now ||
             offer.PublishAt >= offer.BookingClosesAt || offer.BookingClosesAt > firstSession.Value)
             return "The accepted publication window is no longer valid.";

@@ -13,6 +13,11 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
     public static long FeeForPeriod(DateTime start, DateTime end, long dailyRate) =>
         (long)Math.Round((decimal)(end - start).Ticks * dailyRate / TimeSpan.TicksPerDay, MidpointRounding.AwayFromZero);
 
+    public static bool HasExpired(DateTime publicationStartsAt, DateTime utcNow) => publicationStartsAt <= utcNow;
+
+    internal const string ExpiredOffer = "This offer expired when its proposed listing start passed. Review the dates before preparing a new offer.";
+    internal const string ExpiredPaidOffer = "Publication fees were already recorded. Review the existing receipt before changing this expired offer.";
+
     public async Task<string?> PrepareAsync(int id, string? accountId, ActivityOfferForm form, CancellationToken token)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
@@ -28,7 +33,8 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         if (adminId is null) return "The signed-in administrator profile is unavailable.";
 
         var activity = await database.Activities.SingleAsync(item => item.ActivityId == request.ActivityId, token);
-        if (activity.BookingClosesAt <= DateTime.UtcNow) return "Set a future booking deadline before preparing the offer.";
+        if (HasExpired(activity.PublishAt, DateTime.UtcNow))
+            return "Set a future listing start before preparing the offer.";
         if (form.Method is not null and not "cliq") return "Use CliQ for new receiving details.";
         var method = ActivitySubmissionRules.PayoutMethod(form.Method);
         if (form.Method is not null)
@@ -79,12 +85,14 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         var offer = await LatestAsync(id, token);
         if (request.ReviewStatus != "AwaitingReply" || offer is null || offer.OfferId != form.OfferId || offer.ReplyDecision is not null)
             return StaleOffer;
+        var recordedAt = DateTime.UtcNow;
+        if (form.Decision == "Accepted" && HasExpired(offer.PublishAt, recordedAt))
+            return ExpiredOffer;
         var feeDue = offer.ListingFeeFils + offer.HomepageFeeFils > 0;
         if (form.Decision == "Accepted" && feeDue && offer.ReceivingMethod is null)
             return "Save HobbyHub’s receiving details and share the updated offer before recording acceptance.";
 
         // At this point the admin confirms the offer was sent and the reply was received.
-        var recordedAt = DateTime.UtcNow;
         offer.SentAt ??= recordedAt;
         offer.RepliedAt = recordedAt;
         offer.ReplyDecision = form.Decision;
@@ -108,13 +116,12 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
 
         var offer = await LatestAsync(id, token);
         if (offer is null || offer.OfferId != offerId || offer.ReplyDecision is not null) return StaleOffer;
+        if (HasExpired(offer.PublishAt, DateTime.UtcNow)) return ExpiredOffer;
         if (offer.SentAt.HasValue) return null;
 
         var fees = offer.ListingFeeFils + offer.HomepageFeeFils;
         if (fees > 0 && offer.ReceivingMethod is null)
             return "Save HobbyHub’s receiving details before sharing this offer.";
-        if (offer.BookingClosesAt <= DateTime.UtcNow)
-            return "Set a future booking deadline and prepare a new offer before sending.";
 
         var title = await database.Activities.Where(activity => activity.ActivityId == request.ActivityId)
             .Select(activity => activity.Title).SingleAsync(token);
@@ -143,14 +150,20 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         if (request is null) return "This request is no longer available.";
         var latest = await LatestAsync(id, token);
         if ((latest?.OfferId ?? 0) != form.OfferId) return StaleOffer;
-        if (request.ReviewStatus is not ("Review" or "ChangesRequested" or "Declined" or "AwaitingReply"))
+        var now = DateTime.UtcNow;
+        var expiredAcceptedOffer = (request.ReviewStatus is "AwaitingFees" or "ReadyToPublish") &&
+            latest is not null && HasExpired(latest.PublishAt, now);
+        if (!expiredAcceptedOffer && request.ReviewStatus is not ("Review" or "ChangesRequested" or "Declined" or "AwaitingReply"))
             return "This request already has an accepted offer.";
+        if (expiredAcceptedOffer && await database.Invoices.AnyAsync(
+                invoice => invoice.OfferId == form.OfferId && invoice.Status == "Paid", token))
+            return ExpiredPaidOffer;
 
         var activity = await database.Activities.SingleAsync(item => item.ActivityId == request.ActivityId, token);
         var firstSession = await database.ActivitySessions.Where(item => item.ActivityId == activity.ActivityId)
             .MinAsync(item => (DateTime?)item.StartsAt, token);
-        if (firstSession is null || start >= deadline || deadline > firstSession || deadline <= DateTime.UtcNow)
-            return "Set a future booking deadline after the display start and at or before the first session.";
+        if (firstSession is null || HasExpired(start, now) || start >= deadline || deadline > firstSession)
+            return "Set a future listing start and a booking deadline after it, at or before the first session.";
 
         activity.Title = form.Title.Trim();
         activity.Description = form.Description.Trim();

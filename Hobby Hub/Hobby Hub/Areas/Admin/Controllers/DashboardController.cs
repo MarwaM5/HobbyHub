@@ -37,8 +37,8 @@ public class DashboardController(ApplicationDbContext database, ActivityPreviewC
         var pendingFees = await database.ActivityRequests.Where(request => request.ReviewStatus == "AwaitingFees")
             .Select(request => database.ActivityOffers.Where(offer => offer.RequestId == request.RequestId)
                 .OrderByDescending(offer => offer.VersionNumber)
-                .Select(offer => offer.ListingFeeFils + offer.HomepageFeeFils)
-                .FirstOrDefault()).ToListAsync(token);
+                .Select(offer => offer.PublishAt > bookingNow ? (long?)(offer.ListingFeeFils + offer.HomepageFeeFils) : null)
+                .FirstOrDefault()).Where(fee => fee.HasValue).Select(fee => fee!.Value).ToListAsync(token);
 
         var receipts = await (from invoice in database.Invoices.AsNoTracking()
                               where invoice.Status == "Paid" && database.PaymentTransactions.Any(payment =>
