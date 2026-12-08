@@ -39,6 +39,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/pages/login/login.html";
     options.AccessDeniedPath = "/pages/login/access-denied";
 });
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 builder.Services.AddControllersWithViews();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddMemoryCache();
@@ -84,6 +85,7 @@ builder.Services.AddHttpClient<CliqSandboxClient>(client => client.Timeout = Tim
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ActivityPreviewClock>();
 builder.Services.AddScoped<AdminAccountService>();
+builder.Services.AddScoped<MemberAccountStatusService>();
 
 var app = builder.Build();
 

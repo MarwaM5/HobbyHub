@@ -327,7 +327,7 @@
         identifier = 'editor-' + field.name.replaceAll('.', '-');
       const constraints =
         field.type === 'tel'
-          ? 'maxlength="25" pattern="[+0-9 ()-]{9,25}" title="Jordanian number: 0791234567 or +962791234567"'
+          ? 'maxlength="10" inputmode="numeric" autocomplete="tel-national"'
           : ['text', 'email', 'url', 'textarea'].includes(field.type)
             ? `maxlength="${field.type === 'textarea' ? 3000 : 300}"`
             : '';
@@ -354,6 +354,7 @@
       `<form id="adminEditorForm">${kind === 'organizers' ? '<p class="adminNotice">Save the organization’s contact details here, then select it when adding an activity. This does not publish an activity or create a payment. The optional receiving-account details are used later to pay its share of bookings.</p>' : ''}${kind === 'users' && !old ? '<p class="adminNotice">Create the user’s record here. In the future, an account-setup email will let them choose their own password. This frontend does not send that email or create a working login.</p>' : ''}<div class="adminFormGrid">${fields.map(fieldHtml).join('')}${kind === 'activities' ? '<div class="adminFull adminPanel" id="publicationSummary" role="status"></div>' : ''}${questionOptions}${imagePreview}<p class="adminFormError adminFull" id="editorError" role="alert" hidden></p><div class="adminFormActions adminFull"><button class="adminBtn" type="submit">${kind === 'activities' ? (old?.status === 'published' ? 'Save changes' : 'Save draft') : kind === 'invoices' ? 'Save draft' : 'Save changes'}</button>${kind === 'activities' && (!value.sourceContactId || ['publish', 'published'].includes(requestStage(contactMessages.find((r) => r.id === value.sourceContactId)))) ? '<button type="submit" class="adminBtn secondary" value="publish" id="editorPublish">Publish</button>' : ''}</div></div></form>`,
     );
     const form = dialog.querySelector('#adminEditorForm');
+    form.querySelectorAll('input[type="tel"]').forEach(input => bindJordanianMobile(input));
     if (kind === 'activities') {
       const summary = dialog.querySelector('#publicationSummary');
       function period() {

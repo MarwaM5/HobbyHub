@@ -1,6 +1,16 @@
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @model Hobby_Hub.ViewModels.Accounts.MemberOverviewViewModel
-@{ Layout = null; }<!DOCTYPE html>
+@using Hobby_Hub.Models
+@using Hobby_Hub.Services.Activities
+@{
+    Layout = null;
+    var currentEnrollments = Model.Enrollments.Where(enrollment => !enrollment.IsCompleted).ToList();
+    var enrollmentHistory = Model.Enrollments.Where(enrollment => enrollment.IsCompleted)
+        .OrderByDescending(enrollment => enrollment.EndsAt).ToList();
+    string AmmanDate(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc), ActivitySubmissionRules.Amman)
+        .ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,8 +45,8 @@
     <input id="editProfileName" name="fullName" class="form-control" required minlength="2" maxlength="120" value="@(ViewData["AttemptedName"] ?? Model.Name)">
     @Html.ValidationMessage("fullName")
     <label for="editProfilePhone">Phone number (optional)</label>
-    <input id="editProfilePhone" name="phoneNumber" class="form-control" type="tel" aria-describedby="profilePhoneHint profilePhoneError" aria-invalid="@((ViewData.ModelState["phoneNumber"]?.Errors.Count > 0) ? "true" : "false")" autocomplete="tel-national" inputmode="numeric" maxlength="10" placeholder="07XXXXXXXX" value="@(ViewData["AttemptedPhone"] ?? Model.PhoneNumber)">
-    <p class="pfDemoHint" id="profilePhoneHint">HobbyHub staff can use this number to contact you if needed.</p>
+    <input id="editProfilePhone" name="phoneNumber" class="form-control" type="tel" aria-describedby="profilePhoneHint profilePhoneError" aria-invalid="@((ViewData.ModelState["phoneNumber"]?.Errors.Count > 0) ? "true" : "false")" autocomplete="tel-national" inputmode="numeric" maxlength="10" pattern="@JordanianMobile.Pattern" placeholder="0791234567" value="@(ViewData["AttemptedPhone"] ?? Model.PhoneNumber)">
+    <p class="pfDemoHint" id="profilePhoneHint">@JordanianMobile.ErrorMessage</p>
     <p id="profilePhoneError" class="pfFieldError" aria-live="polite">@ViewData.ModelState["phoneNumber"]?.Errors.FirstOrDefault()?.ErrorMessage</p>
     <label for="editProfilePhoto">Profile photo</label>
     <input id="editProfilePhoto" name="profilePhoto" class="form-control" type="file"
@@ -62,8 +72,8 @@
           <p>No saved hobbies yet. Discover hobbies and save your favourites.</p>
       }
     </div></section>
-    <section class="pfSection pfEnrollmentsSection reveal" id="myEnrollments"><div class="pfSectionHeading"><div><p class="hhEyebrow">YOUR LEARNING, ALL TOGETHER</p><h2>My Enrollments <span class="pfCount" id="enrollmentCountBadge">@Model.Enrollments.Count</span></h2><p>Pick up where you left off — your enrolled classes, events and training.</p></div><a class="hhBtn hhBtnWhite" href="../../pages/classes/classesBrowse/classesBrowse.html?u=1">Explore classes <span>↗</span></a></div><div class="pfEnrollmentList" id="profileEnrollmentList">
-      @foreach (var enrollment in Model.Enrollments)
+    <section class="pfSection pfEnrollmentsSection reveal" id="myEnrollments"><div class="pfSectionHeading"><div><p class="hhEyebrow">YOUR LEARNING, ALL TOGETHER</p><h2>My Enrollments <span class="pfCount" id="enrollmentCountBadge">@currentEnrollments.Count</span></h2><p>Your current and upcoming classes, events and training.</p></div><a class="hhBtn hhBtnWhite" href="../../pages/classes/classesBrowse/classesBrowse.html?u=1">Explore classes <span>↗</span></a></div><div class="pfEnrollmentList" id="profileEnrollmentList">
+      @foreach (var enrollment in currentEnrollments)
       {
           <article class="pfEnrollmentCard" data-activity-id="@enrollment.ActivityId">
               <div class="pfEnrollmentIcon pfHobbyPeach" aria-hidden="true">▣</div>
@@ -80,7 +90,33 @@
               </div>
           </article>
       }
-    </div><div class="pfEmptyState" id="profileEnrollmentEmpty" hidden="@(Model.Enrollments.Count > 0)"><span>🌱</span><h3>Your next chapter starts here.</h3><p>When you enroll in a class, event or training, it will show up here.</p><a class="hhBtn hhBtnPrimary" href="../../pages/classes/classesBrowse/classesBrowse.html?u=1">Explore classes</a></div></section>
+    </div><div class="pfEmptyState" id="profileEnrollmentEmpty" hidden="@(currentEnrollments.Count > 0)"><span>🌱</span><h3>No current enrollments</h3><p>New enrollments will appear here.</p><a class="hhBtn hhBtnPrimary" href="../../pages/classes/classesBrowse/classesBrowse.html?u=1">Explore classes</a></div></section>
+    <details class="pfSection pfEnrollmentsSection pfEnrollmentHistory" id="enrollmentHistory">
+      <summary>History <span class="pfCount">@enrollmentHistory.Count</span></summary>
+      @if (enrollmentHistory.Count == 0)
+      {
+          <p>No completed activities yet.</p>
+      }
+      else
+      {
+          <div class="pfEnrollmentList">
+          @foreach (var enrollment in enrollmentHistory)
+          {
+              <article class="pfEnrollmentCard" data-activity-id="@enrollment.ActivityId">
+                  <div class="pfEnrollmentIcon pfHobbyPeach" aria-hidden="true">▣</div>
+                  <div class="pfEnrollmentMain">
+                      <div class="pfEnrollmentTitleRow"><h3>@enrollment.Title</h3><span class="pfStatus">Ended</span></div>
+                      <p>@enrollment.Type <span>•</span> @(enrollment.Delivery == "Online" ? "Online" : "In person")</p>
+                      <p>Ended @AmmanDate(enrollment.EndsAt!.Value) (Amman) <span>•</span> @(enrollment.PriceFils == 0 ? "Free" : $"JOD {enrollment.PriceFils / 1000m:0.000}")</p>
+                  </div>
+                  <div class="pfEnrollmentActions">
+                      <a class="hhBtn hhBtnWhite" href="../../pages/classes/classesDetails/classesDetails.html?id=@enrollment.ActivityId&amp;u=1">View</a>
+                  </div>
+              </article>
+          }
+          </div>
+      }
+    </details>
     <section class="pfFooterNudge reveal"><span aria-hidden="true">🌷</span><div><strong>Keep making room for what makes you, you.</strong><p>Discover something new, learn a little, and celebrate every step.</p></div><a href="../../pages/journey/myJourney/myJourney.html?u=1" class="pfNudgeLink">Open My Journey →</a></section>
   </main><div id="hhFooter"></div></div></div><div id="hhModals"></div>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="../../shared/js/data.js"></script><script src="../../shared/js/dataService.js"></script><script src="../../shared/js/demo-store.js"></script><script src="../../shared/js/utils.js"></script><script src="../../shared/js/components.js"></script><script src="profile.js"></script>

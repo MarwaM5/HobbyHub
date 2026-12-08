@@ -1,9 +1,38 @@
-/* Shared contact-number format validation; this does not verify ownership. */
+const jordanianMobilePattern = '07[789][0-9]{7}';
+const jordanianMobileError = 'Use 10 digits starting with 077, 078 or 079.';
+const isJordanianMobile = value => new RegExp('^' + jordanianMobilePattern + '$').test(value);
+
+function jordanianWhatsAppNumber(phone) {
+  const digits = String(phone ?? '').replace(/[ ()-]/g, '');
+  const number = digits.match(/^(?:[+]?962|00962|0)(7[789][0-9]{7})$/)?.[1];
+  return number ? '962' + number : null;
+}
+
+function bindJordanianMobile(input, onEdit = () => {}) {
+  input.maxLength = 10;
+  input.pattern = jordanianMobilePattern;
+  input.title = jordanianMobileError;
+  input.inputMode = 'numeric';
+  const localDigits = value => value.replace(/[^0-9]/g, '').replace(/^(?:00)?962/, '0');
+  const apply = (value, limit) => {
+    const digits = localDigits(value);
+    if (limit || isJordanianMobile(digits)) input.value = limit ? digits.slice(0, 10) : digits;
+    input.setCustomValidity(input.value && !isJordanianMobile(input.value) ? jordanianMobileError : '');
+  };
+  apply(input.value, false);
+  input.addEventListener('input', () => { apply(input.value, true); onEdit(); });
+  input.addEventListener('paste', event => {
+    if (!event.clipboardData) return;
+    event.preventDefault();
+    const pasted = event.clipboardData.getData('text');
+    apply(input.value.slice(0, input.selectionStart) + pasted + input.value.slice(input.selectionEnd), true);
+    onEdit();
+  });
+}
+
 function validateContactPhone(value) {
   const phone = String(value ?? '').trim();
-  const compact = phone.replace(/[ ()-]/g, '');
-  if (!/^(?:(?:\+|00)962|0)(?:7[789]\d{7}|[2356]\d{7})$/.test(compact))
-    throw Error('Enter a Jordanian phone number, for example 0791234567 or +962791234567.');
+  if (!isJordanianMobile(phone)) throw Error(jordanianMobileError);
   return phone;
 }
 /* dataService.js | المكان الوحيد اللي الصفحات بتطلب منه البيانات.
@@ -945,10 +974,10 @@ function applyWebsiteContent() {
       emailLink.textContent = hasEmail ? email : 'Use the contact form';
     }
     const whatsApp = document.getElementById('contactWhatsAppLink');
-    const mobile = phone.replace(/[ ()-]/g, '').match(/^(?:[+]962|00962|0)(7[789]\d{7})$/)?.[1];
+    const mobile = jordanianWhatsAppNumber(phone);
     if (whatsApp) {
-      const hasMobile = mobile && mobile !== '790000000';
-      if (hasMobile) whatsApp.href = 'https://wa.me/962' + mobile;
+      const hasMobile = mobile && mobile !== '962790000000';
+      if (hasMobile) whatsApp.href = 'https://wa.me/' + mobile;
       whatsApp.hidden = !hasMobile;
       document.getElementById('contactWhatsAppNumber').textContent = phone;
     }

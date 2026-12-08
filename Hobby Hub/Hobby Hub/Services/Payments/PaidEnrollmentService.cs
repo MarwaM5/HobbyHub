@@ -1,6 +1,7 @@
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
 using Hobby_Hub.Services.Activities;
+using Hobby_Hub.Services.Accounts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Payments;
@@ -12,11 +13,14 @@ public class PaidEnrollmentService(ApplicationDbContext database, TimeProvider t
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(holdDuration, TimeSpan.FromSeconds(1));
 
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        if (await MemberAccountStatusService.LockAccountAsync(database, accountId, cancellationToken) is not { IsDeactivated: false })
+            return new(PaidEnrollmentState.MemberRequired);
+
         var memberId = await database.UserProfiles.Where(profile => profile.IdentityUserId == accountId)
             .Select(profile => (int?)profile.UserId).SingleOrDefaultAsync(cancellationToken);
         if (memberId is null) return new(PaidEnrollmentState.MemberRequired);
 
-        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var activity = await ActivitySeats.LockAsync(database, activityId, cancellationToken);
         if (activity is null) return new(PaidEnrollmentState.Unavailable);
 

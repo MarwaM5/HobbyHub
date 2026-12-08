@@ -100,6 +100,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   function bind(host, state, refresh) {
     if (loadError) return;
     const s = snapshot();
+    const contactPhone = host.querySelector('#siteContactPhone');
+    if (contactPhone) bindJordanianMobile(contactPhone);
     host.querySelector('#contactSettingsForm')?.addEventListener('submit', async event => {
       event.preventDefault();
       const button = event.currentTarget.querySelector('button');
@@ -235,7 +237,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           return renderContent(s) +
           u.panel(
             'Contact information',
-            `<form id="contactSettingsForm" class="adminSettingsForm"><div class="adminField"><label for="siteContactEmail">Email</label><input id="siteContactEmail" type="email" value="${e(s.content.contact.email)}" required></div><div class="adminField"><label for="siteContactPhone">Phone</label><input id="siteContactPhone" value="${e(s.content.contact.phone)}" required></div><button class="adminBtn">Save contact information</button></form>`,
+            `<form id="contactSettingsForm" class="adminSettingsForm"><div class="adminField"><label for="siteContactEmail">Email</label><input id="siteContactEmail" type="email" value="${e(s.content.contact.email)}" required></div><div class="adminField"><label for="siteContactPhone">Mobile number</label><input id="siteContactPhone" type="tel" autocomplete="tel-national" value="${e(s.content.contact.phone)}" aria-describedby="siteContactPhoneHint" required><small id="siteContactPhoneHint">${jordanianMobileError}</small></div><button class="adminBtn">Save contact information</button></form>`,
           );
         },
       },

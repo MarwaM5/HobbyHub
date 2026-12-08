@@ -1,5 +1,6 @@
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Accounts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Activities;
@@ -8,11 +9,15 @@ public class FreeEnrollmentService(ApplicationDbContext database)
 {
     public async Task<FreeEnrollmentResult> EnrollAsync(int activityId, string? accountId, CancellationToken token)
     {
+        if (accountId is null) return FreeEnrollmentResult.MemberRequired;
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        if (await MemberAccountStatusService.LockAccountAsync(database, accountId, token) is not { IsDeactivated: false })
+            return FreeEnrollmentResult.MemberRequired;
+
         var memberId = await database.UserProfiles.Where(profile => profile.IdentityUserId == accountId)
             .Select(profile => (int?)profile.UserId).SingleOrDefaultAsync(token);
         if (memberId is null) return FreeEnrollmentResult.MemberRequired;
 
-        await using var transaction = await database.Database.BeginTransactionAsync(token);
         var activity = await ActivitySeats.LockAsync(database, activityId, token);
         if (activity is null) return FreeEnrollmentResult.Unavailable;
 

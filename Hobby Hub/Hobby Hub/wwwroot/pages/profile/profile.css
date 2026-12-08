@@ -727,6 +727,12 @@
 .pfHobbyCard.pfHobbyGreen { background: #f2f6ee; border-color: #dbe6d5; }
 .pfHobbyCard.pfHobbyLilac { background: #f7f0fa; border-color: #e8dbee; }
 .pfEnrollmentsSection { background: #fff3e7; }
+.pfEnrollmentHistory summary {
+  cursor: pointer;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.pfEnrollmentHistory[open] summary { margin-bottom: 1rem; }
 .pfEnrollmentCard { border-inline-start: 3px solid var(--hhSecondary); }
 .pfIdentityText { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 600px) {

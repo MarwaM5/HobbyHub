@@ -181,6 +181,7 @@
         views.set(key, {
           title: options.title || 'Record details',
           record: options.details ? options.details(row) : row,
+          open: options.openDetails ? () => options.openDetails(row) : null,
         });
         return `<tr data-admin-row data-search="${esc(
           Object.values(row)
@@ -215,7 +216,8 @@
     host.querySelectorAll('[data-view]').forEach((button) =>
       button.addEventListener('click', () => {
         const item = views.get(button.dataset.view);
-        if (item) detail(item.title, item.record);
+        if (item?.open) item.open();
+        else if (item) detail(item.title, item.record);
       }),
     );
   }

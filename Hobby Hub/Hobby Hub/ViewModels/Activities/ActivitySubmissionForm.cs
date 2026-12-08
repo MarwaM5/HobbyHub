@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Hobby_Hub.Models;
 
 namespace Hobby_Hub.ViewModels.Activities;
 
@@ -8,7 +9,7 @@ public class ActivitySubmissionForm
     public string Name { get; set; } = "";
     [Required, EmailAddress, StringLength(256)]
     public string Email { get; set; } = "";
-    [Required, RegularExpression(@"^07[789][0-9]{7}$")]
+    [Required, RegularExpression(JordanianMobile.Pattern, ErrorMessage = JordanianMobile.ErrorMessage)]
     public string Phone { get; set; } = "";
     [Required, StringLength(150, MinimumLength = 2)]
     public string BusinessName { get; set; } = "";

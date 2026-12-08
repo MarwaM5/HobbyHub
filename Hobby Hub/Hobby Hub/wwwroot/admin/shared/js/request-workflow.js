@@ -162,6 +162,12 @@ window.AdminRequestFlow = (() => {
       }
     }
     get('sqlPrepare')?.addEventListener('click', event => save(event.currentTarget, 'offer', {}));
+    get('sqlEmailOffer')?.addEventListener('click', event => {
+      const button = event.currentTarget;
+      AdminUI.dialog('Send offer by email?',
+        '<p>Send version ' + e(offer.versionNumber) + ' to <strong>' + e(item.submitterEmail) + '</strong>?</p>',
+        () => save(button, 'email-offer', {}));
+    });
     get('sqlCopy')?.addEventListener('click', async () => {
       if (fees > 0 && !offer.receivingMethod) {
         error('Save HobbyHub’s receiving details before sharing this offer.');
@@ -248,9 +254,23 @@ window.AdminRequestFlow = (() => {
       'Please reply to confirm, request changes, or decline this offer.',
     ].join('\n');
     const receivingOpen = fees > 0 && !offer.receivingMethod ? ' open' : '';
-    return '<h3>2. Confirm with the organizer</h3><p>Send this offer manually to <strong>' + e(contact) +
-      '</strong>. Then record the actual reply.</p><textarea id="sqlOffer" readonly rows="9" style="width:100%">' +
-      e(text) + '</textarea><button class="adminBtn secondary" id="sqlCopy">Copy offer</button>' +
+    const viaEmail = item.preferredContact === 'Email';
+    const viaWhatsApp = item.preferredContact === 'WhatsApp';
+    const whatsAppNumber = viaWhatsApp ? jordanianWhatsAppNumber(item.submitterPhone) : null;
+    const whatsAppButton = whatsAppNumber && (fees === 0 || offer.receivingMethod)
+      ? '<a class="adminBtn" href="https://wa.me/' + whatsAppNumber + '?text=' + e(encodeURIComponent(text)) +
+        '" target="_blank" rel="noopener noreferrer">Open in WhatsApp ↗</a>'
+      : '';
+    const emailStatus = viaEmail && offer.sentAt
+      ? '<p>Version ' + e(offer.versionNumber) + ' emailed on ' + e(time(offer.sentAt)) + ' (Amman).</p>'
+      : '';
+    const emailButton = viaEmail && !offer.sentAt
+      ? '<button class="adminBtn" type="button" id="sqlEmailOffer">Send offer by email</button>'
+      : '';
+    return '<h3>2. Confirm with the organizer</h3><p>' + (viaEmail ? 'Organizer email: <strong>' : 'Share this offer with <strong>') + e(contact) +
+      '</strong>. Record the actual reply when it arrives.</p>' + emailStatus +
+      '<textarea id="sqlOffer" readonly rows="9" style="width:100%">' +
+      e(text) + '</textarea>' + emailButton + whatsAppButton + '<button class="adminBtn secondary" id="sqlCopy">Copy offer</button>' +
       '<button class="adminBtn secondary" id="sqlEdit">Edit activity details</button>' +
       (fees > 0 ? '<details' + receivingOpen + '><summary>HobbyHub receiving account for this offer</summary>' +
         '<p>Enter HobbyHub’s receiving details to include them in the offer.</p><div class="adminFormGrid">' +

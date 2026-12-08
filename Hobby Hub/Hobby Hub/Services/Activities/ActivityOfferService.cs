@@ -2,12 +2,13 @@ using System.Data;
 using Hobby_Hub.Areas.Admin.ViewModels;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Email;
 using Hobby_Hub.Services.Site;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Activities;
 
-public class ActivityOfferService(ApplicationDbContext database)
+public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender email)
 {
     public static long FeeForPeriod(DateTime start, DateTime end, long dailyRate) =>
         (long)Math.Round((decimal)(end - start).Ticks * dailyRate / TimeSpan.TicksPerDay, MidpointRounding.AwayFromZero);
@@ -92,6 +93,40 @@ public class ActivityOfferService(ApplicationDbContext database)
         request.ReviewStatus = form.Decision == "Accepted" ? (feeDue ? "AwaitingFees" : "ReadyToPublish") : form.Decision;
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
+        return null;
+    }
+
+    public async Task<string?> SendEmailAsync(int id, int offerId, CancellationToken token)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        // Keep the current request and version stable until SMTP accepts the message.
+        var request = await database.ActivityRequests
+            .FromSqlInterpolated($"SELECT * FROM dbo.ActivityRequests WITH (ROWLOCK, XLOCK) WHERE RequestId = {id}")
+            .SingleOrDefaultAsync(token);
+        if (request?.ReviewStatus != "AwaitingReply") return StaleOffer;
+        if (request.PreferredContact != "Email") return "The organizer chose a different contact method.";
+
+        var offer = await LatestAsync(id, token);
+        if (offer is null || offer.OfferId != offerId || offer.ReplyDecision is not null) return StaleOffer;
+        if (offer.SentAt.HasValue) return null;
+
+        var fees = offer.ListingFeeFils + offer.HomepageFeeFils;
+        if (fees > 0 && offer.ReceivingMethod is null)
+            return "Save HobbyHub’s receiving details before sharing this offer.";
+        if (offer.BookingClosesAt <= DateTime.UtcNow)
+            return "Set a future booking deadline and prepare a new offer before sending.";
+
+        var title = await database.Activities.Where(activity => activity.ActivityId == request.ActivityId)
+            .Select(activity => activity.Title).SingleAsync(token);
+        var message = ActivityOfferEmailTemplate.Render(request, offer, title);
+        var sent = await email.SendAsync(request.SubmitterEmail, $"HobbyHub activity offer · Version {offer.VersionNumber}",
+            message.PlainText, token, message.Html);
+        if (!sent) return "The offer email could not be sent. Check email delivery and try again.";
+
+        // Record a confirmed SMTP submission even if the browser closes immediately afterward.
+        offer.SentAt = DateTime.UtcNow;
+        await database.SaveChangesAsync(CancellationToken.None);
+        await transaction.CommitAsync(CancellationToken.None);
         return null;
     }
 

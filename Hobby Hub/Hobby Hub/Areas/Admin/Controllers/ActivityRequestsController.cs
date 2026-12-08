@@ -109,6 +109,11 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
         return Result(await offers.PrepareAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), form, cancellationToken));
     }
 
+    [HttpPost("/admin/activity-requests/{id:int}/email-offer")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EmailOffer(int id, [FromForm] int offerId, CancellationToken cancellationToken)
+        => Result(await offers.SendEmailAsync(id, offerId, cancellationToken));
+
     [HttpPost("/admin/activity-requests/{id:int}/reply")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reply(int id, ActivityOfferReplyForm form, CancellationToken cancellationToken)

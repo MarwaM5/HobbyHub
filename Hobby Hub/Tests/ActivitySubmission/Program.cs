@@ -55,10 +55,8 @@ Require(ActivitySeats.Reserved(enrollments.AsQueryable(), bookingTime)
 Console.WriteLine("PASS: confirmed seats and active holds are counted; expired and failed holds are excluded.");
 
 
-Require(Hobby_Hub.Services.Site.SiteSettingsService.IsJordanianPhone("+962 79 123 4567"),
-    "Contact settings accept the Jordanian international format");
-Require(Hobby_Hub.Services.Site.SiteSettingsService.IsJordanianPhone("065551234"),
-    "Contact settings accept a Jordanian landline");
-Require(!Hobby_Hub.Services.Site.SiteSettingsService.IsJordanianPhone("0712345678"),
-    "Contact settings reject unrecognized Jordanian mobile prefixes");
-Console.WriteLine("PASS: site settings validate Jordanian phone formats.");
+foreach (var valid in new[] { "0771234567", "0781234567", "0791234567" })
+    Require(Hobby_Hub.Models.JordanianMobile.IsValid(valid), "Accept each supported Jordanian mobile prefix");
+foreach (var invalid in new[] { "0712345678", "065551234", "+962791234567", "079123456", "07912345678", "079123456a" })
+    Require(!Hobby_Hub.Models.JordanianMobile.IsValid(invalid), "Reject non-local or incomplete mobile numbers");
+Console.WriteLine("PASS: profile, intake and site settings share the strict Jordanian mobile format.");
