@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
 using Hobby_Hub.Services.Activities;
@@ -5,8 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Payments;
 
-public class OrganizerSettlementService(ApplicationDbContext database, ActivityPreviewClock previewClock)
+public class OrganizerSettlementService(ApplicationDbContext database, ActivityPreviewClock previewClock,
+    CliqSandboxClient sandbox, IWebHostEnvironment environment, IConfiguration configuration)
 {
+    private bool SandboxPayoutEnabled => environment.IsDevelopment() &&
+        configuration.GetValue<bool>("CliqSandbox:EnablePaymentSimulation");
+
     public async Task<object> ReadAsync(CancellationToken token)
     {
         var bookings = await (from enrollment in ActivitySeats.Reserved(database.Enrollments.AsNoTracking(), DateTime.UtcNow)
@@ -19,7 +25,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 PriceFils = enrollment.BookedPriceFils,
                 Payment = database.PaymentTransactions.Where(payment => payment.EnrollmentId == enrollment.EnrollmentId &&
                     payment.Purpose == "EnrollmentPayment").OrderByDescending(payment => payment.TransactionId)
-                    .Select(payment => new { payment.AmountFils, payment.Status, payment.ExecutionMode }).FirstOrDefault(),
+                    .Select(payment => new { payment.AmountFils, payment.Status, payment.ExecutionMode,
+                        payment.PaymentProvider, payment.ProviderMessageId, payment.ProviderInstructionId }).FirstOrDefault(),
                 enrollment.BookedCommissionPercent
             }).ToListAsync(token);
 
@@ -40,7 +47,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 Receipt = (from payout in database.OrganizerPayouts
                            join payment in database.PaymentTransactions on payout.PayoutId equals payment.PayoutId
                            where payout.ActivityId == activity.ActivityId && payment.Status == "Succeeded"
-                           select new { payment.TransferReference, payment.ExecutionMode }).FirstOrDefault()
+                           select new { payment.TransferReference, payment.ExecutionMode, payment.PaymentProvider }).FirstOrDefault()
             }).AsNoTracking().ToListAsync(token);
         var payoutIds = activities.Where(activity => activity.Payout?.Status == "Paid")
             .Select(activity => activity.Payout!.PayoutId).ToArray();
@@ -75,6 +82,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             {
                 Id = activity.ActivityId, activity.Title, activity.Organizer, Recipient = recipient,
                 Status = settled ? "paidOut" : "pending", Simulated = simulated,
+                SandboxPayout = !settled && simulated && SandboxPayoutEnabled,
+                PayoutProvider = activity.Receipt?.PaymentProvider,
                 Ready = activity.LastSession is { } end &&
                     end <= (simulated ? previewClock.UtcNow : DateTime.UtcNow) && gross > commission,
                 GrossFils = gross, CommissionFils = commission, PayableFils = settled ? saved!.AmountFils : gross - commission,
@@ -115,7 +124,11 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             payments.Sum(payment => Commission(payment.AmountFils, payment.Percent)), outstanding, ready);
     }
 
-    public async Task<string?> RecordAsync(int activityId, string? accountId, SettlementTransfer form, CancellationToken token)
+    public Task<string?> RecordAsync(int activityId, string? accountId, SettlementTransfer form, CancellationToken token) =>
+        RecordAsync(activityId, accountId, form, null, token);
+
+    private async Task<string?> RecordAsync(int activityId, string? accountId, SettlementTransfer form,
+        SandboxPayout? verified, CancellationToken token)
     {
         var name = form.Name?.Trim() ?? "";
         var provider = form.Provider?.Trim() ?? "";
@@ -154,6 +167,29 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             .Select(row => (int?)row.UserId).SingleOrDefaultAsync(token);
         if (adminId is null) return "The signed-in administrator profile is unavailable.";
 
+        var sandboxBooking = simulated && SandboxPayoutEnabled ? payments
+            .OrderBy(row => row.EnrollmentId).FirstOrDefault() : null;
+        if (simulated && !SandboxPayoutEnabled && payments.Any(row => row.Provider == "JoPACC"))
+            return "JoPACC sandbox settlement is disabled.";
+        if (sandboxBooking is not null)
+        {
+            if (!Regex.IsMatch(identifier, @"^JO[0-9]{2}[A-Z0-9]{26}$"))
+                return "Enter the organizer's JoPACC sandbox test IBAN for this payout.";
+            if (verified is null)
+            {
+                // Release the seat lock while waiting for JoPACC, then recheck settlement eligibility.
+                await transaction.DisposeAsync();
+                verified = await VerifySandboxPayoutAsync(sandboxBooking.RequestKey, identifier, payable, token);
+                return verified is null
+                    ? "JoPACC did not verify the sandbox payout amount and recipient. No settlement was recorded."
+                    : await RecordAsync(activityId, accountId, form, verified, token);
+            }
+            if (verified.AmountFils != payable || verified.BookingKey != sandboxBooking.RequestKey)
+                return "The eligible bookings changed. Review the payout before recording it.";
+        }
+        else if (verified is not null)
+            return "The eligible bookings changed. Review the payout before recording it.";
+
         var paidAt = simulated ? now : ActivitySubmissionRules.ToUtc(form.PaidOn!.Value.ToDateTime(TimeOnly.MinValue));
         var payout = new OrganizerPayout
         {
@@ -169,12 +205,59 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         {
             Purpose = "OrganizerPayout", PayoutId = payout.PayoutId, Method = "CliQ", ExecutionMode = simulated ? "Demo" : "External",
             Status = "Succeeded", AmountFils = payable, PaymentRequestKey = $"organizer-payout-{activityId}",
-            StartedAt = paidAt, ConfirmedAt = paidAt, TransferReference = simulated ? $"LOCAL-PAYOUT-{activityId}" : reference
+            StartedAt = paidAt, ConfirmedAt = paidAt,
+            PaymentProvider = verified is null ? null : "JoPACC",
+            ProviderMessageId = verified?.MessageId, ProviderInstructionId = verified?.InstructionId,
+            TransferReference = verified?.MessageId ?? (simulated ? $"LOCAL-PAYOUT-{activityId}" : reference)
         });
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return null;
     }
+
+    private async Task<SandboxPayout?> VerifySandboxPayoutAsync(
+        string bookingKey, string iban, long amountFils, CancellationToken token)
+    {
+        if (!Guid.TryParse(bookingKey, out var bookingAttempt)) return null;
+        // Retain a distinct, stable request key if the administrator retries this payout.
+        var bytes = bookingAttempt.ToByteArray();
+        bytes[0] ^= 0x40;
+        var payoutKey = new Guid(bytes);
+        try
+        {
+            using var initiation = await sandbox.InitiateAsync(amountFils, payoutKey, token, iban);
+            var messageId = initiation.RootElement.GetProperty("messageId").GetString();
+            var instructionId = initiation.RootElement.GetProperty("instructionsInfo")[0].GetProperty("instructionId").GetString();
+            if (messageId is not { Length: > 0 and <= 100 } || instructionId is not { Length: > 0 and <= 160 })
+                return null;
+
+            using var status = await sandbox.GetStatusAsync(messageId, token);
+            var root = status.RootElement;
+            var instruction = root.GetProperty("instructionsInfo")[0];
+            var amount = instruction.GetProperty("trxAmount");
+            if (root.GetProperty("messageId").GetString() != messageId ||
+                root.GetProperty("totalResult").GetString() != "Accepted" ||
+                instruction.GetProperty("result").GetString() != "Accepted" ||
+                instruction.GetProperty("instructionId").GetString() != instructionId ||
+                instruction.GetProperty("identifications").GetProperty("endToEnd").GetString() != $"HH-{payoutKey:N}" ||
+                amount.GetProperty("currency").GetString() != "JOD" || amount.GetProperty("amount").GetDecimal() != amountFils / 1000m)
+                return null;
+
+            var matched = instruction.GetProperty("accounts").EnumerateArray().Any(account =>
+                account.GetProperty("accountType").GetString() == "cdtrAcct" &&
+                account.GetProperty("mainRoute").GetProperty("schema").GetString() == "IBAN" &&
+                account.GetProperty("mainRoute").GetProperty("address").GetString() == iban);
+            return matched ? new(bookingKey, amountFils, messageId, instructionId) : null;
+        }
+        catch (Exception error) when (error is HttpRequestException or JsonException or
+            InvalidOperationException or KeyNotFoundException or FormatException or IndexOutOfRangeException ||
+            error is OperationCanceledException && !token.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
+    private sealed record SandboxPayout(string BookingKey, long AmountFils, string MessageId, string InstructionId);
 
     private IQueryable<BookingPayment> ConfirmedPayments() =>
         from payment in database.PaymentTransactions.AsNoTracking()
@@ -184,7 +267,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         select new BookingPayment
         {
             ActivityId = enrollment.ActivityId, EnrollmentId = enrollment.EnrollmentId,
-            AmountFils = payment.AmountFils, Percent = enrollment.BookedCommissionPercent, Mode = payment.ExecutionMode
+            AmountFils = payment.AmountFils, Percent = enrollment.BookedCommissionPercent, Mode = payment.ExecutionMode,
+            Provider = payment.PaymentProvider, RequestKey = payment.PaymentRequestKey
         };
 
     private static long Commission(long fils, decimal percent) =>
@@ -201,6 +285,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         public long AmountFils { get; init; }
         public decimal Percent { get; init; }
         public string Mode { get; init; } = "";
+        public string? Provider { get; init; }
+        public string RequestKey { get; init; } = "";
     }
 }
 

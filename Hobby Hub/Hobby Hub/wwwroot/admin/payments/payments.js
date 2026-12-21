@@ -74,11 +74,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const split = payment?.status === 'Succeeded'
                   ? HobbyHubService.split(payment.amountFils, row.bookedCommissionPercent)
                   : null;
-                const demo = payment?.executionMode === 'Demo' ? ' · Local demo' : '';
+                const paymentMode = payment?.executionMode === 'Demo'
+                  ? (payment.paymentProvider === 'JoPACC' ? ' · JoPACC sandbox simulation' : ' · Local demo')
+                  : '';
                 return {
                   ...row,
                   paid: (split ? fmt(payment.amountFils) : row.priceFils === 0 ? 'Free' :
-                    payment?.status === 'Unknown' ? 'Needs verification' : 'Awaiting payment') + demo,
+                    payment?.status === 'Unknown' ? 'Needs verification' : 'Awaiting payment') + paymentMode,
                   commission: split ? fmt(split.commissionFils) : '—',
                   organizerShare: split ? fmt(split.payableFils) : '—',
                 };
@@ -96,6 +98,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                   student: row.user, activity: row.activity, payment: row.paid,
                   commissionRate: row.commission === '—' ? '—' : row.bookedCommissionPercent + '%',
                   hobbyHubCommission: row.commission, organizerShare: row.organizerShare,
+                  ...(row.payment?.providerMessageId && { providerReference: row.payment.providerMessageId }),
+                  ...(row.payment?.providerInstructionId && { instructionReference: row.payment.providerInstructionId }),
                 }),
               },
             ),

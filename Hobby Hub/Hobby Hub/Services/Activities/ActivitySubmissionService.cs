@@ -35,6 +35,9 @@ public class ActivitySubmissionService(ApplicationDbContext database)
         if (hobby is null) return "Choose an active hobby.";
 
         var now = DateTime.UtcNow;
+        if (ActivityOfferService.HasExpired(publication, now))
+            return "Choose a display start after the current time in Amman.";
+
         var email = form.Email.Trim().ToLowerInvariant();
         var title = form.Title.Trim();
         var alreadySubmitted = await (
