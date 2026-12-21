@@ -8,7 +8,7 @@
     const holder = HobbyHubService.snapshot().organizers.find((o) => o.id === row.organizerId);
     ui.dialog(
       'Settlement receipt',
-      `<div class="settlementReceipt"><span class="settlementReceiptIcon" aria-hidden="true">✓</span><p class="settlementEyebrow">${row.simulated ? (row.status === 'paidOut' ? 'SETTLEMENT RECORDED' : 'TRANSFER PREVIEW') : 'EXTERNAL TRANSFER RECORDED'}</p><h3>${e(money(row.settledAmountFils || row.payableFils))}</h3><p>${e(row.organizer || holder?.name)}</p></div><dl class="settlementDetails"><dt>Recipient</dt><dd>${e(row.recipientSnapshot?.name || 'Not recorded')}</dd><dt>Method</dt><dd>${e(row.recipientSnapshot?.method || 'Not recorded')}</dd><dt>Reference</dt><dd>${e(row.transferReference || 'Legacy record — no reference')}</dd><dt>Date</dt><dd>${e(row.transferDate || row.paidAt || '—')}</dd></dl>${row.simulated ? '<p class="adminMuted">Test settlement. No funds transferred.</p>' : ''}`,
+      `<div class="settlementReceipt"><span class="settlementReceiptIcon" aria-hidden="true">✓</span><p class="settlementEyebrow">${row.simulated ? (row.payoutProvider === 'JoPACC' ? 'JOPACC SANDBOX PAYOUT RECORDED' : row.status === 'paidOut' ? 'SETTLEMENT RECORDED' : 'TRANSFER PREVIEW') : 'EXTERNAL TRANSFER RECORDED'}</p><h3>${e(money(row.settledAmountFils || row.payableFils))}</h3><p>${e(row.organizer || holder?.name)}</p></div><dl class="settlementDetails"><dt>Recipient</dt><dd>${e(row.recipientSnapshot?.name || 'Not recorded')}</dd><dt>Method</dt><dd>${e(row.payoutProvider === 'JoPACC' ? 'CliQ · JoPACC Sandbox' : row.recipientSnapshot?.method || 'Not recorded')}</dd><dt>Reference</dt><dd>${e(row.transferReference || 'Legacy record — no reference')}</dd><dt>Date</dt><dd>${e(row.transferDate || row.paidAt || '—')}</dd></dl>${row.simulated ? '<p class="adminMuted">Test settlement. No funds transferred.</p>' : ''}`,
     );
   }
   function open(id, refresh, settlement = SettlementService) {
@@ -38,7 +38,9 @@
         dialog.querySelector('#settleMode').closest('.adminField').hidden = true;
         const note = dialog.querySelector('#settlePreviewNote');
         note.className = 'adminMuted';
-        note.textContent = 'Test settlement. No funds will be transferred.';
+        note.textContent = quote.sandboxPayout
+          ? 'Review the test recipient and amount. JoPACC Sandbox will return a reference for the payout.'
+          : 'Test settlement. No funds will be transferred.';
       }
     }
     let recipient;
@@ -49,7 +51,7 @@
     }
     const updateLabel = () => {
       dialog.querySelector('#settleIdentifierLabel').textContent =
-        method.value === 'bank'
+        quote.sandboxPayout ? 'JoPACC sandbox test IBAN' : method.value === 'bank'
           ? 'IBAN'
           : method.value === 'wallet'
             ? 'Wallet phone number'
@@ -79,6 +81,8 @@
     dialog.querySelector('#settleNext').addEventListener('click', () => {
       try {
         recipient = SettlementService.validateRecipient(readRecipient());
+        if (quote.sandboxPayout && !/^JO[0-9]{2}[A-Z0-9]{26}$/.test(recipient.identifier))
+          throw Error('Enter the organizer’s JoPACC sandbox test IBAN.');
         const latest = settlement.details(id);
         if (latest.payableFils !== quote.payableFils || latest.status !== 'pending')
           throw Error('This payout changed. Close and review it again.');
@@ -107,7 +111,7 @@
         dialog.querySelector(key).disabled = !external;
       dialog.querySelector('#settleSubmit').textContent = external
         ? 'Record completed transfer'
-        : testPayout ? 'Record settlement' : 'Complete preview';
+        : quote.sandboxPayout ? 'Send sandbox payout' : testPayout ? 'Record settlement' : 'Complete preview';
     }
     mode.addEventListener('change', modeChanged);
     modeChanged();

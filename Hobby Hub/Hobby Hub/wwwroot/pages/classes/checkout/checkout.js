@@ -10,23 +10,29 @@ const cliqButton = document.getElementById('btnPayEnroll');
 cliqButton?.addEventListener('click', async () => {
   const message = document.getElementById('cliqMessage');
   const { cliqUrl: url, localDemo } = document.getElementById('checkoutForm').dataset;
-  const starting = cliqButton.dataset.action === 'start';
+  const action = cliqButton.dataset.action;
+  if (action === 'enrollments') {
+    window.location.assign('/pages/profile/profile.html#myEnrollments');
+    return;
+  }
+  const starting = action === 'start';
+  const simulating = action === 'simulate';
   cliqButton.disabled = true;
-  message.textContent = starting ? 'Contacting CliQ…' : 'Checking payment status…';
+  message.textContent = starting ? 'Contacting CliQ…' : simulating ? 'Confirming test booking…' : 'Checking payment status…';
   try {
     const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]').value;
-    const request = (method) => fetch(url, {
+    const request = (method) => fetch(simulating ? url + '/simulate' : url, {
       method,
       headers: { RequestVerificationToken: token },
       redirect: 'manual',
     });
-    let response = await request(starting ? 'POST' : 'GET');
+    let response = await request(starting || simulating ? 'POST' : 'GET');
     if (!response.ok) throw Error('Could not reach checkout. Reload the page to check your payment.');
 
     let result = await response.json();
-    if (localDemo === 'true' && result.state === 'pending') {
-      message.textContent = result.message;
-      await new Promise(resolve => setTimeout(resolve, 4500));
+    if (starting && result.state === 'pending') {
+      message.textContent = 'Checking payment status…';
+      if (localDemo === 'true') await new Promise(resolve => setTimeout(resolve, 4500));
       response = await request('GET');
       if (!response.ok) throw Error('Could not check payment status. Try again.');
       result = await response.json();
@@ -38,6 +44,16 @@ cliqButton?.addEventListener('click', async () => {
     }
     cliqButton.dataset.action = 'status';
     cliqButton.textContent = 'Check payment status →';
+    if (result.state === 'simulationAvailable') {
+      message.textContent = 'CliQ accepted the test request.';
+      cliqButton.dataset.action = 'simulate';
+      cliqButton.textContent = 'Simulate payment approval';
+    }
+    if (result.state === 'simulatedConfirmed') {
+      message.textContent = 'Test payment approved. Booking confirmed.';
+      cliqButton.dataset.action = 'enrollments';
+      cliqButton.textContent = 'View My Enrollments →';
+    }
     if (result.state === 'confirmed') {
       window.location.assign('/pages/profile/profile.html#myEnrollments');
       return;

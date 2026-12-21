@@ -66,32 +66,34 @@
                                 <span>PAYMENT DETAILS</span>
                                 <span class="coSecure">@(sandboxEnabled ? (localDemo ? "CliQ Local Demo" : "CliQ Sandbox") : "CliQ")</span>
                             </div>
-                            <p class="coDemoNote" id="cliqMessage" role="status">
-                                @if (!sandboxEnabled)
-                                {
-                                    <text>CliQ checkout is not available.</text>
-                                }
-                                else if (checkStatus)
-                                {
-                                    <text>An existing CliQ attempt is on record.</text>
-                                }
-                                else if (Model.Seats <= 0)
-                                {
-                                    <text>This activity is sold out.</text>
-                                }
-                                else if (localDemo)
-                                {
-                                    <text>This test simulates payment on this device.</text>
-                                }
-                                else
-                                {
-                                    <text>This checkout uses the academy’s CliQ test environment.</text>
-                                }
-                            </p>
-                            <button class="hhBtn hhBtnPrimary coPay" type="button" id="btnPayEnroll"
-                                    data-action="@(checkStatus ? "status" : "start")" disabled="@(!canPay)">
-                                @(checkStatus ? "Check payment status" : localDemo ? "Simulate payment with CliQ" : "Pay with CliQ") <span>→</span>
-                            </button>
+                            <div class="coPaymentAction">
+                                <p class="coDemoNote" id="cliqMessage" role="status">
+                                    @if (!sandboxEnabled)
+                                    {
+                                        <text>CliQ checkout is not available.</text>
+                                    }
+                                    else if (checkStatus)
+                                    {
+                                        <text>Your CliQ payment is pending.</text>
+                                    }
+                                    else if (Model.Seats <= 0)
+                                    {
+                                        <text>This activity is sold out.</text>
+                                    }
+                                    else if (localDemo)
+                                    {
+                                        <text>This test simulates payment on this device.</text>
+                                    }
+                                    else
+                                    {
+                                        <text>Complete your booking with CliQ.</text>
+                                    }
+                                </p>
+                                <button class="hhBtn hhBtnPrimary coPay" type="button" id="btnPayEnroll"
+                                        data-action="@(checkStatus ? "status" : "start")" disabled="@(!canPay)">
+                                    @(checkStatus ? "Check payment status" : localDemo ? "Simulate payment with CliQ" : "Pay with CliQ") <span>→</span>
+                                </button>
+                            </div>
                         </section>
                     </div>
                 }

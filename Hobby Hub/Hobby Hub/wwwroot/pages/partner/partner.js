@@ -150,6 +150,10 @@ document.addEventListener('DOMContentLoaded', () => {
       errorFor('request-endDate', error.message);
     }
   }
+  const ammanDateTime = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Amman', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
   function updatePeriod() {
     const first = get('request-date').value,
       startTime = activityRequestClock(get('request-time').value),
@@ -164,6 +168,11 @@ document.addEventListener('DOMContentLoaded', () => {
       close.value = sessionStart;
     }
     start.max = close.value;
+    const ammanNow = ammanDateTime.format(new Date()).replace(' ', 'T');
+    const startError = start.value && start.value <= ammanNow
+      ? 'Choose a display start after the current time in Amman.'
+      : '';
+    errorFor('request-publishAt', startError);
     errorFor('request-bookingClosesAt', '');
     const raw = get('request-priceJod').value;
     let amount = null;
@@ -177,6 +186,11 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {
       get('requestFeePreview').textContent =
         'Enter a ticket price, or 0 for a free activity, to see your fees.';
+    }
+    if (startError) {
+      get('requestPeriod').textContent = startError;
+      get('requestFeeTotal').textContent = 'Check your display dates to calculate the total.';
+      return;
     }
     if (!start.value || !close.value || amount === null) {
       get('requestPeriod').textContent = !start.value || !close.value

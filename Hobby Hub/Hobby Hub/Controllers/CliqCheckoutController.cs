@@ -33,6 +33,19 @@ public class CliqCheckoutController(CliqCheckoutService checkout, IWebHostEnviro
         var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (accountId is null) return Forbid();
         return Json(await checkout.CheckAsync(id, accountId, token,
-            configuration.GetValue<bool>("CliqSandbox:UseLocalDemo")));
+            configuration.GetValue<bool>("CliqSandbox:UseLocalDemo"), CanSimulatePayment));
     }
+
+    [HttpPost("/pages/classes/checkout/{id:int}/cliq/simulate")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Simulate(int id, CancellationToken token)
+    {
+        if (!CanSimulatePayment) return NotFound();
+        var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (accountId is null) return Forbid();
+        return Json(await checkout.SimulateApprovalAsync(id, accountId, token));
+    }
+
+    private bool CanSimulatePayment => environment.IsDevelopment() &&
+        configuration.GetValue<bool>("CliqSandbox:EnablePaymentSimulation");
 }

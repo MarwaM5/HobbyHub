@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Activities;
 using Microsoft.EntityFrameworkCore;
 
@@ -81,7 +82,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
     }
 
     public async Task<CliqCheckoutStatus> CheckAsync(int activityId, string accountId, CancellationToken token,
-        bool useLocalDemo = false)
+        bool useLocalDemo = false, bool enableSimulation = false)
     {
         var attempt = await FindAttemptAsync(activityId, accountId, token);
         if (attempt is null) return new("unavailable", "No CliQ attempt exists for this activity.");
@@ -94,14 +95,73 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         try
         {
             using var response = await sandbox.GetStatusAsync(attempt.ProviderMessageId, token);
-            if (ReadIdentifier(response.RootElement, "messageId") != attempt.ProviderMessageId)
+            var root = response.RootElement;
+            if (ReadIdentifier(root, "messageId") != attempt.ProviderMessageId ||
+                !root.TryGetProperty("instructionsInfo", out var instructions) ||
+                instructions.ValueKind != JsonValueKind.Array || instructions.GetArrayLength() != 1 ||
+                ReadIdentifier(instructions[0], "instructionId") is not { } instructionId ||
+                instructionId != attempt.ProviderInstructionId ||
+                !MatchesAttempt(instructions[0], attempt))
                 return new("pending", "CliQ status could not be matched to this payment. Check again later.");
-            return new("pending", "CliQ returned a status. Your enrollment is still awaiting payment verification.");
+            if (ReadIdentifier(root, "totalResult") != "Accepted" ||
+                ReadIdentifier(instructions[0], "result") != "Accepted")
+                return new("pending", "CliQ returned a status. Your enrollment is still awaiting payment verification.");
+
+            if (enableSimulation)
+                return new("simulationAvailable", "JoPACC accepted this sandbox request. You can simulate payment approval for this demo.");
+
+            using var confirmation = await sandbox.ConfirmAsync(attempt.AmountFils,
+                Guid.Parse(attempt.PaymentRequestKey), instructionId, token);
+            var result = confirmation.RootElement;
+            if (ReadIdentifier(result, "totalResult") == "Accepted" &&
+                ReadIdentifier(result, "confirmationId") is { } confirmationId)
+                return new("pending", $"JoPACC accepted the sandbox confirmation ({confirmationId}). Payment execution is still unverified.");
+
+            return new("pending", "JoPACC returned a confirmation response. Payment execution is still unverified.");
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
         {
             return new("pending", "CliQ status is temporarily unavailable. Check again later.");
         }
+    }
+
+    public async Task<CliqCheckoutStatus> SimulateApprovalAsync(int activityId, string accountId, CancellationToken token)
+    {
+        var attempt = await FindAttemptAsync(activityId, accountId, token);
+        if (attempt is null) return new("unavailable", "No CliQ attempt exists for this activity.");
+        if (attempt is { ExecutionMode: "Demo", Status: "Succeeded", PaymentProvider: "JoPACC" })
+            return new("simulatedConfirmed", "Simulated payment approved. Your enrollment is confirmed.");
+        if (attempt is not { ExecutionMode: "Sandbox", Status: "Pending" })
+            return CurrentStatus(attempt);
+
+        var status = await CheckAsync(activityId, accountId, token, enableSimulation: true);
+        if (status.State != "simulationAvailable") return status;
+
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        if (await MemberAccountStatusService.LockAccountAsync(database, accountId, token) is not { IsDeactivated: false } ||
+            await ActivitySeats.LockAsync(database, activityId, token) is null)
+            return new("unavailable", "This enrollment is unavailable.");
+
+        var payment = await database.PaymentTransactions.SingleAsync(row => row.TransactionId == attempt.TransactionId, token);
+        if (payment is { ExecutionMode: "Demo", Status: "Succeeded", PaymentProvider: "JoPACC" })
+            return new("simulatedConfirmed", "Simulated payment approved. Your enrollment is confirmed.");
+        if (payment is not { ExecutionMode: "Sandbox", Status: "Pending" })
+            return CurrentStatus(payment);
+
+        var enrollment = await database.Enrollments.SingleAsync(row => row.EnrollmentId == payment.EnrollmentId, token);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        if (enrollment.Status != "PendingPayment" || enrollment.HoldExpiresAt is not { } deadline || deadline <= now)
+            return new("unavailable", "This seat hold has expired. The sandbox payment was not simulated.");
+
+        payment.ExecutionMode = "Demo";
+        payment.Status = "Succeeded";
+        payment.ConfirmedAt = now;
+        enrollment.Status = "Confirmed";
+        enrollment.ConfirmedAt = now;
+        enrollment.HoldExpiresAt = null;
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return new("simulatedConfirmed", "Simulated payment approved. Your enrollment is confirmed.");
     }
 
     private async Task<CliqCheckoutStatus> CheckLocalDemoAsync(int activityId, PaymentTransaction attempt,
@@ -156,6 +216,16 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
             "Expired" or "Failed" => new("unavailable", "The previous CliQ attempt has ended. Reload the checkout to check availability."),
             _ => new("pending", "Your payment is awaiting verification.")
         };
+
+    private static bool MatchesAttempt(JsonElement instruction, PaymentTransaction attempt) =>
+        Guid.TryParse(attempt.PaymentRequestKey, out var attemptKey) &&
+        instruction.TryGetProperty("identifications", out var identifiers) &&
+        ReadIdentifier(identifiers, "endToEnd") == $"HH-{attemptKey:N}" &&
+        instruction.TryGetProperty("trxAmount", out var amount) &&
+        ReadIdentifier(amount, "currency") == "JOD" &&
+        amount.TryGetProperty("amount", out var value) &&
+        value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var amountJod) &&
+        amountJod == attempt.AmountFils / 1000m;
 
     private static string? ReadIdentifier(JsonElement root, string property) =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(property, out var field) &&
