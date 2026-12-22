@@ -453,3 +453,53 @@
   ::view-transition-new(organizer-sidebar),
   ::view-transition-new(organizer-topbar) { animation: none; }
 }
+
+/* The organizer portal shares the compact, warm workspace surfaces. */
+.organizerPage {
+  --hhBorder: #e4d9ca;
+  --organizerPaper: #fffcf6;
+  background: radial-gradient(ellipse at 94% 2%, #f4e5d8 0%, transparent 35rem), #f6f0e6;
+}
+.organizerSidebar { background: linear-gradient(175deg,#f6eee1,#efe6d8); border-color: var(--hhBorder); }
+.organizerSidebarInner { gap: 1rem; }
+.organizerNavLinks { gap: .3rem; }
+.organizerNavLinks a[aria-current="page"], .organizerNavLinks a[aria-current="page"]:hover {
+  background: #ead4c7;
+  color: #793e30;
+  box-shadow: inset 0 1px #fff7;
+  border-radius: 9px;
+}
+.organizerNavLinks a[aria-current="page"] .organizerNavIcon { color: #965645; }
+.organizerTopbar { background: #fffaf2e6; min-height: 62px; }
+.organizerFooter { background: #f3eadd; }
+.organizerMain { padding-block: clamp(1rem,2.7vw,2rem); }
+.organizerHero, .organizerProfileBanner { border-radius: 16px; }
+.organizerHero:not(.organizerDashboardHero), .organizerProfileBanner, .organizerRequestHeader,
+.organizerPage .hhNotificationsHeading { background: linear-gradient(110deg,#f5e7d9,#faf3e8); }
+.organizerDashboardHero { min-height: 0; background: #f6ecdb; padding: clamp(1.25rem,3vw,2.6rem); }
+.organizerDashboardHero h1 { font-size: clamp(2rem,4vw,3.5rem); }
+.organizerDashboardHero::after { background: linear-gradient(90deg,#f6ecdb 12%,#f6ecdbee 38%,#f6ecdb00 82%); }
+.organizerDashboardStats { margin-block: .9rem; gap: .85rem; }
+.organizerCard, .organizerProfileEditor, .organizerStats > div, .organizerPage .contactFormCard,
+.organizerDashboardStats > a:nth-child(n) {
+  border-color: var(--hhBorder);
+  border-radius: 13px;
+  background: linear-gradient(145deg,#fffcf5e8,#f8f1e6e6);
+  box-shadow: inset 0 1px #fff, 0 3px 9px #523c230d;
+}
+.organizerDashboardStats > a:nth-child(n):is(:hover,:focus-visible) {
+  background: #fff9ef;
+  border-color: #a97b67;
+  box-shadow: 0 5px 14px #50392720;
+}
+.organizerDashboardStats strong { font-size: clamp(1.5rem,3vw,2.1rem); }
+.organizerDashboardStats > a :is(span,small) { color: #695348; }
+.organizerActivityFilters a[aria-current="page"] { background: var(--organizerCoral); border-color: var(--organizerCoral); }
+@media (min-width: 761px) {
+  .organizerShell { grid-template-columns: 218px minmax(0,1fr); }
+  .organizerTopbar { backdrop-filter: blur(12px); }
+}
+@media (max-width: 760px) {
+  .organizerSidebarInner { gap: .55rem; }
+  .organizerDashboardHero::after { background: linear-gradient(105deg,#f6ecdb 12%,#f6ecdbee 58%,#f6ecdb8c); }
+}

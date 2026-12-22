@@ -1153,16 +1153,16 @@ body.hhAdmin {
   --hhText: #302b25;
   --hhMuted: #64594f;
   --hhBorder: #e4d9ca;
-  --adminCream: #fcf1e6;
-  --adminPaper: #fffdf8;
+  --adminCream: #f6f0e6;
+  --adminPaper: #fffcf6;
   --adminCoral: #a84332;
   --adminCoralHover: #893427;
   --adminSage: #52724e;
-  background: linear-gradient(130deg, #f9e3d3 0%, var(--adminCream) 55%, #faf5eb 100%);
+  background: radial-gradient(ellipse at 94% 2%, #f4e5d8 0%, transparent 35rem), var(--adminCream);
   color: var(--hhText);
 }
 .hhAdmin .adminSidebar {
-  background: linear-gradient(165deg, #fff1e6, #f8e6d7);
+  background: linear-gradient(175deg, #f6eee1, #efe6d8);
   border-color: var(--hhBorder);
   overflow-y: auto;
 }
@@ -1177,10 +1177,10 @@ body.hhAdmin {
 .hhAdmin .adminSidebar a:hover { background: #f3eadc; color: #763b30; }
 .hhAdmin .adminSidebar a.isActive {
   position: relative;
-  background: linear-gradient(120deg, #b74e3a, #aa4534);
-  color: #fff;
-  border-radius: 11px;
-  box-shadow: 0 4px 10px #9a412b29;
+  background: #ead4c7;
+  color: #793e30;
+  border-radius: 9px;
+  box-shadow: inset 0 1px #fff7;
 }
 .hhAdmin .adminSidebar a.isActive::after {
   content: "";
@@ -1196,9 +1196,9 @@ body.hhAdmin {
 }
 .adminIcon { width: 1.1rem; height: 1.1rem; flex: 0 0 1.1rem; vertical-align: middle; }
 .adminSidebar .adminIcon { color: #946557; }
-.adminSidebar .isActive .adminIcon { color: #fff4ed; }
+.adminSidebar .isActive .adminIcon { color: #965645; }
 .hhAdmin .adminHeader {
-  background: #fffaf2;
+  background: #fffaf2de;
   border-color: var(--hhBorder);
   box-shadow: 0 3px 10px #5445320c;
 }
@@ -1207,8 +1207,8 @@ body.hhAdmin {
 .hhAdmin :is(.adminPanel,.adminStat,.adminDialog) {
   border-color: var(--hhBorder);
   border-radius: 17px;
-  background: var(--adminPaper);
-  box-shadow: 0 6px 20px #523c230b;
+  background: linear-gradient(145deg, #fffdf8ef, #faf4eaed);
+  box-shadow: inset 0 1px #fff, 0 4px 13px #523c230e;
 }
 .hhAdmin .adminPanelHead { margin-bottom: 1rem; padding-bottom: .8rem; border-bottom: 1px solid var(--hhBorder); }
 .hhAdmin .adminPanelHead h2 { letter-spacing: -.018em; }
@@ -1218,8 +1218,8 @@ body.hhAdmin {
 .hhAdmin .adminTabs button { border-radius: 99px; border-color: var(--hhBorder); background: var(--adminPaper); color: #45382f; }
 .hhAdmin .adminTabs button[aria-selected='true'] {
   color: #fff;
-  background: var(--adminSage);
-  border-color: var(--adminSage);
+  background: var(--adminCoral);
+  border-color: var(--adminCoral);
   box-shadow: 0 0 0 2px var(--adminCream), 0 0 0 3px #9eaf91;
 }
 .hhAdmin .adminBtn:not(.secondary):not(.link) {
@@ -1240,8 +1240,24 @@ body.hhAdmin {
 .hhAdmin .adminRequestDialog .adminDialogHead { background: #f6eee0; border-color: var(--hhBorder); }
 .hhAdmin .adminRequestDialog .adminDialogBody { background: var(--adminPaper); }
 .hhAdmin .adminRequestDialog .requestCurrent { border-left: 4px solid #819775; }
-.hhAdmin .adminRequestDialog .requestProgress .current { background: var(--adminSage); }
+.hhAdmin .adminRequestDialog .requestProgress .current { background: var(--adminCoral); }
 .hhAdmin .adminRequestDialog .requestOfferFacts > div { background: #f7f0e5; border-color: var(--hhBorder); }
 .hhAdmin .adminRequestDialog .requestOfferFacts .requestOfferTotal { background: #e6eee0; border-color: #c6d3bf; }
 body.hhAdmin .hhNotificationsHeading { background: linear-gradient(105deg,#fbecdd,#e4ebdf); color: var(--hhText); border: 1px solid var(--hhBorder); }
 body.hhAdmin .hhNotificationsHeading :is(h1,p) { color: var(--hhText); }
+
+.hhAdmin .adminHeader {
+  min-height: 62px;
+  padding-block: .65rem;
+}
+.hhAdmin .adminDemoBar { padding-block: .42rem; }
+.hhAdmin .adminSidebar { padding-top: 1rem; }
+.hhAdmin .adminBrand { padding-bottom: .75rem; margin-bottom: .75rem; }
+.hhAdmin .adminSidebar :is(.adminNav,.adminAccount) { gap: .3rem; }
+.hhAdmin .adminSidebar :is(.adminNav,.adminAccount) a { min-height: 39px; padding-block: .48rem; }
+.hhAdmin .adminTabs button { padding: .45rem .85rem; }
+.hhAdmin .adminTabs button[aria-selected='true'] { box-shadow: none; }
+@media (min-width: 801px) {
+  .adminShell { grid-template-columns: 218px minmax(0,1fr); }
+  .hhAdmin .adminContent { padding: 1.1rem clamp(1.35rem,2.25vw,2.4rem) 2rem; }
+}
