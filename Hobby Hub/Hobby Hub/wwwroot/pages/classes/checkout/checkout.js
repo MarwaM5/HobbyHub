@@ -21,21 +21,22 @@ cliqButton?.addEventListener('click', async () => {
   message.textContent = starting ? 'Contacting CliQ…' : simulating ? 'Confirming booking…' : 'Checking payment status…';
   try {
     const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]').value;
-    const request = (method) => fetch(simulating ? url + '/simulate' : url, {
-      method,
-      headers: { RequestVerificationToken: token },
-      redirect: 'manual',
-    });
-    let response = await request(starting || simulating ? 'POST' : 'GET');
-    if (!response.ok) throw Error('Could not reach checkout. Reload the page to check your payment.');
+    const request = async (method) => {
+      const response = await fetch(simulating ? url + '/simulate' : url, {
+        method,
+        headers: { RequestVerificationToken: token },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(18000),
+      });
+      if (!response.ok) throw Error('Could not reach checkout. Check your payment status and try again.');
+      return await response.json();
+    };
 
-    let result = await response.json();
+    let result = await request(starting || simulating ? 'POST' : 'GET');
     if (starting && result.state === 'pending') {
       message.textContent = 'Checking payment status…';
       if (localDemo === 'true') await new Promise(resolve => setTimeout(resolve, 4500));
-      response = await request('GET');
-      if (!response.ok) throw Error('Could not check payment status. Try again.');
-      result = await response.json();
+      result = await request('GET');
     }
     message.textContent = result.message;
     if (result.state === 'unavailable') {
@@ -44,6 +45,10 @@ cliqButton?.addEventListener('click', async () => {
     }
     cliqButton.dataset.action = 'status';
     cliqButton.textContent = 'Check payment status →';
+    if (result.state === 'retry') {
+      cliqButton.dataset.action = 'start';
+      cliqButton.textContent = 'Resume CliQ payment →';
+    }
     if (result.state === 'simulationAvailable') {
       message.textContent = 'CliQ accepted the test request.';
       cliqButton.dataset.action = 'simulate';
@@ -60,7 +65,9 @@ cliqButton?.addEventListener('click', async () => {
     }
 
   } catch (error) {
-    message.textContent = error.message;
+    message.textContent = error.name === 'TimeoutError' || error.name === 'AbortError'
+      ? 'Checkout is taking longer than expected. Check the same payment before trying again.'
+      : error.message;
     cliqButton.dataset.action = 'status';
     cliqButton.textContent = 'Check payment status →';
   }

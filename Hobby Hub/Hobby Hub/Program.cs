@@ -81,7 +81,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<PaidEnrollmentService>();
 builder.Services.AddScoped<OrganizerSettlementService>();
 builder.Services.AddScoped<CliqCheckoutService>();
-builder.Services.AddHttpClient<CliqSandboxClient>(client => client.Timeout = TimeSpan.FromSeconds(30))
+builder.Services.AddHttpClient<CliqSandboxClient>(client => client.Timeout = TimeSpan.FromSeconds(12))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ActivityPreviewClock>();
