@@ -10,6 +10,13 @@ namespace Hobby_Hub.Services.Payments;
 public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentService reservations,
     CliqSandboxClient sandbox, ILogger<CliqCheckoutService> logger, TimeProvider timeProvider)
 {
+    internal static bool CanResume(PaymentTransaction payment, DateTime now) =>
+        payment.ExecutionMode == "Sandbox" && payment.PaymentProvider == "JoPACC" &&
+        payment.Status is "Created" or "Pending" or "Unknown" &&
+        payment.ProviderMessageId is null && payment.ProviderInstructionId is null &&
+        Guid.TryParse(payment.PaymentRequestKey, out _) &&
+        (payment.Status == "Created" || payment.StartedAt <= now.AddSeconds(-20));
+
     public Task<PaymentTransaction?> FindAttemptAsync(int activityId, string accountId, CancellationToken token) =>
         (from payment in database.PaymentTransactions.AsNoTracking()
          join enrollment in database.Enrollments on payment.EnrollmentId equals enrollment.EnrollmentId
@@ -43,9 +50,16 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
             return new("pending", "Waiting for the checkout preview…");
 
         // Claim the persisted attempt before making the request. Concurrent clicks reuse the existing attempt.
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        if (!CanResume(attempt, now)) return CurrentStatus(attempt);
+
+        // A restarted request reuses the same gateway idempotency key and claims one retry at a time.
         var claimed = await database.PaymentTransactions
-            .Where(payment => payment.TransactionId == attempt.TransactionId && payment.Status == "Created")
-            .ExecuteUpdateAsync(update => update.SetProperty(payment => payment.Status, "Pending"), token);
+            .Where(payment => payment.TransactionId == attempt.TransactionId && payment.Status == attempt.Status &&
+                payment.StartedAt == attempt.StartedAt && payment.ProviderMessageId == null &&
+                payment.ProviderInstructionId == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(payment => payment.Status, "Pending")
+                .SetProperty(payment => payment.StartedAt, now), token);
         if (claimed == 0) return CurrentStatus(attempt);
 
         string? messageId;
@@ -77,7 +91,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
                 CancellationToken.None);
 
         return messageId is null
-            ? new("review", "CliQ did not return a payment reference. Your payment status is unknown. Please do not start another payment.")
+            ? new("review", "CliQ did not return a reference. Check the same payment again shortly.")
             : new("pending", "CliQ received your payment request. Your enrollment has not been confirmed.");
     }
 
@@ -90,6 +104,8 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
             return await CheckLocalDemoAsync(activityId, attempt, token);
         if (useLocalDemo)
             return new("review", "This attempt belongs to the academy sandbox and needs separate verification.");
+        if (CanResume(attempt, timeProvider.GetUtcNow().UtcDateTime))
+            return new("retry", "Resume the existing CliQ Sandbox request.");
         if (attempt.Status != "Pending" || attempt.ProviderMessageId is null) return CurrentStatus(attempt);
 
         try

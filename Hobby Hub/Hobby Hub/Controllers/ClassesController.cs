@@ -31,8 +31,16 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         }
 
         ViewData["DatabaseActivity"] = true;
-        var activity = await activities.GetDetailsAsync(activityId,
-            User.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken);
+        ActivityDetailsViewModel? activity;
+        try
+        {
+            activity = await activities.GetDetailsAsync(activityId,
+                User.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken);
+        }
+        catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            return new EmptyResult();
+        }
         if (activity is null)
         {
             Response.StatusCode = StatusCodes.Status404NotFound;

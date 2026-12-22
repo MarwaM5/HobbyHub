@@ -43,6 +43,24 @@ public class PaidEnrollmentService(ApplicationDbContext database, TimeProvider t
                 expired.Status = "Expired";
                 enrollment.Status = "Expired";
             }
+            else if (!useLocalDemo && enrollment.Status == "PendingPayment" &&
+                attempt is not null && CliqCheckoutService.CanResume(attempt, now))
+            {
+                if (enrollment.HoldExpiresAt is not { } hold || hold <= now)
+                {
+                    if (!await ActivitySeats.IsBookableAsync(database, activity, now, cancellationToken))
+                        return new(PaidEnrollmentState.Unavailable);
+
+                    var heldSeats = await ActivitySeats.Reserved(database.Enrollments, now)
+                        .CountAsync(row => row.ActivityId == activityId, cancellationToken);
+                    if (heldSeats >= activity.Capacity) return new(PaidEnrollmentState.SoldOut);
+
+                    enrollment.HoldExpiresAt = now.Add(holdDuration);
+                    await database.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                }
+                return new(PaidEnrollmentState.AlreadyPending, attempt.TransactionId, enrollment.HoldExpiresAt);
+            }
             else if (attempt?.Status is "Created" or "Pending" or "Unknown" or "Succeeded")
             {
                 // An expired seat hold does not establish the outcome of the original payment attempt.
