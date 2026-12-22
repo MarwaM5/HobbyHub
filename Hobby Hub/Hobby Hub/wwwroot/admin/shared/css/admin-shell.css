@@ -1153,16 +1153,16 @@ body.hhAdmin {
   --hhText: #302b25;
   --hhMuted: #64594f;
   --hhBorder: #e4d9ca;
-  --adminCream: #fcf7ee;
+  --adminCream: #fcf1e6;
   --adminPaper: #fffdf8;
   --adminCoral: #a84332;
   --adminCoralHover: #893427;
   --adminSage: #52724e;
-  background: radial-gradient(ellipse at 95% 0%, #fbe4d0, transparent 38rem), var(--adminCream);
+  background: linear-gradient(130deg, #f9e3d3 0%, var(--adminCream) 55%, #faf5eb 100%);
   color: var(--hhText);
 }
 .hhAdmin .adminSidebar {
-  background: #fbf6ec;
+  background: linear-gradient(165deg, #fff1e6, #f8e6d7);
   border-color: var(--hhBorder);
   overflow-y: auto;
 }

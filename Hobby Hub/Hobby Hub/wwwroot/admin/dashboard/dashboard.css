@@ -409,7 +409,8 @@
 .hhAdmin .dbMoneyGrid .dbMetric { border: 1px solid var(--hhBorder); background: var(--adminPaper); }
 .hhAdmin .dbMoneyGrid .dbMetric:first-child { background: linear-gradient(125deg,#f9e8df,#faf5e9 72%,#e8eee0); }
 .hhAdmin .dbMoneyGrid .dbMetric:first-child strong { font-size: clamp(1.8rem,3.8vw,3rem); }
-.hhAdmin .dbMoneyGrid .dbMetric:nth-child(2) strong { color: #a84a38; }
+.hhAdmin .dbMoneyGrid .dbMetric strong { color: var(--hhText); }
+.hhAdmin .dbMoneyGrid .dbMetric:is(:hover,:focus-visible) strong { color: var(--adminCoral); }
 @media (max-width: 760px) {
   .hhAdmin .dbMoneyGrid { grid-template-columns: 1fr; }
   .hhAdmin .dbHeading::before { opacity: .24; inset-inline-start: 36%; }
