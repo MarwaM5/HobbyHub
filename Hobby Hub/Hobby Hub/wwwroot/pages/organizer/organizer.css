@@ -333,9 +333,12 @@
   --organizerPaper: #fffdf8;
   --organizerCoral: #a84332;
   --organizerSage: #52724e;
-  background: #fcf7ee;
+  background: radial-gradient(ellipse at 95% 0%, #fbe4d0, transparent 38rem), #fbf4eb;
 }
-.organizerSidebar { background: #fbf6ec; border-color: var(--hhBorder); }
+.organizerSidebar {
+  background: linear-gradient(165deg, #fff1e6, #fbe3d3);
+  border-color: #ead1bf;
+}
 .organizerBrand { border-color: var(--hhBorder); }
 .organizerBrand strong { color: #904b3b; }
 .organizerBrand small { color: var(--hhMuted); }
@@ -424,7 +427,7 @@
 .organizerPage .hhBtnPrimary:hover,
 .organizerDashboardHero .hhBtn:hover { color: #fff; background: #893427; border-color: #893427; }
 .organizerPage .hhNotificationsHeading :is(h1,p) { color: var(--hhText); }
-.organizerFooter { background: #f6eee1; }
+.organizerFooter { background: #f8ede0; }
 @media (max-width: 760px) {
   .organizerDashboardHero::after { background: linear-gradient(105deg,#fbf2e6 12%,#fbf2e6ed 58%,#fbf2e680); }
 }
