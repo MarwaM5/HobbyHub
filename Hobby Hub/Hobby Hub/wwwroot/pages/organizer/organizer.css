@@ -439,21 +439,6 @@
 .organizerPhotoField input { min-width:0; width:100%; font:inherit; color:var(--hhText); }
 .organizerPhotoField input::file-selector-button { border:1px solid #e3b39d; border-radius:9px; padding:.5rem .75rem; margin-inline-end:.65rem; color:#793923; background:#fff0e6; font:inherit; font-weight:700; cursor:pointer; }
 
-/* Let the browser keep the portal frame steady during regular same-origin navigation. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  .organizerSidebar { view-transition-name: organizer-sidebar; }
-  .organizerTopbar { view-transition-name: organizer-topbar; }
-  ::view-transition-group(organizer-sidebar),
-  ::view-transition-group(organizer-topbar),
-  ::view-transition-old(root),
-  ::view-transition-new(root) { animation-duration: 110ms; }
-  ::view-transition-old(organizer-sidebar),
-  ::view-transition-old(organizer-topbar) { display: none; }
-  ::view-transition-new(organizer-sidebar),
-  ::view-transition-new(organizer-topbar) { animation: none; }
-}
-
 /* The organizer portal shares the compact, warm workspace surfaces. */
 .organizerPage {
   --hhBorder: #e4d9ca;
