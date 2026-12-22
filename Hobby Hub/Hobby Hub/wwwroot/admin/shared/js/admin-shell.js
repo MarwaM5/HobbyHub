@@ -241,7 +241,9 @@
   }
 
   async function start(config) {
-    mountSharedUi({ adminApp: true, active: config.page });
+    if (!document.getElementById('adminSidebar')) {
+      mountSharedUi({ adminApp: true, active: config.page });
+    }
     const host = document.getElementById('adminWorkspace'),
       tabs = document.getElementById('adminTabs');
     if (window.DemoStore && document.getElementById("accountSession")?.dataset.adminPreview === "true") {
@@ -334,6 +336,9 @@
     render();
   }
   window.mountAdminUi = mount;
+  // Mount navigation before page-specific data requests complete.
+  const initialPage = document.body.dataset.adminPage;
+  if (initialPage) mountSharedUi({ adminApp: true, active: initialPage });
   window.AdminUI = Object.freeze({ mount, start, panel, stats, table, badge, dialog, detail, toast, esc, pretty, icon });
   window.addEventListener('pagehide', () => {
     clearTimeout(toastTimer);
