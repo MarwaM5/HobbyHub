@@ -369,49 +369,71 @@
 @media(max-width:1100px) { .dbStats { grid-template-columns:repeat(2,minmax(0,1fr)); } .dbMainGrid { grid-template-columns:1fr; } }
 @media(max-width:700px) { .dbMoneyGrid { grid-template-columns:1fr; } .dbMetric { padding:18px; } .dbMainGrid .adminPanel { padding:18px; } }
 
-/* Overview uses the same cream workspace with a distinct color per metric. */
+/* Compact dashboard overview with quiet surfaces and distinct money summaries. */
 .hhAdmin .dbHeading {
-  min-height: 11rem;
-  margin-bottom: 1.25rem;
-  padding: clamp(1.35rem, 3vw, 2.5rem);
-  border-color: #e4d8c7;
-  background: linear-gradient(110deg, #fbf1e6 12%, #f8f3e5 52%, #e1e9d8);
+  min-height: 9.25rem;
+  margin-bottom: .85rem;
+  padding: clamp(1.2rem,2.5vw,2.1rem);
+  border-color: #e6d9c9;
+  border-radius: 14px;
+  background: linear-gradient(108deg,#f6ecdb,#f3ebdb 65%,#eae1cd);
+  box-shadow: 0 3px 9px #523c230c;
 }
 .hhAdmin .dbHeading::before {
-  inset: 0 0 0 57%;
-  opacity: .72;
+  inset: 0 0 0 55%;
+  opacity: .8;
   background: url('/animation/assets/featured-watercolor.webp') center 58% / cover;
-  mask-image: linear-gradient(to right, transparent, #000 50%);
+  mask-image: linear-gradient(to right, transparent, #000 53%);
 }
 .hhAdmin .dbHeading h2 {
-  color: #934c3d;
-  font: 700 clamp(2.4rem, 4.3vw, 4.1rem)/1.08 var(--fontAccent), Georgia, serif;
+  color: #934631;
+  font: 700 clamp(2rem,3.6vw,3.5rem)/1.08 var(--fontAccent), Georgia, serif;
   letter-spacing: 0;
 }
-.hhAdmin .dbHeading .adminMuted { color: #53483e; }
+.hhAdmin .dbHeading .adminMuted { color: #594c40; }
 .hhAdmin .adminContent .dbHeading .adminBtn { background: var(--adminCoral) !important; border-color: var(--adminCoral) !important; }
 .hhAdmin .adminContent .dbHeading .adminBtn:hover { background: var(--adminCoralHover) !important; border-color: var(--adminCoralHover) !important; }
-.hhAdmin .dbStats .dbMetric {
-  --metricStart: #fae8e4;
-  --metricEnd: #f1d5cd;
-  --metricBorder: #dfbab0;
-  --metricInk: #743e36;
-  background: linear-gradient(125deg, var(--metricStart), var(--metricEnd));
-  border-color: var(--metricBorder);
+.hhAdmin :is(.dbStats,.dbMoneyGrid,.dbMainGrid) { gap: .85rem; margin-bottom: .85rem; }
+.hhAdmin .dbMetric {
+  padding: .95rem 1.1rem;
+  border: 1px solid #e5dacc;
+  border-radius: 13px;
+  background: linear-gradient(145deg,#fffcf5e8,#f8f1e6e6);
+  box-shadow: inset 0 1px #fff, 0 3px 9px #523c230d;
 }
-.hhAdmin .dbStats .dbMetric:nth-child(2) { --metricStart:#fff1d9; --metricEnd:#f6dfbc; --metricBorder:#e4c89c; --metricInk:#6c491f; }
-.hhAdmin .dbStats .dbMetric:nth-child(3) { --metricStart:#edf3e7; --metricEnd:#d5e3d1; --metricBorder:#b9cdb4; --metricInk:#405b39; }
-.hhAdmin .dbStats .dbMetric:nth-child(4) { --metricStart:#eaf2f4; --metricEnd:#d4e4e9; --metricBorder:#b8ccd4; --metricInk:#35586a; }
-.hhAdmin .dbMetric :is(p,small,.dbMetricIcon) { color: var(--metricInk, var(--hhMuted)); }
-.hhAdmin .dbStats .dbMetric strong { font-size: clamp(1.8rem, 3.8vw, 2.6rem); }
-.hhAdmin .dbMetric:is(:hover,:focus-visible) { border-color: var(--metricInk, #946c58); box-shadow: 0 6px 16px #50392720; }
-.hhAdmin .dbMoneyGrid { grid-template-columns: minmax(0,1.5fr) repeat(2,minmax(0,1fr)); }
-.hhAdmin .dbMoneyGrid .dbMetric { border: 1px solid var(--hhBorder); background: var(--adminPaper); }
-.hhAdmin .dbMoneyGrid .dbMetric:first-child { background: linear-gradient(125deg,#f9e8df,#faf5e9 72%,#e8eee0); }
-.hhAdmin .dbMoneyGrid .dbMetric:first-child strong { font-size: clamp(1.8rem,3.8vw,3rem); }
-.hhAdmin .dbMoneyGrid .dbMetric strong { color: var(--hhText); }
-.hhAdmin .dbMoneyGrid .dbMetric:is(:hover,:focus-visible) strong { color: var(--adminCoral); }
-@media (max-width: 760px) {
-  .hhAdmin .dbMoneyGrid { grid-template-columns: 1fr; }
-  .hhAdmin .dbHeading::before { opacity: .24; inset-inline-start: 36%; }
+.hhAdmin .dbMetric p { margin-bottom: .35rem; color: #55473d; }
+.hhAdmin .dbMetric small { color: #625449; }
+.hhAdmin .dbMetric strong {
+  color: var(--hhText);
+  font-size: clamp(1.3rem,2.35vw,2rem);
+  margin-bottom: .3rem;
+}
+.hhAdmin .dbMetricIcon {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 8px;
+  background: #efe3d4;
+  color: #955c47;
+}
+.hhAdmin .dbMetricIcon .adminIcon { width: .95rem; height: .95rem; }
+.hhAdmin .dbMetric:is(:hover,:focus-visible) { border-color: #a97b67; box-shadow: 0 5px 14px #50392720; }
+.hhAdmin .dbMetric:is(:hover,:focus-visible) strong { color: var(--adminCoral); }
+.hhAdmin .dbMoneyGrid { grid-template-columns: 2fr repeat(2,minmax(0,1fr)); }
+.hhAdmin .dbMoneyGrid .dbMetric:first-child { background: linear-gradient(125deg,#f7e6d9,#f3e8db); }
+.hhAdmin .dbMoneyGrid .dbMetric:first-child strong { color: #843f2e; }
+.hhAdmin .dbMainGrid { grid-template-columns: minmax(0, .86fr) minmax(0, 1.2fr); align-items: stretch; }
+.hhAdmin .dbMainGrid .adminPanel { padding: 1rem 1.15rem; }
+.hhAdmin .dbAnalytics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.hhAdmin .dbAnalytics > section + section { border-inline-start: 1px solid var(--hhBorder); padding-inline-start: 1rem; }
+.hhAdmin .dbTask { gap: .6rem; padding: .62rem 0; }
+.hhAdmin .dbTask b { width: 1.75rem; height: 1.55rem; border-radius: 6px; font-size: .85rem; }
+.hhAdmin .dbBarRow { margin: 1rem 0; }
+.hhAdmin .dashboardIncomeTrack { height: 4px; }
+@media (max-width: 1100px) { .hhAdmin .dbMainGrid { grid-template-columns: 1fr; } }
+@media (max-width: 680px) {
+  .hhAdmin .dbMoneyGrid, .hhAdmin .dbAnalytics { grid-template-columns: 1fr; }
+  .hhAdmin .dbAnalytics > section + section { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid var(--hhBorder); padding-top: .8rem; }
+  .hhAdmin .dbHeading::before { opacity: .36; inset-inline-start: 38%; }
 }
