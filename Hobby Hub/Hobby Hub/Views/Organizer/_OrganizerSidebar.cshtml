@@ -1,0 +1,29 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    var current = Context.Request.Path;
+}
+<aside class="organizerSidebar">
+    <div class="organizerSidebarInner">
+        <a href="/pages/home/home.html" class="organizerBrand" aria-label="HobbyHub home">
+            <img src="/shared/assets/logo/logo-icon.svg" width="42" height="42" alt="">
+            <span><strong>HobbyHub</strong><small>Organizer workspace</small></span>
+        </a>
+        <nav class="organizerNavLinks" aria-label="Organizer navigation">
+            <a href="/organizer" aria-current="@(current == "/organizer" ? "page" : null)">Dashboard</a>
+            <a href="/organizer/activities" aria-current="@(current == "/organizer/activities" || current.StartsWithSegments("/organizer/requests") ? "page" : null)">Your Activities</a>
+            <a href="/organizer/payments" aria-current="@(current.StartsWithSegments("/organizer/payments") ? "page" : null)">Payments &amp; Invoices</a>
+            <a href="/pages/partner/partner.html" aria-current="@(current == "/pages/partner/partner.html" ? "page" : null)">New activity</a>
+            <a href="/organizer/profile" aria-current="@(current == "/organizer/profile" ? "page" : null)">Profile</a>
+        </nav>
+        <form class="organizerNavLinks organizerLogout" method="post" action="/pages/login/logout">
+            @Html.AntiForgeryToken()
+            <button type="submit"><span aria-hidden="true">↪</span> Log out</button>
+        </form>
+    </div>
+</aside>
+
+@if (current != "/pages/partner/partner.html")
+{
+    <script src="/shared/js/components.js" defer></script>
+}
+<script>document.addEventListener("DOMContentLoaded", () => mountNotificationBadge());</script>

@@ -15,12 +15,14 @@ function renderLogo(extraClass = "") {
 // الـ Navbar للزائر. active = اسم الصفحة الحالية لتظليل زرها
 function renderNavbar(active = null) {
   const signedIn = isLoggedIn();
-  const dashboardRoute = document.getElementById("accountSession")?.dataset.isAdmin === "true" ? "adminDashboard" : "dashboard";
-  const links = [["discover", "Discover"], ["classes", "Classes"], ["groupsIntro", "Groups"], ["journey", "Journey"], ["ai", "AI"], ["partner", "Partner with us"]];
+  const session = document.getElementById("accountSession")?.dataset;
+  const dashboardRoute = session?.isAdmin === "true" ? "adminDashboard" :
+    session?.isOrganizer === "true" ? "organizerDashboard" : "dashboard";
+  const links = [["discover", "Discover"], ["classes", "Classes"], ["groupsIntro", "Groups"], ["journey", "Journey"], ["ai", "AI"]];
   const memberRoutes = { discover: "discoveryFlow", classes: "classesBrowse", groupsIntro: "groups", journey: "journeyApp", ai: "aiApp" };
   const pills = links.map(([key, label]) => `
         <li class="nav-item">
-          <a class="nav-link hhPill ${active === key ? "isActive" : ""}" id="nav${label}" href="${buildUrl(signedIn ? memberRoutes[key] || key : key)}">${key === "partner" ? "Submit an activity" : label}</a>
+          <a class="nav-link hhPill ${active === key ? "isActive" : ""}" id="nav${label}" href="${buildUrl(signedIn && session?.isOrganizer !== "true" ? memberRoutes[key] || key : key)}">${label}</a>
         </li>`).join("");
   return `
     <nav class="navbar navbar-expand-lg hhNavbar" aria-label="Main navigation">
@@ -55,8 +57,16 @@ function renderFooterColumn(title, links) {
 }
 
 function renderFooter(memberApp = false) {
+  if (document.getElementById("accountSession")?.dataset.isOrganizer === "true") {
+    return `<footer class="hhFooter"><div class="hhContainer">
+      <div class="row gy-4">
+        <div class="col-12 col-lg-4">${renderLogo("hhLogoFooter")}</div>
+        ${renderFooterColumn("Organizer workspace", [["New activity", buildUrl("partner")], ["Profile", "/organizer/profile"]])}
+        ${renderFooterColumn("Support", [["Contact Us", buildUrl("contact")]])}
+      </div>
+    </div></footer>`;
+  }
   const aboutLinks = [["About Us", buildUrl("about")], ["FAQ", buildUrl("home", "#faq")], ["Contact Us", buildUrl("contact", memberApp ? "?from=member" : "")]];
-  if (!memberApp) aboutLinks.unshift(["Submit an activity", buildUrl("partner")]);
   return `
     <footer class="hhFooter">
       <div class="hhContainer">
@@ -110,6 +120,38 @@ document.addEventListener("click", (event) => {
   }
 });
 
+let notificationBadgeTimer;
+function mountNotificationBadge() {
+  if (notificationBadgeTimer) return;
+  function refreshBadge() {
+    const links = document.querySelectorAll("[data-notification-link]");
+    if (!links.length || document.hidden) return;
+    fetch("/notifications/count", { headers: { Accept: "application/json" } })
+      .then(response => response.ok && !response.redirected ? response.json() : null)
+      .then(result => {
+        if (!Number.isInteger(result?.unread)) return;
+        for (const link of links) {
+          const badge = link.querySelector(".hhNotificationBadge");
+          badge.textContent = result.unread > 30 ? "30+" : result.unread;
+          badge.hidden = result.unread === 0;
+          link.setAttribute("aria-label", result.unread ? `Notifications, ${badge.textContent} unread` : "Notifications");
+        }
+      })
+      .catch(() => {});
+  }
+  refreshBadge();
+  notificationBadgeTimer = setInterval(refreshBadge, 30000);
+  document.addEventListener("visibilitychange", refreshBadge);
+  window.addEventListener("pageshow", event => { if (event.persisted) refreshBadge(); });
+}
+
+function renderNotificationLink() {
+  return `<a href="/notifications" class="hhNotificationLink" data-notification-link aria-label="Notifications">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
+    <span class="hhNotificationBadge" hidden aria-hidden="true"></span>
+  </a>`;
+}
+
 function renderUserHeader(options = {}) {
   const links = [
     ["dashboard", "Dashboard", "dashboard"],
@@ -128,6 +170,8 @@ function renderUserHeader(options = {}) {
         <nav class="hhUserTopNav" aria-label="Member navigation">
           ${links.map(([key, label, route]) => `<a class="hhPill ${options.active === key ? "isActive" : ""}" id="userTop${key}" href="${buildUrl(route, "?u=1")}" ${options.active === key ? 'aria-current="page"' : ""}>${label}</a>`).join("")}
         </nav>
+        <div class="hhUserHeaderActions">
+        ${renderNotificationLink()}
         <details class="hhUserAccountMenu">
           <summary class="hhUserAvatar ${profileActive ? "isActive" : ""}" aria-label="Account options">
             <span aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</span>
@@ -139,12 +183,13 @@ function renderUserHeader(options = {}) {
             <a id="userNavLogout" data-account-logout href="${buildUrl("home")}">Log out</a>
           </div>
         </details>
+        </div>
       </div>
     </header>
-    <div class="hhUserPageHeading">
+    ${options.hideHeading ? "" : `<div class="hhUserPageHeading">
       <h1>${escapeHtml(options.title || "Dashboard")}</h1>
       <p>${escapeHtml(options.subtitle || "Your HobbyHub overview")}</p>
-    </div>`;
+    </div>`}`;
 }
 
 function bindUserAccount(account) {
@@ -185,6 +230,7 @@ function mountSharedUi(options = {}) {
     if (headerSlot) {
       headerSlot.innerHTML = renderUserHeader(options);
       bindUserAccount(headerSlot.querySelector(".hhUserAccountMenu"));
+      mountNotificationBadge();
     }
     if (footerSlot) footerSlot.innerHTML = renderUserFooter();
     if (navbarSlot) navbarSlot.innerHTML = "";

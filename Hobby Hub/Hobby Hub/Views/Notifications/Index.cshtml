@@ -1,0 +1,49 @@
+@using Hobby_Hub.Services.Activities
+@model Hobby_Hub.Controllers.NotificationFeed
+@{
+    var organizer = User.IsInRole(Hobby_Hub.Models.AccountRoles.Organizer) && Model.Back == "/organizer";
+    var admin = User.IsInRole(Hobby_Hub.Models.AccountRoles.Admin) && !organizer;
+    Layout = organizer ? "/Views/Organizer/_OrganizerLayout.cshtml" :
+        admin ? "_AdminNotificationLayout" : "_NotificationLayout";
+    ViewData["Title"] = "Notifications";
+    var unreadLabel = Model.Unread > 30 ? "30+" : Model.Unread.ToString();
+}
+    <section class="hhNotificationsPage @(organizer ? "hhNotificationsInWorkspace" : null)" aria-labelledby="notificationsTitle">
+        <header class="hhNotificationsHeading">
+            <div><h1 id="notificationsTitle">Notifications</h1><p>Activity and updates from the last 30 days.</p></div>
+            <span class="hhInboxCount">@unreadLabel unread</span>
+            @if (Model.Unread > 0)
+            {
+                <form action="/notifications/read" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="through" value="@Model.Through.ToString("O")">
+                    <button class="hhBtn hhBtnOutline" type="submit">Mark all as read</button>
+                </form>
+            }
+        </header>
+        @if (Model.Entries.Count == 0)
+        {
+            <p class="hhNotificationEmpty">You’re all caught up. New notifications will appear here.</p>
+        }
+        else
+        {
+            <ul class="hhNotificationList">
+                @foreach (var item in Model.Entries)
+                {
+                    var unread = Model.ReadThrough is null || item.At > Model.ReadThrough.Value;
+                    var local = TimeZoneInfo.ConvertTimeFromUtc(item.At, ActivitySubmissionRules.Amman);
+                    <li class="@(unread ? "isUnread" : null)">
+                        <a href="@item.Url">
+                            <div class="hhInboxItem"><span class="hhInboxIcon" aria-hidden="true">@(unread ? "●" : "○")</span>
+                                <div><strong>@item.Title</strong><span>@item.Detail</span></div>
+                            </div>
+                            <div>
+                                @if (unread) { <span class="hhNotificationNew">New</span> }
+                                <time datetime="@DateTime.SpecifyKind(item.At, DateTimeKind.Utc).ToString("O")">@local.ToString("dd MMM yyyy, HH:mm")</time>
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </section>

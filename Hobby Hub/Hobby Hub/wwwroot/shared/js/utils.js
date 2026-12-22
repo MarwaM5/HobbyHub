@@ -41,6 +41,7 @@ const routes = {
   about: "pages/about/about.html",
   contact: "pages/contact/contact.html",
   partner: "pages/partner/partner.html",
+  organizerDashboard: "organizer",
   privacy: "pages/privacy/privacy.html",
   terms: "pages/terms/terms.html"
 };

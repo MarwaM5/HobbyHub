@@ -23,7 +23,11 @@ Require(ActivitySubmissionRules.Validate(form) is not null, "Paid activity needs
 form.PayoutName = "Test Recipient"; form.PayoutMethod = "wallet"; form.PayoutProvider = "Test Wallet"; form.PayoutIdentifier = "0791234567";
 Require(ActivitySubmissionRules.Validate(form) is not null, "New activity payouts use CliQ only");
 form.PayoutMethod = "cliq";
-Require(ActivitySubmissionRules.Validate(form) is null, "Accept CliQ mobile and provider");
+Require(ActivitySubmissionRules.Validate(form) is not null, "Reject mobile for a new activity payout");
+form.PayoutIdentifier = "organizer@example.test";
+Require(ActivitySubmissionRules.Validate(form) is not null, "Reject email for a new activity payout");
+form.PayoutIdentifier = "JO15 CBJO 0010 0000 0000 0131 0003 02";
+Require(ActivitySubmissionRules.Validate(form) is null, "Accept a formatted Jordanian payout IBAN");
 form.PayoutProvider = null;
 Require(ActivitySubmissionRules.Validate(form) is not null, "Receiving bank or wallet provider is required");
 form.PayoutProvider = "Test Bank";

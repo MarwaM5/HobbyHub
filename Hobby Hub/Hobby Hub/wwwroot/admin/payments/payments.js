@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                   ? HobbyHubService.split(payment.amountFils, row.bookedCommissionPercent)
                   : null;
                 const paymentMode = payment?.executionMode === 'Demo'
-                  ? (payment.paymentProvider === 'JoPACC' ? ' · JoPACC sandbox simulation' : ' · Local demo')
+                  ? (payment.paymentProvider === 'JoPACC' ? ' · CliQ Sandbox' : ' · Payment preview')
                   : '';
                 return {
                   ...row,
@@ -175,12 +175,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                   recipient: row.recipient, paidBookings: fmt(row.grossFils),
                   hobbyHubCommission: fmt(row.commissionFils), organizerReceives: fmt(row.payableFils),
                   status: row.status === 'paidOut' ? 'Recorded' : row.ready ? 'Ready to review' : 'Awaiting final session',
-                  paymentMode: row.simulated ? 'Local demo' : 'External transfer',
+                  paymentMode: row.simulated ? (row.payoutProvider === 'JoPACC' ? 'CliQ Sandbox' : 'Payment preview') : 'External transfer',
                   transferReference: row.transferReference, transferDate: row.transferDate,
                 }),
               },
             ),
-            'Review the recipient and booking amounts before recording a payout. The frontend preview does not transfer real money.',
+            'Review the organizer’s receiving account and the booking proceeds before recording a payout.',
           ),
       },
     ],

@@ -147,6 +147,9 @@ namespace Hobby_Hub.Data
             organizer.Property(x => x.PayoutProvider).HasMaxLength(100);
             organizer.Property(x => x.PayoutAccountNumber).HasMaxLength(120);
             organizer.HasIndex(x => x.Email).IsUnique();
+            organizer.HasOne<ApplicationUser>().WithOne()
+                .HasForeignKey<Organizer>(x => x.IdentityUserId)
+                .OnDelete(DeleteBehavior.NoAction);
         }
 
         private static void ConfigureActivities(ModelBuilder builder)
@@ -288,7 +291,7 @@ namespace Hobby_Hub.Data
                 table.HasCheckConstraint("CK_ActivityOffers_ReceivingMethod",
                     "ReceivingMethod IS NULL OR ReceivingMethod IN ('Bank','Wallet','CliQ')");
                 table.HasCheckConstraint("CK_ActivityOffers_Reply",
-                    "(ReplyDecision IS NULL AND ReplyChannel IS NULL AND ReplyReference IS NULL AND RepliedAt IS NULL) OR (ReplyDecision IS NOT NULL AND ReplyDecision IN ('Accepted','ChangesRequested','Declined') AND ReplyChannel IS NOT NULL AND ReplyChannel IN ('Email','WhatsApp','Phone') AND ReplyReference IS NOT NULL AND SentAt IS NOT NULL AND RepliedAt IS NOT NULL AND RepliedAt >= SentAt)");
+                    "(ReplyDecision IS NULL AND ReplyChannel IS NULL AND ReplyReference IS NULL AND RepliedAt IS NULL) OR (ReplyDecision IS NOT NULL AND ReplyDecision IN ('Accepted','ChangesRequested','Declined') AND ReplyChannel IS NOT NULL AND ReplyChannel IN ('Email','WhatsApp','Phone','Portal') AND ReplyReference IS NOT NULL AND SentAt IS NOT NULL AND RepliedAt IS NOT NULL AND RepliedAt >= SentAt)");
             });
 
             activityOffer.HasKey(x => x.OfferId);

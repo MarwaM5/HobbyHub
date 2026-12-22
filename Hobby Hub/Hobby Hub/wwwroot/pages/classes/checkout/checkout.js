@@ -18,7 +18,7 @@ cliqButton?.addEventListener('click', async () => {
   const starting = action === 'start';
   const simulating = action === 'simulate';
   cliqButton.disabled = true;
-  message.textContent = starting ? 'Contacting CliQ…' : simulating ? 'Confirming test booking…' : 'Checking payment status…';
+  message.textContent = starting ? 'Contacting CliQ…' : simulating ? 'Confirming booking…' : 'Checking payment status…';
   try {
     const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]').value;
     const request = (method) => fetch(simulating ? url + '/simulate' : url, {
@@ -47,10 +47,10 @@ cliqButton?.addEventListener('click', async () => {
     if (result.state === 'simulationAvailable') {
       message.textContent = 'CliQ accepted the test request.';
       cliqButton.dataset.action = 'simulate';
-      cliqButton.textContent = 'Simulate payment approval';
+      cliqButton.textContent = 'Confirm Sandbox payment';
     }
     if (result.state === 'simulatedConfirmed') {
-      message.textContent = 'Test payment approved. Booking confirmed.';
+      message.textContent = 'Payment recorded. Booking confirmed.';
       cliqButton.dataset.action = 'enrollments';
       cliqButton.textContent = 'View My Enrollments →';
     }

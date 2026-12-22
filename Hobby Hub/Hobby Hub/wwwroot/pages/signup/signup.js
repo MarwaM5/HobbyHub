@@ -33,6 +33,41 @@ document.addEventListener("DOMContentLoaded", () => {
     if (wrapper) wrapper.classList.toggle("hasError", Boolean(message));
   }
 
+  const accountTypes = form.querySelectorAll('[name="RegisterAsOrganizer"]');
+  const organizerFields = document.getElementById('signupOrganizerFields');
+  const businessInput = document.getElementById('signupBusinessName');
+  const phoneInput = document.getElementById('signupOrganizerPhone');
+  const businessError = document.getElementById('signupBusinessError');
+  const phoneError = document.getElementById('signupPhoneError');
+
+  function updateAccountType() {
+    const organizer = form.querySelector('[name="RegisterAsOrganizer"]:checked').value === 'true';
+    organizerFields.hidden = !organizer;
+    businessInput.disabled = phoneInput.disabled = !organizer;
+    businessInput.required = phoneInput.required = organizer;
+    if (!organizer) {
+      setError(businessInput, businessError, '');
+      setError(phoneInput, phoneError, '');
+    }
+  }
+
+  function validateOrganizer() {
+    if (organizerFields.hidden) return true;
+    const business = businessInput.value.trim();
+    const validName = business.length >= 2 && /\p{L}/u.test(business);
+    const validPhone = isJordanianMobile(phoneInput.value);
+    setError(businessInput, businessError, validName ? '' : 'Enter a business or organization name.');
+    setError(phoneInput, phoneError, validPhone ? '' : jordanianMobileError);
+    return validName && validPhone;
+  }
+
+  accountTypes.forEach(input => input.addEventListener('change', updateAccountType));
+  bindJordanianMobile(phoneInput, () => {
+    setError(phoneInput, phoneError, phoneInput.value && !isJordanianMobile(phoneInput.value) ? jordanianMobileError : '');
+  });
+  businessInput.addEventListener('input', () => setError(businessInput, businessError, ''));
+  updateAccountType();
+
   function clearAlert() {
     alertBox.hidden = true;
     alertBox.textContent = "";
@@ -125,16 +160,16 @@ document.addEventListener("DOMContentLoaded", () => {
   nameInput.addEventListener("blur", () => validateName(Boolean(nameInput.value.trim())));
   emailInput.addEventListener("blur", () => validateEmail(Boolean(emailInput.value.trim())));
   emailInput.addEventListener("input", () => {
-    if (emailInput.value.trim()) validateEmail(true);
+    if (emailInput.getAttribute("aria-invalid") === "true") validateEmail(true);
   });
   passwordInput.addEventListener("input", () => {
     updatePasswordGuidance();
-    if (passwordInput.value) validatePassword(true);
+    if (passwordInput.value && passwordInput.getAttribute("aria-invalid") === "true") validatePassword(true);
     else setError(passwordInput, errors.password, "");
   });
   passwordInput.addEventListener("blur", () => validatePassword(Boolean(passwordInput.value)));
   confirmInput.addEventListener("input", () => {
-    if (confirmInput.value) validateConfirm(true);
+    if (confirmInput.value && confirmInput.getAttribute("aria-invalid") === "true") validateConfirm(true);
     else setError(confirmInput, errors.confirm, "");
   });
   confirmInput.addEventListener("blur", () => validateConfirm(Boolean(confirmInput.value)));
@@ -164,7 +199,8 @@ document.addEventListener("DOMContentLoaded", () => {
       validateEmail(true),
       validatePassword(true),
       validateConfirm(true),
-      validateTerms(true)
+      validateTerms(true),
+      validateOrganizer()
     ].every(Boolean);
 
     if (!valid) {

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notifications | HobbyHub Admin</title>
+    <link href="/shared/css/base.css" rel="stylesheet">
+    <link href="/shared/css/components.css" rel="stylesheet">
+    <link href="/shared/css/layout.css" rel="stylesheet">
+    <link href="/admin/shared/css/admin-shell.css" rel="stylesheet">
+</head>
+<body class="hhAdmin" data-root="/">
+    @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+    <div class="adminShell">
+        <div id="adminSidebarSlot"></div>
+        <div class="adminMain">
+            <div id="adminHeaderSlot"></div>
+            <main class="adminContent">@RenderBody()</main>
+            <div id="adminFooterSlot"></div>
+        </div>
+    </div>
+    <script src="/shared/js/data.js"></script>
+    <script src="/shared/js/dataService.js"></script>
+    <script src="/shared/js/demo-store.js"></script>
+    <script src="/shared/js/utils.js"></script>
+    <script src="/shared/js/components.js"></script>
+    <script src="/admin/shared/js/admin-shell.js"></script>
+    <script>AdminUI.mount({ active: 'notifications' });</script>
+</body>
+</html>

@@ -23,6 +23,7 @@
   <link href="../../animation/shared/auth-scene.css" rel="stylesheet">
   <link href="../../animation/signup/signup-animation.css" rel="stylesheet">
   <link rel="stylesheet" href="../../animation/shared/hobby-studio.css" />
+  <link rel="stylesheet" href="signup-form.css" />
   <link rel="preload" as="image" href="../../animation/assets/studio-cat-poses.webp" />
 <link rel="preload" href="../../animation/assets/studio-cat-motion-v2.webp" as="image">
 </head>
@@ -44,12 +45,34 @@
           }
           else
           {
-          <p class="signupEyebrow">YOUR HOBBYHUB JOURNEY STARTS HERE</p>
-          <h1 id="signupTitle">Make space for <span>what you love.</span></h1>
-          <p class="signupIntro">Create your free account to discover hobbies, meet your people, and grow at your own pace.</p>
+          <h1 id="signupTitle">Create your <span>account</span></h1>
 
           <form id="signupForm" method="post" novalidate>
             @Html.AntiForgeryToken()
+            <fieldset class="signupAccountType">
+              <legend class="signupLabel">Account type</legend>
+              <div class="signupAccountChoices">
+                <label><input type="radio" name="RegisterAsOrganizer" value="false" checked="@(!Model.RegisterAsOrganizer)">
+                  <strong>Member</strong>
+                </label>
+                <label><input type="radio" name="RegisterAsOrganizer" value="true" checked="@Model.RegisterAsOrganizer">
+                  <strong>Organizer</strong>
+                </label>
+              </div>
+            </fieldset>
+            <div id="signupOrganizerFields" hidden="@(!Model.RegisterAsOrganizer)">
+              <div class="signupFieldGroup">
+                <label class="signupLabel" for="signupBusinessName">Organization name</label>
+                <div class="signupInputWrap"><input id="signupBusinessName" name="BusinessName" value="@Model.BusinessName" maxlength="150" autocomplete="organization" aria-describedby="signupBusinessError"></div>
+                <small id="signupBusinessError" class="signupError" aria-live="polite">@FieldError("BusinessName")</small>
+              </div>
+              <div class="signupFieldGroup">
+                <label class="signupLabel" for="signupOrganizerPhone">Jordanian mobile number</label>
+                <div class="signupInputWrap"><input id="signupOrganizerPhone" name="Phone" value="@Model.Phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" pattern="@Hobby_Hub.Models.JordanianMobile.Pattern" aria-describedby="signupPhoneHint signupPhoneError"></div>
+                <small id="signupPhoneHint">10 digits starting with 077, 078 or 079.</small>
+                <small id="signupPhoneError" class="signupError" aria-live="polite">@FieldError("Phone")</small>
+              </div>
+            </div>
             <div class="signupFieldGroup">
               <label for="signupName" class="signupLabel">Full name</label>
               <div class="signupInputWrap">
@@ -92,7 +115,7 @@
                 <span class="signupInputIcon" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="m9 15 2 2 4-4"/></svg>
                 </span>
-                <input id="signupConfirmPassword" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" required aria-describedby="confirmPasswordError" enterkeyhint="done">
+                <input id="signupConfirmPassword" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Repeat password" required aria-describedby="confirmPasswordError" enterkeyhint="done">
                 <button class="signupShowPassword" type="button" data-toggle-password="signupConfirmPassword" aria-label="Show confirm password" aria-pressed="false">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
                 </button>
@@ -100,7 +123,7 @@
               <small class="signupError" id="confirmPasswordError" aria-live="polite">@FieldError("ConfirmPassword")</small>
             </div>
 
-            <div class="signupPasswordGuide">
+            <details class="signupPasswordGuide"><summary>Password requirements</summary>
             <div class="signupPasswordHelp" id="passwordHint">
                 <div class="signupStrengthTrack" aria-hidden="true"><span id="passwordStrengthBar"></span></div>
                 <span id="passwordStrengthText">Use the checklist below to create a strong password.</span>
@@ -111,7 +134,7 @@
                 <li data-rule="case"><span aria-hidden="true">○</span> Uppercase and lowercase letters</li>
                 <li data-rule="special"><span aria-hidden="true">○</span> At least one special character (e.g. !@@#$%)</li>
               </ul>
-            </div>
+            </details>
 
             <div class="signupTermsGroup">
               <input id="signupTerms" name="terms" type="checkbox" value="true" checked="@Model.Terms" required aria-describedby="termsError">
@@ -123,7 +146,6 @@
             <button class="hhBtn hhBtnPrimary signupSubmit" id="btnCreateAccount" type="submit">
               <span>Create account</span><span aria-hidden="true">→</span>
             </button>
-            <p class="signupButtonHint">Free to join. Your next hobby is waiting.</p>
           </form>
 
           <p class="signupLoginPrompt">Already have an account? <a id="linkSignupLogin" data-route="login" href="../../pages/login/login.html">Log in</a></p>

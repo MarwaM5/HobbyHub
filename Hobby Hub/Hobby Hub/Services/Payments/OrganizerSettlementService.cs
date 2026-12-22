@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
 using Hobby_Hub.Services.Activities;
@@ -58,11 +57,9 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         var settlements = activities.Select(activity =>
         {
             var payments = paymentsByActivity[activity.ActivityId];
-            var external = payments.Where(row => row.Mode == "External").ToList();
-            var simulated = activity.Receipt is { } receipt ? receipt.ExecutionMode == "Demo" : external.Count == 0;
-            var included = activity.Payout is { Status: "Paid" } payout
-                ? payments.Where(row => settledBookings[payout.PayoutId].Contains(row.EnrollmentId))
-                : simulated ? payments : external;
+            var simulated = IsSimulated(activity.Receipt?.ExecutionMode, payments);
+            var included = IncludeForSettlement(payments, simulated,
+                activity.Payout is { Status: "Paid" } payout ? settledBookings[payout.PayoutId] : null);
             var gross = included.Sum(row => row.AmountFils);
             var commission = included.Sum(row => Commission(row.AmountFils, row.Percent));
             var organizer = activity.OrganizerAccount;
@@ -71,15 +68,20 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             var settled = saved?.Status == "Paid";
             var recipient = new
             {
-                Name = settled ? saved!.RecipientName : request?.PayoutAccountName ?? organizer.PayoutAccountName,
+                Name = settled ? saved!.RecipientName : request?.PayoutAccountName ?? (organizer.IdentityUserId == null ? organizer.PayoutAccountName : null),
                 Method = settled ? saved!.TransferMethod.ToLowerInvariant() : "cliq",
-                Provider = settled ? saved!.ReceivingProvider : request?.PayoutProvider ?? organizer.PayoutProvider,
+                Provider = settled ? saved!.ReceivingProvider : request?.PayoutProvider ?? (organizer.IdentityUserId == null ? organizer.PayoutProvider : null),
                 Identifier = settled ? saved!.RecipientAccountNumber :
                     request?.PayoutMethod == "CliQ" ? request.PayoutAccountNumber :
-                    request?.PayoutMethod is null && organizer.PayoutMethod == "CliQ" ? organizer.PayoutAccountNumber : null
+                    organizer.IdentityUserId == null && request?.PayoutMethod is null && organizer.PayoutMethod == "CliQ" ? organizer.PayoutAccountNumber : null
             };
             return new
             {
+                PortalRecipient = organizer.IdentityUserId != null,
+                RecipientReady = !string.IsNullOrWhiteSpace(recipient.Name) && !string.IsNullOrWhiteSpace(recipient.Provider) &&
+                    (simulated && SandboxPayoutEnabled
+                        ? ActivitySubmissionRules.JordanianIban(recipient.Identifier) is not null
+                        : !string.IsNullOrWhiteSpace(recipient.Identifier)),
                 Id = activity.ActivityId, activity.Title, activity.Organizer, Recipient = recipient,
                 Status = settled ? "paidOut" : "pending", Simulated = simulated,
                 SandboxPayout = !settled && simulated && SandboxPayoutEnabled,
@@ -93,6 +95,65 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         }).ToArray();
         return new { Bookings = bookings, Settlements = settlements };
     }
+
+    public async Task<IReadOnlyList<OrganizerProceeds>> ReadOrganizerProceedsAsync(
+        int organizerId, CancellationToken token)
+    {
+        var owned = database.Activities.AsNoTracking().Where(activity => activity.OrganizerId == organizerId);
+        var payments = await ConfirmedPayments().Where(payment =>
+            owned.Any(activity => activity.ActivityId == payment.ActivityId)).ToListAsync(token);
+        if (payments.Count == 0) return [];
+
+        var byActivity = payments.ToLookup(payment => payment.ActivityId);
+        var ids = byActivity.Select(group => group.Key).ToArray();
+        var activities = await owned.Where(activity => ids.Contains(activity.ActivityId))
+            .OrderByDescending(activity => activity.PublishAt)
+            .Select(activity => new
+            {
+                activity.ActivityId,
+                activity.Title,
+                LastSession = database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
+                    .Max(session => (DateTime?)session.EndsAt),
+                Payout = database.OrganizerPayouts.FirstOrDefault(payout =>
+                    payout.ActivityId == activity.ActivityId && payout.Status == "Paid"),
+                Receipt = (from payout in database.OrganizerPayouts
+                           join payment in database.PaymentTransactions on payout.PayoutId equals payment.PayoutId
+                           where payout.ActivityId == activity.ActivityId && payout.Status == "Paid" &&
+                               payment.Purpose == "OrganizerPayout" && payment.Status == "Succeeded"
+                           select new { payment.ExecutionMode, payment.PaymentProvider,
+                               Reference = payment.TransferReference ?? payment.ProviderInstructionId }).FirstOrDefault()
+            }).ToListAsync(token);
+        var payoutIds = activities.Where(activity => activity.Payout is not null)
+            .Select(activity => activity.Payout!.PayoutId).ToArray();
+        var settledBookings = (await database.OrganizerPayoutEnrollments.AsNoTracking()
+            .Where(link => payoutIds.Contains(link.PayoutId)).ToListAsync(token))
+            .ToLookup(link => link.PayoutId, link => link.EnrollmentId);
+
+        var now = DateTime.UtcNow;
+        return activities.Select(activity =>
+        {
+            var bookings = byActivity[activity.ActivityId];
+            var test = IsSimulated(activity.Receipt?.ExecutionMode, bookings);
+            var payout = activity.Payout;
+            var included = IncludeForSettlement(bookings, test,
+                payout is null ? null : settledBookings[payout.PayoutId]).ToArray();
+            var gross = included.Sum(booking => booking.AmountFils);
+            var commission = included.Sum(booking => Commission(booking.AmountFils, booking.Percent));
+            return new OrganizerProceeds(activity.Title, included.Length, gross, commission,
+                payout?.AmountFils ?? gross - commission, activity.LastSession,
+                activity.LastSession is { } end && end <= (test ? previewClock.UtcNow : now),
+                payout?.PaidAt is { } paidAt ? AmmanDate(paidAt) : null, test, payout is not null,
+                activity.Receipt?.Reference, activity.Receipt?.PaymentProvider ?? payout?.ReceivingProvider);
+        }).ToArray();
+    }
+
+    private static bool IsSimulated(string? receiptMode, IEnumerable<BookingPayment> payments) =>
+        receiptMode is null ? !payments.Any(payment => payment.Mode == "External") : receiptMode == "Demo";
+
+    private static IEnumerable<BookingPayment> IncludeForSettlement(IEnumerable<BookingPayment> payments,
+        bool simulated, IEnumerable<int>? settledEnrollmentIds) =>
+        settledEnrollmentIds is not null ? payments.Where(payment => settledEnrollmentIds.Contains(payment.EnrollmentId)) :
+        simulated ? payments : payments.Where(payment => payment.Mode == "External");
 
     public async Task<DashboardSettlementTotals> ReadDashboardTotalsAsync(CancellationToken token)
     {
@@ -124,6 +185,20 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             payments.Sum(payment => Commission(payment.AmountFils, payment.Percent)), outstanding, ready);
     }
 
+    internal async Task<bool> IsPlatformIbanAsync(string identifier, int? requestId, CancellationToken token)
+    {
+        var iban = ActivitySubmissionRules.JordanianIban(identifier);
+        if (iban is null) return false;
+        var platformAccount = await database.PlatformSettings.Select(settings => settings.ReceivingAccountNumber)
+            .FirstOrDefaultAsync(token);
+        if (iban == ActivitySubmissionRules.JordanianIban(platformAccount)) return true;
+        if (requestId is null) return false;
+        var feeAccounts = await database.ActivityOffers.Where(offer => offer.RequestId == requestId &&
+            (offer.ListingFeeFils > 0 || offer.HomepageFeeFils > 0))
+            .Select(offer => offer.ReceivingAccountNumber).ToListAsync(token);
+        return feeAccounts.Any(account => iban == ActivitySubmissionRules.JordanianIban(account));
+    }
+
     public Task<string?> RecordAsync(int activityId, string? accountId, SettlementTransfer form, CancellationToken token) =>
         RecordAsync(activityId, accountId, form, null, token);
 
@@ -132,7 +207,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
     {
         var name = form.Name?.Trim() ?? "";
         var provider = form.Provider?.Trim() ?? "";
-        var identifier = form.Identifier?.Trim() ?? "";
+        var identifier = ActivitySubmissionRules.JordanianIban(form.Identifier) ?? form.Identifier?.Trim() ?? "";
         var reference = form.Reference?.Trim() ?? "";
         var simulated = form.Mode == "preview" && previewClock.CanPreview;
         if (!simulated && form.Mode != "external") return "Choose an available settlement mode.";
@@ -148,6 +223,19 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         var activity = await ActivitySeats.LockAsync(database, activityId, token);
         if (activity?.OrganizerId is null) return "The activity organizer is unavailable.";
+        var organizer = await database.Organizers.AsNoTracking()
+            .SingleAsync(owner => owner.OrganizerId == activity.OrganizerId, token);
+        var request = await database.ActivityRequests.AsNoTracking().Where(row => row.ActivityId == activityId)
+            .OrderByDescending(row => row.RequestId).FirstOrDefaultAsync(token);
+        if (organizer.IdentityUserId is not null &&
+            (!organizer.IsActive || request?.PayoutMethod != "CliQ" || name != request.PayoutAccountName?.Trim() ||
+             provider != request.PayoutProvider?.Trim() || identifier !=
+                 (ActivitySubmissionRules.JordanianIban(request.PayoutAccountNumber) ?? request.PayoutAccountNumber?.Trim())))
+            return "Use the payout account saved by the organizer for this activity. Ask the organizer to update it from Your Activities.";
+
+        if (await IsPlatformIbanAsync(identifier, request?.RequestId, token))
+            return "This IBAN belongs to HobbyHub’s publication-fee receiving account. Use the organizer’s separate payout IBAN.";
+
         var finalSession = await database.ActivitySessions.Where(session => session.ActivityId == activityId)
             .MaxAsync(session => (DateTime?)session.EndsAt, token);
         if (finalSession is not { } ended || ended > now || !simulated && form.PaidOn < AmmanDate(ended))
@@ -173,7 +261,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             return "JoPACC sandbox settlement is disabled.";
         if (sandboxBooking is not null)
         {
-            if (!Regex.IsMatch(identifier, @"^JO[0-9]{2}[A-Z0-9]{26}$"))
+            if (ActivitySubmissionRules.JordanianIban(identifier) is null)
                 return "Enter the organizer's JoPACC sandbox test IBAN for this payout.";
             if (verified is null)
             {
@@ -195,7 +283,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         {
             ActivityId = activityId, RecipientName = name, ReceivingProvider = provider, TransferMethod = "CliQ",
             RecipientAccountNumber = identifier, Status = "Paid", AmountFils = payable, CreatedByUserId = adminId.Value,
-            CreatedAt = now, PaidAt = paidAt, Notes = form.Notes?.Trim()
+            CreatedAt = DateTime.UtcNow, PaidAt = paidAt, Notes = form.Notes?.Trim()
         };
         database.OrganizerPayouts.Add(payout);
         await database.SaveChangesAsync(token);
@@ -288,6 +376,14 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         public string? Provider { get; init; }
         public string RequestKey { get; init; } = "";
     }
+}
+
+public record OrganizerProceeds(string Title, int PaidBookings, long GrossFils, long CommissionFils,
+    long ShareFils, DateTime? LastSession, bool ActivityFinished, DateOnly? PaidOn, bool Test, bool Recorded,
+    string? Reference, string? Provider)
+{
+    public string StatusLabel => Recorded ? (Test ? "Settlement recorded" : "Transfer recorded") :
+        ShareFils <= 0 ? "No transfer due" : ActivityFinished ? "Awaiting settlement" : "Available after the final session";
 }
 
 public record DashboardSettlementTotals(long CommissionFils, long OutstandingFils, int Ready);

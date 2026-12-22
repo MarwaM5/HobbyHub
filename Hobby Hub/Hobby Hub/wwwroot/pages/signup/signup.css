@@ -670,3 +670,38 @@
 /* The auth card fills the viewport without site navigation. */
 body[data-page='signup'] { --navH: 0px; }
 .signupBackLink img { width: 1.25rem; height: 1.25rem; object-fit: contain; }
+
+.signupAccountType {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+.signupAccountChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+}
+.signupAccountChoices label {
+  display: flex;
+  align-items: start;
+  gap: .55rem;
+  padding: .7rem;
+  border: 1px solid #e9d9cc;
+  border-radius: 14px;
+  background: #fffdfa;
+  cursor: pointer;
+}
+.signupAccountChoices label:has(input:checked) {
+  border-color: var(--hhPrimary);
+  background: var(--hhTintOrange);
+}
+.signupAccountChoices label:focus-within {
+  outline: 2px solid var(--hhPrimaryDark);
+  outline-offset: 2px;
+}
+.signupAccountChoices input { accent-color: var(--hhPrimaryDark); margin-top: .26em; }
+.signupAccountChoices strong, .signupAccountChoices small { display: block; }
+.signupAccountChoices small, #signupPhoneHint { color: #635b53; }
+@media (max-width: 370px) {
+  .signupAccountChoices { grid-template-columns: 1fr; }
+}

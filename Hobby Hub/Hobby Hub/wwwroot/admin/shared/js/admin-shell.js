@@ -19,6 +19,7 @@
       'adminPayments',
     ],
     ['settings', 'Settings', 'Platform theme and supported website content', 'adminSettings'],
+    ['notifications', 'Notifications', '', null],
   ];
   const esc = (value) => escapeHtml(value ?? '—');
   let toastTimer = 0,
@@ -129,7 +130,8 @@
           '',
         )}</nav><div class="adminAccount"><p>ACCOUNT</p><a href="${buildUrl('adminSettings')}" class="${section[0] === 'settings' ? 'isActive' : ''}" ${section[0] === 'settings' ? 'aria-current="page"' : ''}><span class="adminNavDot" aria-hidden="true"></span>Settings</a><a data-account-logout href="${buildUrl('login')}"><span aria-hidden="true">↪</span>Log out</a></div></aside>`;
     document.getElementById('adminHeaderSlot').innerHTML =
-      `<header class="adminHeader"><button class="adminMenu" id="adminMenuToggle" aria-label="Toggle admin navigation" aria-controls="adminSidebar" aria-expanded="false">☰</button><div><h1>${esc(section[1])}</h1><p>${esc(section[2])}</p></div><button class="adminIdentity" id="adminIdentity" aria-label="Admin account"><span class="adminAvatar">A</span><strong>Admin</strong></button></header>`;
+      `<header class="adminHeader"><button class="adminMenu" id="adminMenuToggle" aria-label="Toggle admin navigation" aria-controls="adminSidebar" aria-expanded="false">☰</button><div><h1>${esc(section[1])}</h1><p>${esc(section[2])}</p></div><div class="hhAdminHeaderActions">${renderNotificationLink()}<button class="adminIdentity" id="adminIdentity" aria-label="Admin account"><span class="adminAvatar">A</span><strong>Admin</strong></button></div></header>`;
+    mountNotificationBadge();
     document.getElementById('adminFooterSlot').innerHTML =
       `<footer class="adminFooter"><nav aria-label="Footer"><a href="${buildUrl('adminDashboard', '?tab=inbox#generalMessages')}">Contact Messages</a><a href="${buildUrl('about')}">About Us</a><a href="${buildUrl('privacy')}">Privacy</a></nav><span>© ${siteInfo.year} HobbyHub — Discover · Learn · Connect · Grow</span></footer>`;
     const menu = document.getElementById('adminMenuToggle');
@@ -316,7 +318,7 @@
     render();
   }
   window.mountAdminUi = mount;
-  window.AdminUI = Object.freeze({ start, panel, stats, table, badge, dialog, detail, toast, esc, pretty });
+  window.AdminUI = Object.freeze({ mount, start, panel, stats, table, badge, dialog, detail, toast, esc, pretty });
   window.addEventListener('pagehide', () => {
     clearTimeout(toastTimer);
     views.clear();

@@ -1,0 +1,194 @@
+using System.Text.Json;
+using Hobby_Hub.Data;
+using Hobby_Hub.Models;
+using Hobby_Hub.Services.Activities;
+using Microsoft.EntityFrameworkCore;
+using static Hobby_Hub.Services.Payments.CliqCheckoutService;
+
+namespace Hobby_Hub.Services.Payments;
+
+public class PublicationCheckoutService(ApplicationDbContext database, CliqSandboxClient sandbox,
+    IWebHostEnvironment environment, IConfiguration configuration, ILogger<PublicationCheckoutService> logger)
+{
+    public bool Enabled => environment.IsDevelopment() &&
+        configuration.GetValue<bool>("CliqSandbox:EnablePaymentSimulation");
+
+    public bool CanStart(ActivityOffer offer) => Enabled && RecipientIban(offer) is not null;
+
+    private static string? RecipientIban(ActivityOffer offer) =>
+        offer.ReceivingMethod == "CliQ" ? ActivitySubmissionRules.JordanianIban(offer.ReceivingAccountNumber) : null;
+
+    public async Task<string> StartAsync(int id, int organizerId, int offerId, CancellationToken token)
+    {
+        if (!Enabled) return "CliQ Sandbox checkout is unavailable.";
+        PaymentTransaction payment;
+        string recipient;
+        await using (var transaction = await database.Database.BeginTransactionAsync(token))
+        {
+            var current = await LockCurrentOfferAsync(id, organizerId, offerId, token);
+            if (current is null) return "This offer is no longer payable.";
+            var (_, offer) = current.Value;
+            if (RecipientIban(offer) is not { } iban)
+                return "The offer needs HobbyHub’s CliQ sandbox test IBAN.";
+            recipient = iban;
+
+            var invoice = await FindInvoiceAsync(offerId, token);
+            if (invoice is null)
+            {
+                invoice = ActivityPublicationService.CreateInvoice(offer);
+                database.Invoices.Add(invoice);
+                await database.SaveChangesAsync(token);
+            }
+            if (invoice.Status != "Issued") return "This invoice is no longer payable.";
+            if (await FindPaymentAsync(invoice.InvoiceId, token) is not null)
+                return "This invoice already has a payment attempt. Check its status below.";
+
+            payment = new PaymentTransaction
+            {
+                InvoiceId = invoice.InvoiceId,
+                Purpose = "PublicationPayment",
+                AmountFils = invoice.ListingChargeFils + invoice.HomepageChargeFils,
+                Method = "CliQ",
+                PaymentProvider = "JoPACC",
+                ExecutionMode = "Sandbox",
+                Status = "Pending",
+                PaymentRequestKey = Guid.NewGuid().ToString(),
+                StartedAt = DateTime.UtcNow
+            };
+            database.PaymentTransactions.Add(payment);
+            await database.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+        }
+
+        try
+        {
+            using var response = await sandbox.InitiateAsync(payment.AmountFils, Guid.Parse(payment.PaymentRequestKey),
+                CancellationToken.None, recipient, "HobbyHub publication fees");
+            var root = response.RootElement;
+            payment.ProviderMessageId = ReadIdentifier(root, "messageId");
+            payment.ProviderInstructionId = ReadInstruction(root, out var instruction)
+                ? ReadIdentifier(instruction, "instructionId") : null;
+            if (ReadIdentifier(root, "totalResult") == "Rejected" || ReadIdentifier(instruction, "result") == "Rejected")
+                payment.Status = "Failed";
+            else if (payment.ProviderMessageId is null || payment.ProviderInstructionId is null)
+                payment.Status = "Unknown";
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            payment.Status = "Unknown";
+            logger.LogWarning("JoPACC initiation did not return a usable result for publication payment {Id}.",
+                payment.TransactionId);
+        }
+
+        await database.SaveChangesAsync(CancellationToken.None);
+        return payment.Status switch
+        {
+            "Pending" => "Payment request sent to JoPACC. Check its status below.",
+            "Failed" => "JoPACC rejected the payment request.",
+            _ => "JoPACC did not return a usable payment reference. Contact HobbyHub before retrying."
+        };
+    }
+
+    public async Task<CliqCheckoutStatus> CheckAsync(int id, int organizerId, int offerId, CancellationToken token)
+    {
+        if (!Enabled) return new("unavailable", "CliQ Sandbox checkout is unavailable.");
+        var offer = await CurrentOfferAsync(id, organizerId, offerId, token);
+        var invoice = offer is null ? null : await FindInvoiceAsync(offer.OfferId, token);
+        var payment = invoice is null ? null : await FindPaymentAsync(invoice.InvoiceId, token);
+        if (offer is null || payment is not { ExecutionMode: "Sandbox", Status: "Pending",
+                ProviderMessageId: not null, ProviderInstructionId: not null })
+            return new("unavailable", "There is no verifiable pending payment for this invoice.");
+
+        try
+        {
+            using var response = await sandbox.GetStatusAsync(payment.ProviderMessageId, token);
+            var root = response.RootElement;
+            if (!ReadInstruction(root, out var instruction) ||
+                ReadIdentifier(root, "messageId") != payment.ProviderMessageId ||
+                ReadIdentifier(instruction, "instructionId") != payment.ProviderInstructionId ||
+                !MatchesAttempt(instruction, payment) || !MatchesRecipient(instruction, RecipientIban(offer)))
+                return new("pending", "JoPACC’s response could not be matched to this invoice.");
+            if (ReadIdentifier(root, "totalResult") != "Accepted" || ReadIdentifier(instruction, "result") != "Accepted")
+                return new("pending", "JoPACC has not accepted this payment request.");
+            return new("simulationAvailable", "JoPACC accepted the request. You can confirm the payment below.");
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            return new("pending", "JoPACC status is temporarily unavailable. Check again later.");
+        }
+    }
+
+    public async Task<string> SimulateAsync(int id, int organizerId, int offerId, CancellationToken token)
+    {
+        var status = await CheckAsync(id, organizerId, offerId, token);
+        if (status.State != "simulationAvailable") return status.Message;
+
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        var current = await LockCurrentOfferAsync(id, organizerId, offerId, token);
+        if (current is null) return "This offer is no longer payable.";
+        var (request, _) = current.Value;
+        var invoice = await FindInvoiceAsync(offerId, token);
+        var payment = invoice is null ? null : await FindPaymentAsync(invoice.InvoiceId, token);
+        if (invoice is not { Status: "Issued" } || payment is not { Status: "Pending", ExecutionMode: "Sandbox" })
+            return "This invoice has already been processed.";
+
+        payment.ExecutionMode = "Demo";
+        payment.Status = "Succeeded";
+        payment.ConfirmedAt = DateTime.UtcNow;
+        invoice.Status = "Paid";
+        request.ReviewStatus = "ReadyToPublish";
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return "Payment recorded. HobbyHub can now schedule your activity.";
+    }
+
+    private async Task<(ActivityRequest Request, ActivityOffer Offer)?> LockCurrentOfferAsync(
+        int id, int organizerId, int offerId, CancellationToken token)
+    {
+        var request = await database.ActivityRequests
+            .FromSqlInterpolated($"SELECT * FROM dbo.ActivityRequests WITH (ROWLOCK, XLOCK) WHERE RequestId = {id}")
+            .SingleOrDefaultAsync(token);
+        if (request?.ReviewStatus != "AwaitingFees") return null;
+        var offer = await CurrentOfferAsync(id, organizerId, offerId, token);
+        return offer is null ? null : (request, offer);
+    }
+
+    private async Task<ActivityOffer?> CurrentOfferAsync(int id, int organizerId, int offerId, CancellationToken token)
+    {
+        var offer = await (from request in database.ActivityRequests
+            join activity in database.Activities on request.ActivityId equals activity.ActivityId
+            join owner in database.Organizers on activity.OrganizerId equals owner.OrganizerId
+            join version in database.ActivityOffers on request.RequestId equals version.RequestId
+            where request.RequestId == id && request.ReviewStatus == "AwaitingFees" &&
+                owner.OrganizerId == organizerId && owner.IsActive
+            orderby version.VersionNumber descending
+            select version).AsNoTracking().FirstOrDefaultAsync(token);
+        return offer is not null && offer.OfferId == offerId && offer.ReplyDecision == "Accepted" &&
+            offer.RepliedAt is not null && offer.ListingFeeFils + offer.HomepageFeeFils > 0 &&
+            !ActivityOfferService.HasExpired(offer.PublishAt, DateTime.UtcNow) ? offer : null;
+    }
+
+    private Task<Invoice?> FindInvoiceAsync(int offerId, CancellationToken token) =>
+        database.Invoices.SingleOrDefaultAsync(invoice => invoice.OfferId == offerId, token);
+
+    private Task<PaymentTransaction?> FindPaymentAsync(int invoiceId, CancellationToken token) =>
+        database.PaymentTransactions.OrderByDescending(payment => payment.TransactionId).FirstOrDefaultAsync(
+            payment => payment.InvoiceId == invoiceId && payment.Purpose == "PublicationPayment", token);
+
+    private static bool ReadInstruction(JsonElement root, out JsonElement instruction)
+    {
+        instruction = default;
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("instructionsInfo", out var instructions) ||
+            instructions.ValueKind != JsonValueKind.Array || instructions.GetArrayLength() != 1 ||
+            instructions[0].ValueKind != JsonValueKind.Object) return false;
+        instruction = instructions[0];
+        return true;
+    }
+
+    private static bool MatchesRecipient(JsonElement instruction, string? iban) =>
+        iban is not null && instruction.TryGetProperty("accounts", out var accounts) &&
+        accounts.ValueKind == JsonValueKind.Array && accounts.EnumerateArray().Any(account =>
+            ReadIdentifier(account, "accountType") == "cdtrAcct" &&
+            account.TryGetProperty("mainRoute", out var route) &&
+            ReadIdentifier(route, "schema") == "IBAN" && ReadIdentifier(route, "address") == iban);
+}

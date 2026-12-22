@@ -24,9 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
             .join('')}</optgroup>`,
       )
       .join('');
-  const draftKey = 'hobbyhub.partner.request-draft';
+  const draftKey = 'hobbyhub.organizer.activity-draft.' + form.dataset.organizerId;
   const draftFields = [
-    'contactName', 'contactEmail', 'contactBusinessName', 'contactPhone', 'contactMessage',
+    'contactMessage',
     'request-title', 'request-type', 'request-hobbyId', 'request-level', 'request-description',
     'request-seats', 'request-priceJod', 'request-date', 'request-endDate', 'request-time',
     'request-endTime', 'request-delivery', 'request-location', 'request-publishAt',
@@ -120,10 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const first = get('request-date'),
       last = get('request-endDate');
     last.setCustomValidity('');
-    if (first.value) {
-      last.min = first.value;
-      if (!last.value) last.value = first.value;
-    }
+    last.min = first.value;
     const days = [...host.querySelectorAll('[data-session-day]')];
     if (first.value && !days.some((input) => input.checked)) {
       const d = new Date(first.value + 'T00:00:00Z').getUTCDay();
@@ -215,20 +212,11 @@ document.addEventListener('DOMContentLoaded', () => {
       errorFor('request-bookingClosesAt', error.message);
     }
   }
-  function payoutHint() {
-    const method = get('payoutMethod').value;
-    get('payoutIdentifierLabel').textContent =
-      method === 'bank'
-        ? 'IBAN *'
-        : method === 'cliq'
-          ? 'CliQ alias, email or mobile *'
-          : 'Wallet mobile number *';
-    get('payoutIdentifier').placeholder =
-      method === 'bank' ? 'JO…' : method === 'cliq' ? 'Your registered CliQ alias' : '0791234567';
-    get('payoutIdentifier').maxLength = method === 'bank' ? 34 : method === 'wallet' ? 14 : 80;
-  }
   function update() {
     const active = business();
+    const contactDetails = form.querySelector('.partnerContactDisclosure');
+    if (!get('contactName').value.trim() || !get('contactEmail').value.trim() ||
+        !get('contactBusinessName').value.trim() || !get('contactPhone').value.trim()) contactDetails.open = true;
     host.hidden = !active;
     get('contactBusinessFields').hidden = !active;
     get('contactBusinessName').required = active;
@@ -272,7 +260,6 @@ document.addEventListener('DOMContentLoaded', () => {
       : 'Send message <span>→</span>';
     updateSchedule();
     updatePeriod();
-    payoutHint();
   }
   function phone() {
     const input = get('contactPhone');
@@ -347,7 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function recipientIdentifier() {
     if (get('requestPayout').hidden) return;
     try {
-      validateOrganizerPayout({
+      validateActivityPayout({
         name: 'Account holder',
         method: get('payoutMethod').value,
         provider: 'Provider',
@@ -360,24 +347,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   get('payoutIdentifier').addEventListener('blur', recipientIdentifier);
   get('payoutIdentifier').addEventListener('input', () => {
-    const input = get('payoutIdentifier'),
-      method = get('payoutMethod').value;
-    if (method === 'wallet') {
-      let digits = input.value.replace(/\D/g, '');
-      if (digits.startsWith('962')) digits = '0' + digits.slice(3);
-      input.value = digits.slice(0, 10);
-    } else if (method === 'bank')
-      input.value = input.value
-        .replace(/[^a-zA-Z0-9]/g, '')
-        .toUpperCase()
-        .slice(0, 34);
+    const input = get('payoutIdentifier');
     if (input.value) recipientIdentifier();
     else errorFor('payoutIdentifier', '');
-  });
-  get('payoutMethod').addEventListener('change', () => {
-    payoutHint();
-    get('payoutIdentifier').value = '';
-    errorFor('payoutIdentifier', '');
   });
   get('contactTopic').addEventListener('change', update);
   host.addEventListener('change', update);
@@ -455,7 +427,7 @@ document.addEventListener('DOMContentLoaded', () => {
         businessName: 'contactBusinessName', phone: 'contactPhone', preferredContact: 'requestContactMethod',
       })) data.set(name, get(id).value.trim());
       if (activity.priceJod > 0) {
-        const payout = validateOrganizerPayout({
+        const payout = validateActivityPayout({
           name: get('payoutName').value, method: get('payoutMethod').value,
           provider: get('payoutProvider').value, identifier: get('payoutIdentifier').value,
         });
@@ -475,7 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const result = await response.json().catch(() => null);
         throw Error(result?.message || 'Could not submit your activity request. Please try again.');
       }
-      message('Your activity request was submitted. HobbyHub will review it and contact you through your preferred channel.');
+      message('Activity submitted. You can track it on your organizer dashboard.');
       clearDraft();
       form.reset();
       get('messageCount').textContent = '0 / 1000';

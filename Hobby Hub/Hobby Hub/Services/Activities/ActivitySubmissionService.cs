@@ -12,7 +12,7 @@ public class ActivitySubmissionService(ApplicationDbContext database)
     public string CoverPath(Guid key) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HobbyHub",
         "activity-covers", $"{key:N}.jpg");
 
-    public async Task<string?> SubmitAsync(ActivitySubmissionForm form, CancellationToken cancellationToken)
+    public async Task<string?> SubmitAsync(ActivitySubmissionForm form, Organizer organizer, CancellationToken cancellationToken)
     {
         var error = ActivitySubmissionRules.Validate(form);
         if (error is not null) return error;
@@ -49,18 +49,6 @@ public class ActivitySubmissionService(ApplicationDbContext database)
         if (alreadySubmitted) return "An activity request with these details has already been submitted.";
 
         var contact = ActivitySubmissionRules.ContactMethod(form.PreferredContact);
-        var organizer = await database.Organizers.SingleOrDefaultAsync(item => item.Email == email, cancellationToken);
-        if (organizer is null)
-        {
-            organizer = new Organizer
-            {
-                Email = email, BusinessName = form.BusinessName.Trim(), ContactName = form.Name.Trim(),
-                Phone = form.Phone, PreferredContact = contact, IsActive = true, CreatedAt = now
-            };
-            database.Organizers.Add(organizer);
-            await database.SaveChangesAsync(cancellationToken);
-        }
-
         var paid = form.PriceJod > 0;
         var rates = await SiteSettingsService.ReadRatesAsync(database, cancellationToken);
         var online = form.Delivery == "online";
@@ -86,7 +74,7 @@ public class ActivitySubmissionService(ApplicationDbContext database)
             SubmitterPhone = form.Phone, SubmittedBusinessName = form.BusinessName.Trim(), PreferredContact = contact,
             Message = form.Message?.Trim(), PayoutAccountName = paid ? form.PayoutName?.Trim() : null,
             PayoutMethod = paid ? ActivitySubmissionRules.PayoutMethod(form.PayoutMethod) : null,
-            PayoutProvider = paid ? form.PayoutProvider?.Trim() : null, PayoutAccountNumber = paid ? form.PayoutIdentifier?.Trim() : null,
+            PayoutProvider = paid ? form.PayoutProvider?.Trim() : null, PayoutAccountNumber = paid ? ActivitySubmissionRules.JordanianIban(form.PayoutIdentifier) ?? form.PayoutIdentifier?.Trim() : null,
             AcceptedTermsAt = now, SubmittedAt = now, ReviewStatus = "Review"
         });
 

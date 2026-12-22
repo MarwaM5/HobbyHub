@@ -1,0 +1,27 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] | HobbyHub</title>
+    <link href="/shared/css/base.css" rel="stylesheet">
+    <link href="/shared/css/components.css" rel="stylesheet">
+    <link href="/shared/css/layout.css" rel="stylesheet">
+    <link href="/pages/organizer/organizer.css" rel="stylesheet">
+</head>
+<body class="organizerPage">
+    <div class="organizerShell">
+        @await Html.PartialAsync("~/Views/Organizer/_OrganizerSidebar.cshtml")
+        <div class="organizerContent">
+            @await Html.PartialAsync("~/Views/Organizer/_OrganizerHeader.cshtml")
+            <main class="hhContainer organizerMain">
+                @RenderBody()
+            </main>
+            @await Html.PartialAsync("~/Views/Organizer/_OrganizerFooter.cshtml")
+        </div>
+    </div>
+</body>
+</html>

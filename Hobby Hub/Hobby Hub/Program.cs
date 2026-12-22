@@ -75,6 +75,7 @@ builder.Services.AddScoped<PublishedActivityReadService>();
 builder.Services.AddScoped<ActivitySubmissionService>();
 builder.Services.AddScoped<ActivityOfferService>();
 builder.Services.AddScoped<ActivityPublicationService>();
+builder.Services.AddScoped<PublicationCheckoutService>();
 builder.Services.AddScoped<FreeEnrollmentService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<PaidEnrollmentService>();
@@ -122,7 +123,7 @@ if (seedRoles || seedAdmin)
     }
     else
     {
-        Console.WriteLine("Admin and User roles are ready.");
+        Console.WriteLine("Account roles are ready.");
     }
     return;
 }

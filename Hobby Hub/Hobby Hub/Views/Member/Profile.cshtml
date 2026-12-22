@@ -80,6 +80,11 @@
               <div class="pfEnrollmentMain">
                   <div class="pfEnrollmentTitleRow"><h3>@enrollment.Title</h3><span class="pfStatus">Confirmed</span></div>
                   <p>@enrollment.Type <span>•</span> @(enrollment.Delivery == "Online" ? "Online" : "In person")</p>
+                  @if (enrollment.Delivery != "Online" && !string.IsNullOrWhiteSpace(enrollment.VenueAddress))
+                  {
+                      <a href="@("https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(enrollment.VenueAddress))"
+                         target="_blank" rel="noopener noreferrer">@enrollment.VenueAddress ↗</a>
+                  }
               </div>
               <div class="pfEnrollmentActions">
                   <a class="hhBtn hhBtnWhite" href="../../pages/classes/classesDetails/classesDetails.html?id=@enrollment.ActivityId&amp;u=1">View</a>

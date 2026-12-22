@@ -2,12 +2,26 @@ using System.Data;
 using Hobby_Hub.Areas.Admin.ViewModels;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Payments;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Activities;
 
-public class ActivityPublicationService(ApplicationDbContext database)
+public class ActivityPublicationService(ApplicationDbContext database, IWebHostEnvironment environment,
+    IConfiguration configuration, PublicationCheckoutService checkout)
 {
+    internal static Invoice CreateInvoice(ActivityOffer offer) => new()
+    {
+        InvoiceNumber = $"HH-PUB-{offer.OfferId}",
+        OfferId = offer.OfferId,
+        Status = "Issued",
+        IssuedAt = offer.RepliedAt!.Value,
+        DueAt = offer.PublishAt,
+        CreatedByUserId = offer.PreparedByUserId,
+        ListingChargeFils = offer.ListingFeeFils,
+        HomepageChargeFils = offer.HomepageFeeFils
+    };
+
     public static bool MatchesFee(decimal? amountJod, long feeFils) =>
         feeFils > 0 && amountJod == feeFils / 1000m;
 
@@ -21,12 +35,15 @@ public class ActivityPublicationService(ApplicationDbContext database)
             return "Confirm the verified payment and enter its receipt date and transfer reference.";
 
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var request = await database.ActivityRequests.FindAsync([id], cancellationToken);
+        var request = await LockRequestAsync(id, cancellationToken);
         var offer = await LatestAcceptedAsync(id, form.OfferId, cancellationToken);
         if (request?.ReviewStatus != "AwaitingFees" || offer is null || offer.ReceivingMethod is null)
             return "This request does not have an accepted offer awaiting a receipt.";
         if (ActivityOfferService.HasExpired(offer.PublishAt, DateTime.UtcNow))
             return ActivityOfferService.ExpiredOffer;
+
+        if (offer.ReplyChannel == "Portal" && checkout.CanStart(offer))
+            return "This organizer can pay this invoice through the portal’s CliQ checkout.";
 
         var fee = offer.ListingFeeFils + offer.HomepageFeeFils;
         if (!MatchesFee(form.AmountJod, fee))
@@ -45,6 +62,10 @@ public class ActivityPublicationService(ApplicationDbContext database)
         if (adminId is null) return "The signed-in administrator profile is unavailable.";
 
         var invoice = await database.Invoices.SingleOrDefaultAsync(item => item.OfferId == offer.OfferId, cancellationToken);
+        if (invoice is not null && await database.PaymentTransactions.AnyAsync(payment =>
+            payment.InvoiceId == invoice.InvoiceId && payment.Purpose == "PublicationPayment" &&
+            (payment.ExecutionMode == "Sandbox" || payment.ExecutionMode == "Demo"), cancellationToken))
+            return "This invoice already has a JoPACC payment attempt. Check its status in the organizer portal.";
         if (invoice?.Status is "Paid" or "Void") return "This invoice already has a final status.";
         if (invoice is null)
         {
@@ -76,7 +97,7 @@ public class ActivityPublicationService(ApplicationDbContext database)
     public async Task<string?> ScheduleAsync(int id, int offerId, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var request = await database.ActivityRequests.FindAsync([id], cancellationToken);
+        var request = await LockRequestAsync(id, cancellationToken);
         var offer = await LatestAcceptedAsync(id, offerId, cancellationToken);
         if (request?.ReviewStatus != "ReadyToPublish" || offer is null)
             return "The latest offer must be accepted and any fees verified before scheduling.";
@@ -116,6 +137,11 @@ public class ActivityPublicationService(ApplicationDbContext database)
         return null;
     }
 
+    private Task<ActivityRequest?> LockRequestAsync(int id, CancellationToken token) =>
+        database.ActivityRequests
+            .FromSqlInterpolated($"SELECT * FROM dbo.ActivityRequests WITH (ROWLOCK, XLOCK) WHERE RequestId = {id}")
+            .SingleOrDefaultAsync(token);
+
     private async Task<ActivityOffer?> LatestAcceptedAsync(int id, int offerId, CancellationToken cancellationToken)
     {
         var offer = await database.ActivityOffers.Where(item => item.RequestId == id)
@@ -123,10 +149,14 @@ public class ActivityPublicationService(ApplicationDbContext database)
         return offer?.OfferId == offerId && offer.ReplyDecision == "Accepted" && offer.RepliedAt.HasValue ? offer : null;
     }
 
-    private Task<bool> HasVerifiedReceiptAsync(int offerId, long amount, CancellationToken cancellationToken) =>
-        (from invoice in database.Invoices
+    private Task<bool> HasVerifiedReceiptAsync(int offerId, long amount, CancellationToken cancellationToken)
+    {
+        var allowDemo = environment.IsDevelopment() && configuration.GetValue<bool>("CliqSandbox:EnablePaymentSimulation");
+        return (from invoice in database.Invoices
          join payment in database.PaymentTransactions on invoice.InvoiceId equals payment.InvoiceId
          where invoice.OfferId == offerId && invoice.Status == "Paid" &&
-             payment.Purpose == "PublicationPayment" && payment.Status == "Succeeded" && payment.AmountFils == amount
+             payment.Purpose == "PublicationPayment" && payment.Status == "Succeeded" && payment.AmountFils == amount &&
+             (payment.ExecutionMode == "External" || payment.ExecutionMode == "Demo" && allowDemo)
          select payment.TransactionId).AnyAsync(cancellationToken);
+    }
 }

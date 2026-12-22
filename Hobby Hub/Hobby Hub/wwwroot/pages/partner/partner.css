@@ -1,38 +1,48 @@
-/* Partner page builds on the shared warm contact visual language. */
-body[data-page='partner'] .contactHero {
-  background: radial-gradient(ellipse at 85% 20%, #ffe6cf 0, transparent 58%),
-    linear-gradient(120deg, #fff8f1, #fff0e7);
+.partnerWorkspace .partnerPageHeading,
+.partnerWorkspace .partnerFormContent {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding-inline: var(--pagePadX);
 }
-body[data-page='partner'] .contactInfoColumn {
-  align-self: start;
+.partnerWorkspace .partnerPageHeading { margin-block: 1.5rem 1.25rem; }
+.partnerWorkspace .partnerFormContent {
+  display: block;
+  border: 0;
+  padding-block: 0 3rem;
 }
-body[data-page='partner'] .contactInfoCard .infoIcon {
-  font-size: 0.9rem;
-  font-weight: 800;
-  flex-shrink: 0;
+.partnerWorkspace .contactFormCard { border-top: 4px solid var(--hhPrimary); }
+.partnerWorkspace .fieldGroup > small,
+.partnerWorkspace .requestFollowUp > p { color: var(--hhText); }
+.partnerWorkspace .fieldGroup input[type="number"] { min-height: 3rem; }
+.partnerFieldLabel { display: block; color: var(--hhText); font-weight: 750; margin-bottom: .65rem; }
+.partnerFixedMethod {
+  display: flex; align-items: center; min-height: 3rem;
+  border-radius: 12px; margin: 0; padding: .5rem .85rem;
+  background: var(--hhTintOrange); color: var(--hhText); font-weight: 750;
 }
-body[data-page='partner'] .contactFormCard {
-  border-top: 4px solid var(--hhPrimary);
+.partnerWorkspace .partnerAgreement {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:.7rem;
+  padding:1rem; border:1px solid #dfc9b5; border-radius:12px; background:#fff4e7;
 }
-body[data-page='partner'] .contactHero h1 {
-  max-width: 760px;
+.partnerAgreement > span { display:grid; gap:.3rem; color:#49362a; }
+.partnerAgreement > span > span { display:block; color:#604b3d; }
+.partnerWorkspace .partnerPageHeading { width:calc(100% - var(--pagePadX) - var(--pagePadX)); margin-inline:auto; padding:clamp(1.15rem,4vw,2.3rem); }
+.partnerSubmissionSteps {
+  width:min(calc(100% - var(--pagePadX) - var(--pagePadX)),72rem);
+  margin:.65rem auto 1rem; padding:0; list-style:none;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem;
 }
-body[data-page='partner'] .contactBottom {
-  background: linear-gradient(110deg, #ffe7d6, #fff4e6);
+.partnerSubmissionSteps li {
+  display:flex; align-items:center; gap:.48rem; min-width:0;
+  border-radius:13px; padding:.55rem .65rem; background:#ffebdc; color:#603a2a; font-weight:750;
 }
-/* Keep the envelope in the layout so wrapped copy never runs underneath it. */
-body[data-page='partner'] .noteMain {
-  justify-content: flex-start;
-  gap: 10px;
-}
-body[data-page='partner'] .noteMain .noteIcon {
-  position: static;
-  flex: 0 0 48px;
-  margin-bottom: 4px;
-}
-body[data-page='partner'] .noteMain strong {
-  line-height: 1.35;
-}
-body[data-page='partner'] .noteMain small {
-  margin-top: 0;
-}
+.partnerSubmissionSteps li[aria-current="step"] { background:#ffdcd3; color:#652b1d; }
+.partnerSubmissionSteps li > span { display:grid; place-items:center; flex:0 0 1.55rem; height:1.55rem; color:#6b3422; background:#fff9f2; border-radius:50%; }
+.partnerContactDisclosure { border:1px solid #eed2c1; background:#fff7ef; padding:.65rem .9rem; border-radius:12px; margin-bottom:1.2rem; }
+.partnerContactDisclosure summary { cursor:pointer; color:#71351f; font-weight:750; }
+.partnerContactDisclosure summary > span:first-child { margin-inline-end:.8rem; }
+.partnerContactDisclosure summary > span:last-child { color:#694a3f; font-weight:550; overflow-wrap:anywhere; }
+.partnerContactDisclosure[open] > .formRow { margin-top:1rem; }
+.partnerContactDisclosure input[readonly] { background:#fffdf9; }
+.partnerWorkspace .contactFormCard { border-radius:18px; border-top-color:#e88e63; }
+@media (max-width:520px) { .partnerSubmissionSteps li { align-items:flex-start; font-size:.78rem; padding:.48rem; gap:.3rem; } }

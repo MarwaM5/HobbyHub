@@ -3,6 +3,7 @@ using Hobby_Hub.Areas.Admin.ViewModels;
 using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Payments;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +14,7 @@ namespace Hobby_Hub.Areas.Admin.Controllers;
 [Authorize(Roles = AccountRoles.Admin)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ActivityRequestsController(ApplicationDbContext database, ActivityOfferService offers,
-    ActivityPublicationService publication, ActivityPreviewClock clock) : Controller
+    ActivityPublicationService publication, ActivityPreviewClock clock, PublicationCheckoutService publicationCheckout) : Controller
 {
     [HttpGet("/admin/activities/records")]
     public async Task<IActionResult> Records(bool listed, CancellationToken token)
@@ -60,7 +61,7 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
                               {
                                   id = request.RequestId, activity.Title, request.SubmittedBusinessName,
                                   agreedFeeFils = offer == null ? (long?)null : offer.ListingFeeFils + offer.HomepageFeeFils,
-                                  offerExpired = offer != null && offer.PublishAt <= now &&
+                                 offerExpired = offer != null && offer.PublishAt <= now &&
                                       (request.ReviewStatus == "AwaitingReply" || request.ReviewStatus == "AwaitingFees" ||
                                           request.ReviewStatus == "ReadyToPublish"),
                                   request.SubmitterEmail, request.ReviewStatus
@@ -72,6 +73,8 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
+        var publicationCheckoutEnabled = publicationCheckout.Enabled;
+        var displayNow = clock.UtcNow;
         var details = await (from request in database.ActivityRequests.AsNoTracking()
                              join activity in database.Activities on request.ActivityId equals activity.ActivityId
                              join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
@@ -89,10 +92,19 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
                                  activity.PublishAt, activity.BookingClosesAt, request.PayoutAccountName,
                                  request.PayoutMethod, request.PayoutProvider, request.PayoutAccountNumber,
                                  offer,
+                                 portalOrganizer = database.Organizers.Any(owner => owner.OrganizerId == activity.OrganizerId && owner.IdentityUserId != null),
+                                 publicationCheckoutEnabled,
+                                 portalPaymentStatus = (from invoice in database.Invoices
+                                     join payment in database.PaymentTransactions on invoice.InvoiceId equals payment.InvoiceId
+                                     where offer != null && invoice.OfferId == offer.OfferId && payment.Purpose == "PublicationPayment" &&
+                                         payment.ExecutionMode == "Sandbox"
+                                     orderby payment.TransactionId descending
+                                     select payment.Status).FirstOrDefault(),
                                  offerExpired = offer != null && offer.PublishAt <= now &&
                                      (request.ReviewStatus == "AwaitingReply" || request.ReviewStatus == "AwaitingFees" ||
                                          request.ReviewStatus == "ReadyToPublish"),
                                  listingStartPassed = activity.PublishAt <= now,
+                                 publicationStarted = activity.PublishAt <= displayNow,
                                  firstSessionPassed = database.ActivitySessions.Any(session =>
                                      session.ActivityId == activity.ActivityId && session.StartsAt <= now),
                                  receipt = (from invoice in database.Invoices
@@ -103,8 +115,8 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
                                             orderby offer.VersionNumber descending
                                             select new
                                             {
-                                                invoice.InvoiceNumber, payment.AmountFils,
-                                                payment.ConfirmedAt, payment.TransferReference
+                                                invoice.InvoiceNumber, payment.AmountFils, payment.ExecutionMode,
+                                                payment.ConfirmedAt, TransferReference = payment.TransferReference ?? payment.ProviderInstructionId
                                             }).FirstOrDefault(),
                                  sessions = database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
                                      .OrderBy(session => session.StartsAt)
@@ -125,6 +137,11 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> EmailOffer(int id, [FromForm] int offerId, CancellationToken cancellationToken)
         => Result(await offers.SendEmailAsync(id, offerId, cancellationToken));
+
+    [HttpPost("/admin/activity-requests/{id:int}/send-offer")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendOffer(int id, [FromForm] int offerId, CancellationToken cancellationToken)
+        => Result(await offers.SendToPortalAsync(id, offerId, cancellationToken));
 
     [HttpPost("/admin/activity-requests/{id:int}/reply")]
     [ValidateAntiForgeryToken]

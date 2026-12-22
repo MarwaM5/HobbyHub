@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.RegularExpressions;
 using Hobby_Hub.Data;
 using Microsoft.EntityFrameworkCore;
 using Hobby_Hub.Services.Accounts;
@@ -13,9 +12,6 @@ namespace Hobby_Hub.Controllers;
 [Authorize]
 public class MemberController(MemberOverviewService overview, ApplicationDbContext database) : Controller
 {
-    private static string PhotoDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "HobbyHub", "ProfilePhotos");
-
     [HttpGet("/pages/profile/photo")]
     public async Task<IActionResult> ProfilePhoto(CancellationToken cancellationToken)
     {
@@ -39,20 +35,12 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
 
     private IActionResult PhotoResult(string? photo)
     {
-        if (photo is null || !Regex.IsMatch(photo, @"^[a-f0-9]{32}\.(png|jpg)$"))
-        {
-            return NotFound();
-        }
-
-        var path = Path.Combine(PhotoDirectory, photo);
-        if (!System.IO.File.Exists(path))
-        {
-            return NotFound();
-        }
+        var path = ProfilePhotoStorage.ExistingPath(photo);
+        if (path is null) return NotFound();
 
         Response.Headers.CacheControl = "no-store";
         Response.Headers["X-Content-Type-Options"] = "nosniff";
-        return PhysicalFile(path, photo.EndsWith(".png") ? "image/png" : "image/jpeg");
+        return PhysicalFile(path, path.EndsWith(".png") ? "image/png" : "image/jpeg");
     }
 
     [HttpGet("/pages/dashboard/dashboard.html")]
@@ -82,7 +70,7 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
         string? imageExtension = null;
         if (profilePhoto is not null)
         {
-            imageExtension = await GetPhotoExtensionAsync(profilePhoto, cancellationToken);
+            imageExtension = await ProfilePhotoStorage.GetExtensionAsync(profilePhoto, cancellationToken);
             if (imageExtension is null)
             {
                 ModelState.AddModelError(nameof(profilePhoto), "Choose a JPG or PNG image up to 2 MB.");
@@ -111,49 +99,8 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
             profile.IdentityUser.PhoneNumberConfirmed = false;
         }
 
-        string? newPhotoPath = null;
-        try
-        {
-            if (profilePhoto is not null && imageExtension is not null)
-            {
-                Directory.CreateDirectory(PhotoDirectory);
-                var fileName = Guid.NewGuid().ToString("N") + imageExtension;
-                newPhotoPath = Path.Combine(PhotoDirectory, fileName);
-                await using var output = System.IO.File.Create(newPhotoPath);
-                await profilePhoto.CopyToAsync(output, cancellationToken);
-                profile.ProfileImage = fileName;
-            }
-
-            await database.SaveChangesAsync(cancellationToken);
-        }
-        catch
-        {
-            if (newPhotoPath is not null)
-            {
-                System.IO.File.Delete(newPhotoPath);
-            }
-
-            throw;
-        }
+        await ProfilePhotoStorage.SaveChangesAsync(database, profile, profilePhoto, imageExtension, cancellationToken);
         TempData["ProfileMessage"] = "Your profile was updated.";
         return RedirectToAction(nameof(Profile));
-    }
-
-    private static async Task<string?> GetPhotoExtensionAsync(IFormFile photo, CancellationToken cancellationToken)
-    {
-        if (photo.Length < 8 || photo.Length > 2 * 1024 * 1024)
-        {
-            return null;
-        }
-
-        var header = new byte[8];
-        await using var input = photo.OpenReadStream();
-        await input.ReadExactlyAsync(header, cancellationToken);
-        if (header.SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
-        {
-            return ".png";
-        }
-
-        return header[0] == 255 && header[1] == 216 && header[2] == 255 ? ".jpg" : null;
     }
 }

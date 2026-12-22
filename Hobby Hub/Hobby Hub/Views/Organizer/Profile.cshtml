@@ -1,0 +1,40 @@
+@model Hobby_Hub.Models.Organizer
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Organizer profile";
+    var initials = string.Concat(Model.BusinessName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(word => char.ToUpperInvariant(word[0])));
+}
+<section class="organizerProfileBanner">
+    <div class="organizerProfileMark">
+        @if (ViewData["HasProfilePhoto"] is true)
+        {
+            <img src="/pages/profile/photo" alt="Organizer profile photo">
+        }
+        else
+        {
+            <span aria-hidden="true">@initials</span>
+        }
+    </div>
+    <div><p class="organizerKicker">Organizer profile</p><h1>@Model.BusinessName</h1><p>@Model.Email</p></div>
+</section>
+<section class="organizerCard organizerProfileEditor" aria-labelledby="profileDetails">
+    <div><h2 id="profileDetails">Profile details</h2><p>Update the information HobbyHub uses to contact your organization.</p></div>
+    <form method="post" action="/organizer/profile" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        @if (TempData["ProfileError"] is string error) { <p class="organizerNotice" role="alert">@error</p> }
+        @if (TempData["ProfileSaved"] is string saved) { <p class="organizerNotice" role="status">@saved</p> }
+        <div class="organizerProfileFields">
+            <label>Organization name <input name="businessName" value="@Model.BusinessName" required minlength="2" maxlength="150" autocomplete="organization"></label>
+            <label>Contact name <input name="contactName" value="@Model.ContactName" required minlength="2" maxlength="120" autocomplete="name"></label>
+            <label>Mobile number <input name="phone" type="tel" value="@Model.Phone" required inputmode="numeric" maxlength="10" pattern="@Hobby_Hub.Models.JordanianMobile.Pattern" autocomplete="tel-national"></label>
+            <label>Sign-in email <input value="@Model.Email" type="email" readonly></label>
+        </div>
+        <div class="organizerPhotoField">
+            <label for="organizerProfilePhoto">@(ViewData["HasProfilePhoto"] is true ? "Change profile photo" : "Add profile photo")</label>
+            <input id="organizerProfilePhoto" name="profilePhoto" type="file" accept="image/jpeg,image/png" aria-describedby="organizerPhotoHint">
+            <small id="organizerPhotoHint">JPG or PNG, up to 2 MB.</small>
+        </div>
+        <button class="hhBtn hhBtnPrimary" type="submit">Save profile</button>
+    </form>
+</section>

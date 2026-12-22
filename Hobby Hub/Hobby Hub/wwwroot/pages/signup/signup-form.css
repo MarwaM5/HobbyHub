@@ -1,0 +1,18 @@
+/* Compact signup controls. Scene and character layout are kept in the animation stylesheet. */
+body[data-page='signup'] .signupFormInner h1 { margin:0 0 .85rem; }
+body[data-page='signup'] #signupForm { gap:.6rem .85rem; }
+body[data-page='signup'] .signupAccountType { grid-column:1/-1; margin:0; }
+body[data-page='signup'] .signupAccountChoices { display:flex; flex-wrap:wrap; gap:.45rem; }
+body[data-page='signup'] .signupAccountChoices label { display:flex; align-items:center; padding:.45rem .75rem; border-radius:99px; gap:.4rem; white-space:nowrap; }
+body[data-page='signup'] .signupAccountChoices input { margin:0; }
+body[data-page='signup'] #signupOrganizerFields:not([hidden]) { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem .85rem; }
+body[data-page='signup'] .signupFieldGroup .signupError { min-height:1.15em; margin:0; font-size:.73rem; line-height:1.15; }
+body[data-page='signup'] .signupInputWrap { min-height:42px; }
+body[data-page='signup'] .signupPasswordGuide { margin:0; }
+body[data-page='signup'] .signupPasswordGuide summary { cursor:pointer; color:#7c402c; font-weight:700; font-size:.8rem; }
+body[data-page='signup'] .signupPasswordGuide .signupPasswordHelp { margin:.35rem 0; }
+body[data-page='signup'] .signupTermsGroup { margin:0; }
+body[data-page='signup'] .signupLoginPrompt { margin:.55rem 0 0; }
+@media (max-width: 520px) {
+  body[data-page='signup'] #signupOrganizerFields:not([hidden]) { grid-template-columns:minmax(0,1fr); gap:.55rem; }
+}

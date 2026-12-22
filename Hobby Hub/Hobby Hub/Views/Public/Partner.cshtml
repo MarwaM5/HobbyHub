@@ -1,6 +1,6 @@
 @model System.Collections.Generic.List<Hobby_Hub.ViewModels.Catalog.CatalogCategoryViewModel>
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-@{ Layout = null; }<!doctype html>
+@{ Layout = null; var organizer = (Hobby_Hub.Models.Organizer)ViewData["Organizer"]!; }<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -15,101 +15,40 @@
     <link href="../../shared/css/layout.css" rel="stylesheet" />
     <link href="../contact/contact.css" rel="stylesheet" />
     <link href="partner.css" rel="stylesheet" />
+    <link href="/pages/organizer/organizer.css" rel="stylesheet" />
   </head>
-  <body data-page="partner" data-root="../../">
+  <body class="organizerPage" data-page="partner" data-root="../../">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
-    <div id="hhNavbar"></div>
-    <main class="contactPage">
-      <section class="contactHero">
-        <div class="contactHeroCopy">
-          <p class="contactEyebrow"><span></span> LET’S CREATE SOMETHING TOGETHER</p>
-          <h1>Bring your activities<br /><em>to HobbyHub.</em></h1>
-          <p>
-            Share your classes, events and training with curious people ready to discover their next passion.
-          </p>
-          <div class="contactPromise">
-            <span class="promiseIcon">♡</span
-            ><span
-              ><strong>Your expertise. Their next adventure.</strong
-              ><small>One request, a clear agreement, and a community ready to learn.</small></span
-            >
-          </div>
-        </div>
-        <div class="contactHeroArt" aria-hidden="true">
-          <div class="contactArtCircle"></div>
-          <div class="contactArtOrbit"></div>
-          <div class="contactNote noteMain">
-            <span class="noteIcon">✉</span><strong>Let your passion grow</strong
-            ><small>Teach. Inspire. Connect.</small>
-          </div>
-          <div class="contactNote noteSmall"><span>✦</span> Made for creators</div>
-          <div class="contactDoodle doodleOne">✳</div>
-          <div class="contactDoodle doodleTwo">♡</div>
-        </div>
-      </section>
-
-      <section class="contactContent">
-        <div class="contactInfoColumn">
-          <p class="contactSectionLabel">SUBMIT YOUR ACTIVITY</p>
-          <h2>Great activities.<br />The right people.</h2>
-          <p class="contactIntro">
-            Whether you’re a studio, instructor or activity organizer, help someone turn curiosity into a new
-            hobby.
-          </p>
-          <div class="contactInfoCard">
-            <span class="infoIcon">01</span>
-            <div>
-              <h3>Tell us your idea</h3>
-              <p>Share the activity, schedule, image and participation details in one request.</p>
-            </div>
-          </div>
-          <div class="contactInfoCard">
-            <span class="infoIcon peachIcon">02</span>
-            <div>
-              <h3>Agree before we publish</h3>
-              <p>Our team reviews your request and contacts you to confirm the details, dates and fees.</p>
-            </div>
-          </div>
-          <div class="contactInfoCard">
-            <span class="infoIcon">03</span>
-            <div>
-              <h3>Welcome your participants</h3>
-              <p>
-                Once approved and any display fees are received, your activity is scheduled for publication.
-              </p>
-            </div>
-          </div>
-          <div class="contactNoteBox">
-            <span>✦</span>
-            <p>
-              <strong>Your meeting. Your expertise.</strong><br />Online activities use Zoom. Create your
-              meeting and share the details below; enrolled members join through HobbyHub.
-            </p>
-          </div>
-          <a
-            class="contactDirectLink"
-            href="https://wa.me/962785477413"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Questions? Chat with our team ↗</a
-          >
-        </div>
-
+    <div class="organizerShell">
+    @await Html.PartialAsync("~/Views/Organizer/_OrganizerSidebar.cshtml")
+    <div class="organizerContent">
+    @await Html.PartialAsync("~/Views/Organizer/_OrganizerHeader.cshtml")
+    <main class="contactPage partnerWorkspace">
+      <header class="organizerHero partnerPageHeading">
+        <div><h1>New activity</h1><p>Share the activity you’d like to host.</p></div>
+      </header>
+      <ol class="partnerSubmissionSteps" aria-label="What happens after you submit">
+        <li aria-current="step"><span>1</span> Submit details</li>
+        <li><span>2</span> HobbyHub reviews</li>
+        <li><span>3</span> Get your offer</li>
+      </ol>
+      <section class="contactContent partnerFormContent">
         <div class="contactFormCard">
           <div class="formHeading">
             <span class="formHeadingIcon">↗</span>
             <div>
-              <h2>Submit your activity</h2>
-              <p>Give us the details. We’ll review your request and confirm the next steps with you.</p>
+              <h2>Activity request</h2>
             </div>
           </div>
-          <form id="contactForm" novalidate>
+          <form id="contactForm" data-organizer-id="@organizer.OrganizerId" novalidate>
             @Html.AntiForgeryToken()
+            <details class="partnerContactDisclosure">
+              <summary><span>Organizer contact details</span><span>@organizer.BusinessName</span></summary>
             <div class="formRow">
               <div class="fieldGroup">
                 <label for="contactName">Your name <span>*</span></label
                 ><input
-                  id="contactName"
+                  id="contactName" value="@organizer.ContactName" readonly
                   name="name"
                   type="text"
                   placeholder="e.g. Alex Morgan"
@@ -121,7 +60,7 @@
               <div class="fieldGroup">
                 <label for="contactEmail">Email address <span>*</span></label
                 ><input
-                  id="contactEmail"
+                  id="contactEmail" value="@organizer.Email" readonly
                   name="email"
                   type="email"
                   placeholder="you@example.com"
@@ -133,12 +72,12 @@
             </div>
             <input type="hidden" id="contactTopic" name="topic" value="list-activity" />
             <fieldset id="contactBusinessFields" class="contactBusinessFields" hidden>
-              <legend>Tell us about your organization</legend>
+              <legend class="organizerSrOnly">Organization details</legend>
               <div class="formRow">
                 <div class="fieldGroup">
                   <label for="contactBusinessName">Organization / business name <span>*</span></label
                   ><input
-                    id="contactBusinessName"
+                    id="contactBusinessName" value="@organizer.BusinessName" readonly
                     name="businessName"
                     maxlength="150"
                     autocomplete="organization"
@@ -147,7 +86,7 @@
                 <div class="fieldGroup">
                   <label for="contactPhone">Contact phone <span>*</span></label
                   ><input
-                    id="contactPhone"
+                    id="contactPhone" value="@organizer.Phone" readonly
                     name="phone"
                     maxlength="10"
                     type="tel"
@@ -161,28 +100,11 @@
                   <small class="fieldError" id="phoneError" aria-live="polite"></small>
                 </div>
               </div>
-              <p>We’ll review your proposal and contact you before approving any publication or placement.</p>
+              <p><a href="/organizer/profile">Edit contact details in Profile →</a></p>
             </fieldset>
+            </details>
             <fieldset id="contactActivityFields" class="contactBusinessFields contactActivityFields" hidden>
-              <legend>Your proposed activity</legend>
-              <p>Share your proposal. HobbyHub’s admin reviews and approves the final listing.</p>
-              <div class="requestPricing">
-                <strong>Clear fees, before you submit</strong>
-                <p>
-                  Booking commission applies only to paid bookings made through HobbyHub. Free attendance does
-                  not mean free publication for the organizer.
-                </p>
-                <div id="requestTariffs" class="requestTariffs"></div>
-                <p id="requestFeePreview" aria-live="polite">
-                  Enter the ticket price below to see the booking split.
-                </p>
-                <p>
-                  Homepage placement is optional and has a <b>separate daily rate</b>, for both free and paid
-                  activities. It uses exactly the same display period as your listing. Review the calculated
-                  total below. The admin sends the final offer using your selected contact method; publication
-                  needs your approval. Placement does not guarantee bookings.
-                </p>
-              </div>
+              <legend>Activity details</legend>
               <div class="formRow">
                 <div class="fieldGroup">
                   <label for="request-title">Activity title *</label
@@ -245,7 +167,7 @@
                   />
                 </div>
                 <div class="fieldGroup">
-                  <label for="request-priceJod">Price per participant (JOD; 0 = free) *</label
+                  <label for="request-priceJod">Price per participant (JOD) *</label
                   ><input
                     id="request-priceJod"
                     data-request-field="priceJod"
@@ -253,7 +175,9 @@
                     required
                     min="0"
                     step="0.001"
+                    aria-describedby="request-price-help"
                   />
+                  <small id="request-price-help">Enter 0 for a free activity.</small>
                 </div>
               </div>
               <div class="formRow">
@@ -339,14 +263,15 @@
                 </div>
               </div>
               <div class="fieldGroup">
-                <label for="request-location">Venue / address *</label
+                <label for="request-location">Venue address *</label
                 ><input
                   id="request-location"
                   data-request-field="location"
+                  aria-describedby="request-location-help"
                   type="text"
                   required
                   maxlength="300"
-                />
+                /><small id="request-location-help">Include the venue, street and city. Enrolled participants can open it in Google Maps.</small>
               </div>
               <div id="requestOnlineInfo" class="requestOnlineInfo" hidden>
                 <div id="requestZoomFields" hidden>
@@ -426,21 +351,7 @@
                   hidden
                 />
               </div>
-              <fieldset class="requestFollowUp">
-                <legend>How should the admin contact you?</legend>
-                <div class="fieldGroup">
-                  <label for="requestContactMethod">Preferred method</label
-                  ><select id="requestContactMethod">
-                    <option value="email">Email — using the address above</option>
-                    <option value="phone">Phone call — using the mobile above</option>
-                    <option value="whatsapp">WhatsApp — using the mobile above</option>
-                  </select>
-                </div>
-                <p>
-                  The admin sends your final offer and payment instructions through this channel. You reply to
-                  approve or decline. No activity is published just because you submit this form.
-                </p>
-              </fieldset>
+              <input type="hidden" id="requestContactMethod" value="email">
               <fieldset id="requestPayout" class="requestFollowUp" hidden>
                 <legend>Where should your booking proceeds be paid?</legend>
                 <p>
@@ -453,10 +364,9 @@
                     ><input id="payoutName" maxlength="120" />
                   </div>
                   <div class="fieldGroup">
-                    <label for="payoutMethod">Receiving method</label
-                    ><select id="payoutMethod">
-                      <option value="cliq">CliQ</option>
-                    </select>
+                    <span class="partnerFieldLabel">Receiving method</span>
+                    <p class="partnerFixedMethod">CliQ</p>
+                    <input id="payoutMethod" type="hidden" value="cliq">
                   </div>
                 </div>
                 <div class="formRow">
@@ -465,20 +375,24 @@
                     ><input id="payoutProvider" maxlength="100" placeholder="Your bank or wallet provider" />
                   </div>
                   <div class="fieldGroup">
-                    <label id="payoutIdentifierLabel" for="payoutIdentifier">CliQ alias, registered email or mobile *</label
-                    ><input id="payoutIdentifier" maxlength="80" placeholder="0791234567" />
+                    <label id="payoutIdentifierLabel" for="payoutIdentifier">Payout IBAN *</label
+                    ><input id="payoutIdentifier" maxlength="45" placeholder="JO…" aria-describedby="payoutHint" />
                   </div>
                 </div>
                 <small id="payoutHint" aria-live="polite"
-                  >Receiving details only. Never enter a card number, PIN, password or OTP.</small
+                  >Enter the Jordanian IBAN where you want to receive your booking proceeds.</small
                 >
               </fieldset>
-              <label class="requestCheck"
-                ><input type="checkbox" id="requestTerms" required /> I have reviewed the <span data-booking-commission>15%</span> paid-booking
-                commission, the free-activity publication fee when applicable, and the additional homepage fee
-                when selected. I understand the admin must confirm the final offer with me. Submission is a
-                request, not publication.</label
-              >
+              <div class="requestPricing">
+                <strong>Estimated fees</strong>
+                <div id="requestTariffs" class="requestTariffs"></div>
+                <p id="requestFeePreview" aria-live="polite">Enter the ticket price to see the booking split.</p>
+              </div>
+              <label class="requestCheck partnerAgreement">
+                <input type="checkbox" id="requestTerms" required />
+                <span><strong>I understand the fees and review process.</strong>
+                <span>Paid bookings include a <span data-booking-commission>15%</span> commission. Listing and homepage fees apply where indicated. HobbyHub reviews the request with you before publication.</span></span>
+              </label>
             </fieldset>
             <div class="fieldGroup">
               <label for="contactMessage">Your message / additional notes</label
@@ -512,17 +426,11 @@
         </div>
       </section>
 
-      <section class="contactBottom">
-        <div class="bottomSpark">✦</div>
-        <div>
-          <p class="contactSectionLabel">KEEP EXPLORING</p>
-          <h2>Let’s make room for your next great activity.</h2>
-          <p>Bring your knowledge, your creativity and your community. We’ll help people find you.</p>
-        </div>
-        <span class="bottomHeart">♡</span>
-      </section>
+
     </main>
-    <div id="hhFooter"></div>
+    @await Html.PartialAsync("~/Views/Organizer/_OrganizerFooter.cshtml")
+    </div>
+    </div>
     <div id="hhModals"></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="../../shared/js/data.js"></script>
