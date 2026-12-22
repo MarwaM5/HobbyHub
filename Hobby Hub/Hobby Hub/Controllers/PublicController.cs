@@ -1,3 +1,4 @@
+using Hobby_Hub.Models;
 using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Catalog;
 using Hobby_Hub.ViewModels.Catalog;
@@ -22,15 +23,11 @@ public class PublicController(CatalogReadService catalog, PublishedActivityReadS
     [HttpGet("/pages/contact/contact.html")]
     public async Task<IActionResult> Contact([FromQuery] string? from)
     {
-        var member = from == "member" && User.Identity?.IsAuthenticated == true
+        var member = from == "member" && User.Identity?.IsAuthenticated == true && !User.IsInRole(AccountRoles.Organizer)
             ? await memberIdentity.GetAsync(User)
             : null;
         return View(member);
     }
-
-    [HttpGet("/pages/partner/partner.html")]
-    public async Task<IActionResult> Partner(CancellationToken cancellationToken) =>
-        View(await catalog.GetCategoriesAsync(cancellationToken));
 
     [HttpGet("/pages/privacy/privacy.html")]
     public IActionResult Privacy() => View();

@@ -9,5 +9,6 @@ namespace Hobby_Hub.Models
         public bool IsDeactivated => LockoutEnd == DisabledUntil;
 
         public bool MustChangePassword { get; set; }
+        public DateTimeOffset? NotificationsReadThrough { get; set; }
     }
 }

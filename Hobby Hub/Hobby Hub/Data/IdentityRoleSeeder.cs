@@ -7,7 +7,7 @@ namespace Hobby_Hub.Data
     {
         public static async Task SeedAsync(RoleManager<IdentityRole> roleManager)
         {
-            string[] roleNames = [AccountRoles.Admin, AccountRoles.User];
+            string[] roleNames = [AccountRoles.Admin, AccountRoles.User, AccountRoles.Organizer];
 
             foreach (var roleName in roleNames)
             {

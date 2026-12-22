@@ -1,0 +1,124 @@
+@using Hobby_Hub.Services.Activities
+@model Hobby_Hub.ViewModels.Activities.OrganizerRequestDetails
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = Model.Title;
+    var offer = Model.Status == "Review" ? null : Model.Offer;
+    var awaitingReply = Model.Status == "AwaitingReply";
+    var expired = offer is not null && ActivityOfferService.HasExpired(offer.PublishAt, DateTime.UtcNow);
+    var fees = (offer?.ListingFeeFils ?? 0) + (offer?.HomepageFeeFils ?? 0);
+    var payoutIban = ActivitySubmissionRules.JordanianIban(Model.PayoutIdentifier);
+    var payoutMessage = TempData["PayoutMessage"] as string;
+    var payoutError = TempData["PayoutError"] as string;
+    string Amman(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, ActivitySubmissionRules.Amman).ToString("dd MMM yyyy, HH:mm");
+    string Money(long fils) => $"JOD {fils / 1000m:N3}";
+}
+
+<a href="/organizer/activities">← Back to your activities</a>
+<header class="organizerRequestHeader">
+    <div class="organizerCardHeading">
+        <h1>@Model.Title</h1>
+        <span class="organizerStatus">@Model.Activity.StatusLabel</span>
+    </div>
+    <p class="organizerOfferNotes">@Model.Description</p>
+    <p><strong>@Model.Activity.ConfirmedBookings of @Model.Activity.Capacity</strong> places booked
+        @if (Model.Status == "Published")
+        {
+            <span> · <a href="/organizer/payments#booking-proceeds">View booking proceeds →</a></span>
+        }
+    </p>
+</header>
+
+@if (TempData["OfferMessage"] is string message)
+{
+    <p class="organizerNotice" role="status">@message</p>
+}
+@if (TempData["OfferError"] is string error)
+{
+    <p class="organizerNotice" role="alert">@error</p>
+}
+
+<section class="organizerCard organizerProfile" aria-labelledby="offerTitle">
+    <h2 id="offerTitle">Publication offer</h2>
+    @if (offer is null)
+    {
+        <p>Your offer will appear here after HobbyHub sends it.</p>
+    }
+    else
+    {
+        <p class="organizerOfferSummary"><strong>@Money(fees)</strong> in publication fees · Version @offer.VersionNumber</p>
+        <details class="organizerRequestDisclosure" open="@(awaitingReply && !expired)">
+            <summary>Offer terms</summary>
+            <dl>
+                <div><dt>Listing starts (Amman)</dt><dd>@Amman(offer.PublishAt)</dd></div>
+                <div><dt>Booking closes (Amman)</dt><dd>@Amman(offer.BookingClosesAt)</dd></div>
+                <div><dt>Ticket price</dt><dd>@Money(offer.TicketPriceFils)</dd></div>
+                <div><dt>Booking commission</dt><dd>@offer.CommissionPercent%</dd></div>
+                <div><dt>Listing fee</dt><dd>@Money(offer.ListingFeeFils)</dd></div>
+                <div><dt>Homepage placement</dt><dd>@(offer.IsHomepageFeatured ? Money(offer.HomepageFeeFils) : "Not included")</dd></div>
+            </dl>
+            @if (fees > 0 && offer.ReceivingMethod is not null)
+            {
+                <details class="organizerRequestDisclosure">
+                    <summary>HobbyHub receiving details</summary>
+                    <dl>
+                        <div><dt>Account holder</dt><dd>@offer.ReceivingAccountName</dd></div>
+                        <div><dt>Method and provider</dt><dd>@offer.ReceivingMethod · @offer.ReceivingProvider</dd></div>
+                        <div><dt>Receiving identifier</dt><dd>@offer.ReceivingAccountNumber</dd></div>
+                    </dl>
+                </details>
+            }
+        </details>
+        @if (awaitingReply && !expired)
+        {
+            <form class="organizerOfferReply" action="/organizer/requests/@Model.RequestId/reply" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="offerId" value="@offer.OfferId">
+                <label for="offerNotes">Notes (required when requesting changes)</label>
+                <textarea id="offerNotes" name="notes" rows="2" maxlength="300"></textarea>
+                <div class="organizerOfferActions">
+                    <button class="hhBtn hhBtnPrimary" name="decision" value="Accepted">Accept offer</button>
+                    <button class="hhBtn hhBtnOutline" name="decision" value="ChangesRequested">Request changes</button>
+                    <button class="hhBtn hhBtnOutline" name="decision" value="Declined">Decline offer</button>
+                </div>
+            </form>
+        }
+        else if (awaitingReply)
+        {
+            <p>This offer expired. Any updated offer will appear here.</p>
+        }
+        else
+        {
+            @if (offer.ReplyChannel == "Portal" && !string.IsNullOrWhiteSpace(offer.ReplyReference))
+            {
+                <div class="organizerRequestMessage">
+                    <h3>@(offer.ReplyDecision == "ChangesRequested" ? "Changes you requested" : "Your reply")</h3>
+                    <p class="organizerOfferNotes">@offer.ReplyReference</p>
+                </div>
+            }
+            @if (offer.ReplyDecision == "Accepted" && fees > 0)
+            {
+                <a class="hhBtn hhBtnOutline" href="/organizer/payments/@Model.RequestId">View invoice →</a>
+            }
+        }
+    }
+</section>
+
+<footer class="organizerRequestFooter">
+    <p>Submitted @Amman(Model.Activity.SubmittedAt) (Amman)</p>
+    @if (Model.CanEditPayout)
+    {
+        <details class="organizerRequestDisclosure" open="@(payoutError is not null)" id="payout-details">
+            <summary>@(payoutIban is null ? "Add payout IBAN" : "Edit payout account")</summary>
+            @if (payoutError is not null) { <p role="alert">@payoutError</p> }
+            <form class="organizerPayoutFields" method="post" action="/organizer/requests/@Model.RequestId/payout-details">
+                @Html.AntiForgeryToken()
+                <label>Account holder<input name="holder" value="@Model.PayoutHolder" required maxlength="120"></label>
+                <label>Bank or wallet provider<input name="provider" value="@Model.PayoutProvider" required maxlength="100"></label>
+                <label>Your payout IBAN<input name="identifier" value="@payoutIban" placeholder="JO…" required maxlength="45"></label>
+                <div><button class="hhBtn hhBtnOutline" type="submit">Save payout account</button></div>
+            </form>
+        </details>
+        @if (payoutMessage is not null) { <p role="status">@payoutMessage</p> }
+    }
+</footer>

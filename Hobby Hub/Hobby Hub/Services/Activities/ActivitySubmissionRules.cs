@@ -83,8 +83,19 @@ public static class ActivitySubmissionRules
             Regex.IsMatch(meetingId ?? "", @"\A[0-9]{9,11}\z");
     }
 
-    private static string? ValidatePayout(ActivitySubmissionForm form) =>
-        form.PayoutMethod == "cliq" ? ValidateReceivingDetails(form.PayoutName, form.PayoutProvider, form.PayoutMethod, form.PayoutIdentifier) : "Use CliQ for payouts.";
+    internal static string? JordanianIban(string? input)
+    {
+        var normalized = input?.Replace(" ", "").ToUpperInvariant();
+        return normalized is not null && Regex.IsMatch(normalized, @"^JO[0-9]{2}[A-Z0-9]{26}$") ? normalized : null;
+    }
+
+    private static string? ValidatePayout(ActivitySubmissionForm form)
+    {
+        if (form.PayoutMethod != "cliq") return "Use CliQ for payouts.";
+        var iban = JordanianIban(form.PayoutIdentifier);
+        if (iban is null) return "Enter a Jordanian payout IBAN starting with JO.";
+        return ValidateReceivingDetails(form.PayoutName, form.PayoutProvider, form.PayoutMethod, iban);
+    }
 
     public static string? ValidateReceivingDetails(string? name, string? provider, string? method, string? accountNumber)
     {

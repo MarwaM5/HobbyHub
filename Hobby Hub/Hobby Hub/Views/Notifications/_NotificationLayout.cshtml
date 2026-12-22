@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notifications | HobbyHub</title>
+    <link href="/shared/css/base.css" rel="stylesheet">
+    <link href="/shared/css/components.css" rel="stylesheet">
+    <link href="/shared/css/layout.css" rel="stylesheet">
+</head>
+<body data-root="/">
+    @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+    <div class="hhUserApp"><div class="hhUserMain">
+        <div id="hhUserHeaderSlot"></div>
+        <main>@RenderBody()</main>
+        <div id="hhFooter"></div>
+    </div></div>
+    <script src="/shared/js/data.js"></script>
+    <script src="/shared/js/dataService.js"></script>
+    <script src="/shared/js/demo-store.js"></script>
+    <script src="/shared/js/utils.js"></script>
+    <script src="/shared/js/components.js"></script>
+    <script>mountSharedUi({ userApp: true, hideHeading: true });</script>
+</body>
+</html>

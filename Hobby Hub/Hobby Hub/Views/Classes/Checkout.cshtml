@@ -64,7 +64,7 @@
                                  data-cliq-url="/pages/classes/checkout/@Model.Id/cliq">
                             <div class="coFormHeading">
                                 <span>PAYMENT DETAILS</span>
-                                <span class="coSecure">@(sandboxEnabled ? (localDemo ? "CliQ Local Demo" : "CliQ Sandbox") : "CliQ")</span>
+                                <span class="coSecure">@(sandboxEnabled ? (localDemo ? "Payment preview" : "CliQ Sandbox") : "CliQ")</span>
                             </div>
                             <div class="coPaymentAction">
                                 <p class="coDemoNote" id="cliqMessage" role="status">
@@ -82,7 +82,7 @@
                                     }
                                     else if (localDemo)
                                     {
-                                        <text>This test simulates payment on this device.</text>
+                                        <text>Record a payment in the checkout preview.</text>
                                     }
                                     else
                                     {
@@ -91,7 +91,7 @@
                                 </p>
                                 <button class="hhBtn hhBtnPrimary coPay" type="button" id="btnPayEnroll"
                                         data-action="@(checkStatus ? "status" : "start")" disabled="@(!canPay)">
-                                    @(checkStatus ? "Check payment status" : localDemo ? "Simulate payment with CliQ" : "Pay with CliQ") <span>→</span>
+                                    @(checkStatus ? "Check payment status" : localDemo ? "Continue preview" : "Pay with CliQ") <span>→</span>
                                 </button>
                             </div>
                         </section>

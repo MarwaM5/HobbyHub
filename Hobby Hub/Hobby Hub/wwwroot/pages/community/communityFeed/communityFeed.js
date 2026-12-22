@@ -79,7 +79,7 @@
     const open = new Set([...list.querySelectorAll('details[open]')].map(thread => thread.dataset.thread));
     const drafts = new Map([...list.querySelectorAll('[data-reply-post]')].map(form =>
       [form.dataset.replyPost, form.elements.body.value]));
-    list.innerHTML = posts.map((post, index) => `<article class="communityPost" style="--post-accent:${accent};--post-tint:${tint};animation-delay:${(index % 10) * 55}ms">
+    list.innerHTML = posts.map((post, index) => `<article id="post-${post.id}" class="communityPost" style="--post-accent:${accent};--post-tint:${tint};animation-delay:${(index % 10) * 55}ms">
       <div class="communityPostHead">${avatar(post)}<div class="postAuthor"><strong>${e(post.author)}</strong><small>${e(date(post.createdAt))}</small></div></div>
       <p>${e(post.body)}</p>
       <div class="communityPostFoot"><span class="postReplyCount"><span>↩</span>${post.replies.length} ${post.replies.length === 1 ? 'reply' : 'replies'}</span>${helpfulButton(post, post.id)}</div>
@@ -141,6 +141,13 @@
     if (event.target.matches('.postAvatar img')) event.target.remove();
   }, true);
   renderPosts(data.posts);
+  if (/^#post-[0-9]+$/.test(location.hash)) {
+    const post = document.getElementById(location.hash.slice(1));
+    if (post) {
+      post.querySelector('details').open = true;
+      post.scrollIntoView({ block: 'center' });
+    }
+  }
 
  function showCommunityNotice(message){
   let overlay=document.getElementById("communityNoticeOverlay");

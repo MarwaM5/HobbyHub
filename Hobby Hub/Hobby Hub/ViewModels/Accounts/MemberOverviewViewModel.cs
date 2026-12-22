@@ -13,5 +13,5 @@ public record MemberOverviewViewModel(string Name, string Email) : MemberIdentit
 
 public record MemberHobbyViewModel(string Name, string Category, string? Icon, DateTime SavedAt);
 public record MemberEnrollmentViewModel(int ActivityId, string Title, string Type, string Delivery, DateTime BookedAt,
-    DateTime? EndsAt, long PriceFils, bool IsCompleted);
+    DateTime? EndsAt, long PriceFils, bool IsCompleted, string? VenueAddress);
 public record MemberActivityViewModel(string Title, string Detail, DateTime OccurredAt);

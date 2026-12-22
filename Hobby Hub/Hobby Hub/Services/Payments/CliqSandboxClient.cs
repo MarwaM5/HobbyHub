@@ -10,7 +10,7 @@ public class CliqSandboxClient(HttpClient client)
     private const string InitiationPath = PaymentPath + "initiation";
 
     public Task<JsonDocument> InitiateAsync(long amountFils, Guid attemptKey, CancellationToken cancellationToken,
-        string? recipientIban = null)
+        string? recipientIban = null, string? description = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amountFils);
         ArgumentOutOfRangeException.ThrowIfEqual(attemptKey, Guid.Empty);
@@ -21,7 +21,7 @@ public class CliqSandboxClient(HttpClient client)
             ["identifications"] = new { endToEnd = $"HH-{attemptKey:N}" },
             ["remittanceInformation"] = new
             {
-                unstructured = new[] { recipientIban is null ? "HobbyHub activity enrollment" : "HobbyHub sandbox organizer payout" }
+                unstructured = new[] { description ?? (recipientIban is null ? "HobbyHub activity enrollment" : "HobbyHub sandbox organizer payout") }
             }
         };
         if (recipientIban is not null)

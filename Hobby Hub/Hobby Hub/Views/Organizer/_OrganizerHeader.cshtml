@@ -1,0 +1,22 @@
+@{
+    var title = Context.Request.Path.Value switch
+    {
+        "/notifications" => "Notifications",
+        "/organizer" => "Dashboard",
+        "/organizer/activities" => "Your Activities",
+        "/organizer/profile" => "Profile",
+        "/pages/partner/partner.html" => "New activity",
+        var path when path?.StartsWith("/organizer/payments") == true => "Payments & Invoices",
+        _ => "Activity details"
+    };
+}
+<header class="organizerTopbar">
+    <div><span>Organizer workspace</span><strong>@title</strong></div>
+    <nav aria-label="Organizer account">
+        <a href="/notifications" class="hhNotificationLink" data-notification-link aria-label="Notifications" aria-current="@(title == "Notifications" ? "page" : null)">
+            <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg>
+            <span class="hhNotificationBadge" hidden aria-hidden="true"></span>
+        </a>
+        <a class="organizerTopProfile" href="/organizer/profile">Profile</a>
+    </nav>
+</header>

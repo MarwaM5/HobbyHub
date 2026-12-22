@@ -1,0 +1,42 @@
+@model Hobby_Hub.ViewModels.Activities.OrganizerDashboard
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Organizer dashboard";
+}
+<header class="organizerHero organizerDashboardHero" aria-labelledby="organizerTitle">
+    @if (Model.HeroImage is not null)
+    {
+        <img class="organizerDashboardArt" src="@Model.HeroImage" alt="" fetchpriority="high">
+    }
+    <div>
+        <p class="organizerKicker">Your organizer dashboard</p>
+        <h1 id="organizerTitle">@Model.BusinessName</h1>
+        <p>Review your requests and see how your activities are filling up.</p>
+        <a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">New activity <span aria-hidden="true">→</span></a>
+    </div>
+</header>
+<div class="organizerDashboardStats">
+    <a href="/organizer/activities"><span>Activity requests</span><strong>@Model.Activities.Count</strong><small>View all activities <span aria-hidden="true">↗</span></small></a>
+    <a href="/organizer/activities?view=review"><span>In review</span><strong>@Model.Activities.Count(row => row.Status == "Review" || (row.Status == "AwaitingReply" && !row.OfferAvailable))</strong><small>Track requests <span aria-hidden="true">↗</span></small></a>
+    <a href="/organizer/activities?view=booked"><span>Confirmed bookings</span><strong>@Model.Activities.Sum(row => row.ConfirmedBookings)</strong><small>View booked activities <span aria-hidden="true">↗</span></small></a>
+</div>
+<section class="organizerCard" aria-labelledby="organizerActivities">
+    <div class="organizerCardHeading"><h2 id="organizerActivities">Recent activities</h2><a href="/organizer/activities">View all →</a></div>
+    @if (Model.Activities.Count == 0)
+    {
+        <p>Your submitted activities will appear here.</p>
+    }
+    else
+    {
+        <ul class="organizerActivities organizerDashboardList">
+            @foreach (var activity in Model.Activities.Take(5))
+            {
+                <li><a href="/organizer/requests/@activity.RequestId">
+                    <span><strong>@activity.Title</strong><small>@activity.ConfirmedBookings of @activity.Capacity seats booked</small></span>
+                    <span class="organizerStatus">@activity.StatusLabel</span>
+                    <span aria-hidden="true">→</span>
+                </a></li>
+            }
+        </ul>
+    }
+</section>

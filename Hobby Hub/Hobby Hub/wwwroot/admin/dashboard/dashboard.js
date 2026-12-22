@@ -54,12 +54,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const income = [['Booking commissions',r.settlement.commissionFils], ['Homepage placement',r.homepageIncomeFils], ['Advertising',0], ['Listing & other services',r.listingIncomeFils]];
     const incomeTotal = Math.max(1,...income.map(x=>x[1]));
     const task = (label,count,note,key,tab) => `<a class="dbTask" href="${route(key,tab)}"><span><strong>${label}</strong><small>${note}</small></span><b>${count}</b><span aria-hidden="true">→</span></a>`;
-    return `<header class="dbHeading"><div><p class="adminEyebrow">PLATFORM OVERVIEW</p><h2>Your HobbyHub dashboard</h2><p class="adminMuted">Current totals and the work waiting for you.</p></div><div class="dbTopActions"><a class="adminBtn" href="${buildUrl('partner')}">＋ Activity</a><a class="adminBtn" href="${route('adminCatalog','hobbies')}" title="Communities are created with hobbies">＋ Community</a></div></header>
+    return `<header class="dbHeading"><div><h2>Your HobbyHub dashboard</h2><p class="adminMuted">Current totals and the work waiting for you.</p></div><div class="dbTopActions"><a class="adminBtn" href="${route('adminCatalog','hobbies')}" title="Communities are created with hobbies">＋ Community</a></div></header>
       <section aria-label="Platform statistics" class="dbStats">${stat('Users',r.users,'adminUsers')}${stat('Listed activities',r.listed,'adminActivities','activities&listed=true')}${stat('Bookings',r.totalBookings,'adminPayments','payments')}${stat('Communities',r.communities,'adminCommunities')}</section>
       <section aria-label="Money overview" class="dbMoneyGrid">${moneyCard('HobbyHub earnings',earnings,'Actual commissions and verified service fees','payments','＋')}${moneyCard('Organizer shares to pay',r.settlement.outstandingFils,'All outstanding shares; payable after activity ends','payouts','↗')}${moneyCard('Display fees to collect',r.pendingFeesFils,'Accepted offers awaiting payment','receipts','▤')}</section>
       <div class="dbMainGrid"><section class="adminPanel"><div class="dashboardSectionTitle"><h2>Needs your attention</h2><a href="${route('adminDashboard','inbox')}">Open inbox →</a></div>${task('Activity requests',r.requests,'Requests still being reviewed or prepared','adminDashboard','inbox')}${task('Unread messages',r.unread,'General enquiries waiting to be read','adminDashboard','inbox')}${task('Display payments to verify',r.pendingFees,'Confirm incoming fees before publication','adminPayments','receipts')}${task('Organizer payments ready',r.settlement.ready,'Activities ended; ready to review and settle','adminPayments','payouts')}${task('Draft activities',r.drafts,'Activities not published yet','adminActivities','activities')}</section>
       <section class="adminPanel"><div class="dashboardSectionTitle"><h2>Booking statistics</h2><a href="${route('adminPayments','payments')}">View bookings →</a></div><p class="adminMuted">${r.totalBookings} total bookings</p><div class="dbBookingBars">${breakdown.map(([label,count,color])=>`<div class="dbBarRow"><div><span>${label}</span><strong>${count}</strong></div><div class="dashboardIncomeTrack"><span class="${color}" style="width:${r.totalBookings ? count/r.totalBookings*100 : 0}%"></span></div></div>`).join('')}</div><h3 class="dbIncomeTitle">Earnings breakdown</h3><p class="adminMuted">Collected income belonging to HobbyHub.</p>${income.map(([label,value])=>`<div class="dbBarRow"><div><span>${label}</span><strong>${e(fmt(value))}</strong></div><div class="dashboardIncomeTrack"><span class="coral" style="width:${value/incomeTotal*100}%"></span></div></div>`).join('')}</section></div>`;
   };
+  const requestedId = new URLSearchParams(location.search).get("request");
+  let openedRequest = false;
   u.start({
     page: 'dashboard',
     bind: (host, state, refresh) => {
@@ -67,6 +69,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         await refreshRecords();
         refresh();
       });
+      if (!openedRequest && /^\d+$/.test(requestedId || '')) {
+        const request = host.querySelector('[data-saved-request="' + requestedId + '"]');
+        if (request) {
+          openedRequest = true;
+          request.click();
+        }
+      }
       const panel = host.querySelector('#generalMessages');
       panel?.addEventListener('toggle', () => markMessagesRead(panel));
       if (panel && location.hash === '#generalMessages') {

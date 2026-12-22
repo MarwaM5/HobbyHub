@@ -1056,3 +1056,141 @@ body[data-admin-page="activities"] .adminRowActions { flex-wrap: wrap; min-width
   border-top-color: #ebc6af;
 }
 .adminFooter a:hover { color: #903a26; text-underline-offset: .2em; }
+.requestCurrent label, .requestCurrent summary, .requestCurrent details strong { font-weight: 750; color: var(--hhText); }
+.requestReplyNote {
+  padding: .85rem 1rem; margin: .8rem 0; border: 1px solid var(--hhBorder);
+  border-radius: 12px; background: #fff3e9; color: var(--hhText);
+  overflow-wrap: anywhere;
+}
+.requestReplyNote strong, .requestReplyNote small { display: block; }
+.requestReplyNote p { margin: .4rem 0 0; white-space: pre-wrap; color: inherit; }
+/* Management workspace */
+body.hhAdmin { background:#f4eee5; --hhText:#302720; --hhMuted:#64574d; --hhBorder:#e1d2c2; }
+.hhAdmin .adminSidebar { background:#2d2523; border-color:#554039; padding-inline:14px; }
+.hhAdmin .adminBrand { border-bottom:1px solid #59433b; margin-bottom:1rem; padding-bottom:1rem; }
+.hhAdmin .hhLogoName { color:#ffd0b6; }
+.hhAdmin .hhLogoTag, .hhAdmin .adminAccount p { color:#e6c4b1; }
+.hhAdmin .adminSidebar .adminNav a, .hhAdmin .adminSidebar .adminAccount a { color:#fae8df; font-weight:630; border-radius:11px; }
+.hhAdmin .adminSidebar a:hover { background:#4e3831; color:#fff; }
+.hhAdmin .adminSidebar a.isActive { background:#fbd5bf; color:#64291c; box-shadow:inset 3px 0 #d96f48; }
+.hhAdmin .adminNavDot { background:#ba8c77; }
+.hhAdmin .adminSidebar .isActive .adminNavDot { background:#9e4029; }
+.hhAdmin .adminHeader { background:#fffdf9; border-color:#ddc9b6; box-shadow:0 4px 17px #4f32250f; }
+.hhAdmin .adminHeader h1 { font-size:1.35rem; font-weight:800; letter-spacing:-.025em; color:#31251f; }
+.hhAdmin .adminHeader p,.hhAdmin .adminMuted { color:#66564b; }
+.hhAdmin .adminPanel,.hhAdmin .adminStat,.hhAdmin .dbMetric,.hhAdmin .adminDialog {
+  background:#fffdf9; border-color:#ddcbbb; box-shadow:0 10px 25px #5134240b;
+}
+.hhAdmin label,.hhAdmin th,.hhAdmin .adminPanelHead h2 { color:#392b23; font-weight:750; }
+.hhAdmin .adminTable thead th { background:#f0dfcf; }
+.hhAdmin .adminTable :is(td,th) { border-color:#e6d7c8; }
+.hhAdmin .adminTable tbody tr:hover { background:#fcf0e5; }
+.hhAdmin .adminTabs { border-bottom-color:#d4baaa; }
+.hhAdmin .adminContent .adminBtn:not(.secondary) { background:#a8432b; border-color:#a8432b; color:#fff; }
+.hhAdmin .adminContent .adminBtn:not(.secondary):hover { background:#7d311f; border-color:#7d311f; }
+.hhAdmin .adminFooter { background:#ede1d3; border-color:#d8c2af; }
+.hhAdmin .dbHeading {
+  position:relative; gap:1rem; overflow:hidden; isolation:isolate; padding:clamp(1.2rem,4vw,2.8rem);
+  border:1px solid #6e4a38; border-radius:21px;
+  background:linear-gradient(110deg,#382820 30%,#694b3b 100%); color:#fff8f0;
+}
+.hhAdmin .dbHeading::before { content:""; position:absolute; inset:0 0 0 58%; z-index:-1; opacity:.3; background:url('/shared/assets/logo/logo-icon.svg') right 2rem center / 12rem auto no-repeat; }
+.hhAdmin .dbHeading h2 { color:#fff9f1; font-family:Georgia,serif; font-size:clamp(1.8rem,4vw,3.15rem); }
+.hhAdmin .dbHeading .adminEyebrow,.hhAdmin .dbHeading .adminMuted { color:#ffd7bf; }
+.hhAdmin .dbHeading .adminBtn { background:#ffd5bb !important; border-color:#ffd5bb !important; color:#54271b !important; }
+.hhAdmin .dbMetric:hover { border-color:#a65237; background:#fff4e9; }
+.hhAdmin .adminBrand .hhLogoTag { white-space: normal; line-height: 1.35; display: block; max-width: 10rem; }
+.hhAdmin .adminBrand .hhLogo > span:last-child { min-width: 0; }
+/* Coral accents on warm translucent surfaces */
+body.hhAdmin { background:#fff7f1; --hhText:#2e251f; --hhMuted:#63524a; --hhBorder:#e9cdbd; }
+.hhAdmin .adminSidebar { background:linear-gradient(160deg,#ffe4d4,#fff2e9 55%,#fbd5c4); border-color:#e6ab93; }
+.hhAdmin .adminBrand { border-color:#e9bba5; }
+.hhAdmin .hhLogoName { color:#823622; }
+.hhAdmin .hhLogoTag,.hhAdmin .adminAccount p { color:#694336; }
+.hhAdmin .adminSidebar .adminNav a,.hhAdmin .adminSidebar .adminAccount a { color:#512e25; font-weight:700; }
+.hhAdmin .adminSidebar a:hover { background:#ffd9c9; color:#722b1b; }
+.hhAdmin .adminSidebar a.isActive { color:#722b1b; background:#fffaf6; box-shadow:inset 4px 0 #d76043,0 3px 12px #9f48231a; font-weight:800; }
+.hhAdmin .adminHeader { background:#fffcf9ed; border-color:#edc8b6; backdrop-filter:blur(14px); }
+.hhAdmin .adminTabs { gap:.65rem; border:0; }
+.hhAdmin .adminTabs button { background:#fffdf9; border:1px solid #dab7a6; color:#5a3427; font-weight:750; padding:.6rem 1rem; }
+.hhAdmin .adminTabs button[aria-selected='true'] { color:#fff; background:#933c29; border-color:#933c29; box-shadow:0 2px 7px #933c292e; }
+.hhAdmin .dbHeading { background:linear-gradient(115deg,#ffebd9,#ffd8c8); border-color:#edb49f; color:#31241e; }
+.hhAdmin .dbHeading h2 { color:#31241e; }
+.hhAdmin .dbHeading .adminEyebrow,.hhAdmin .dbHeading .adminMuted { color:#713b2b; }
+.hhAdmin .dbHeading .adminBtn { background:#a23e28 !important; border-color:#a23e28 !important; color:#fff !important; }
+.hhAdmin .adminPanelHead h2,.hhAdmin .adminField label,.hhAdmin .adminDialogHead h2,.hhAdmin .adminDialog summary { color:#31241e; font-weight:800; }
+.hhAdmin .adminFormActions { gap:.75rem; flex-wrap:wrap; }
+.hhAdmin .adminSettingsForm > button { justify-self:start; padding-inline:1.25rem; }
+.hhAdmin .adminToken { gap:1rem; flex-wrap:wrap; }
+.adminColorActions { display:flex; align-items:center; flex-wrap:wrap; gap:.85rem; }
+.hhAdmin .adminColorActions .adminBtn { min-height:38px; padding:.4rem .8rem; }
+.adminRequestDialog .adminDialogHead { background:#fff1e8; border-color:#efc3ac; }
+.adminRequestDialog .adminDialogBody { background:#fff9f5; }
+.adminRequestDialog .requestProgress { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.5rem; margin:0 0 1rem; }
+.adminRequestDialog .requestProgress li { display:flex; min-width:0; align-items:flex-start; gap:.45rem; border-radius:11px; padding:.6rem; background:#f6eee9; color:#5e4d44; }
+.adminRequestDialog .requestProgress li strong,.adminRequestDialog .requestProgress li small { display:block; }
+.adminRequestDialog .requestProgress li strong { font-weight:800; line-height:1.25; }
+.adminRequestDialog .requestProgress li small { margin-top:.18rem; font-size:.72rem; }
+.adminRequestDialog .requestProgress .requestStepNumber { border-radius:100%; display:grid; flex:0 0 1.3rem; height:1.3rem; place-items:center; font-weight:800; background:#fffaf6; color:#653b2c; }
+.adminRequestDialog .requestProgress .complete { background:#e8f0e3; color:#375436; }
+.adminRequestDialog .requestProgress .current { background:#9e412c; color:#fff; }
+.adminRequestDialog .requestCurrent h3 { margin:0 0 .45rem; font-size:clamp(1.18rem,3vw,1.65rem); color:#382820; }
+.adminRequestDialog .requestCurrent button { margin:.6rem .65rem .4rem 0; }
+.adminRequestDialog .requestCurrent .requestReplyNote { margin-top:.8rem; }
+.adminRequestDialog .requestOfferFacts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.6rem; margin:1.15rem 0 0; }
+.adminRequestDialog .requestOfferFacts > div { padding:.65rem .75rem; background:#fff4ec; border:1px solid #efdbc9; border-radius:10px; }
+.adminRequestDialog .requestOfferFacts .requestOfferTotal { background:#ffe2d3; border-color:#e6a98d; }
+.adminRequestDialog .requestOfferFacts dt { font-weight:750; color:#613726; }
+.adminRequestDialog .requestOfferFacts dd { margin:.15rem 0 0; font-weight:800; }
+@media (max-width: 690px) {
+  .adminRequestDialog .requestProgress { grid-template-columns:repeat(auto-fit,minmax(7.9rem,1fr)); }
+  .adminRequestDialog .requestOfferFacts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.adminRequestDialog .requestActivityFacts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.6rem .9rem; margin:1rem 0 0; }
+.adminRequestDialog .requestActivityFacts > div { border-top:1px solid #ead4c6; padding:.5rem 0; min-width:0; }
+.adminRequestDialog .requestActivityFacts dt { color:#6d3828; font-weight:800; }
+.adminRequestDialog .requestActivityFacts dd { margin:.25rem 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+/* Shared admin surfaces */
+body.hhAdmin {
+  background: radial-gradient(ellipse at 100% 0%,#ffe6d4 0,transparent 34rem),#fcf5ee;
+  --hhText:#35261f; --hhMuted:#665049; --hhBorder:#e9cab8;
+}
+.hhAdmin .adminSidebar { background:linear-gradient(168deg,#fff0e6,#ffdfcb 64%,#ffd2b9); border-color:#ecc3ad; }
+.hhAdmin .adminSidebar a.isActive {
+  background:linear-gradient(105deg,#ffad79,#ffc59d); box-shadow:0 5px 14px #b5542621;
+  color:#5b2819; border-radius:99px;
+}
+.hhAdmin .adminSidebar :is(.adminNav,.adminAccount) a { padding-inline:.9rem; }
+.hhAdmin .adminHeader { background:#fffaf6e8; border-color:#edccb9; }
+.hhAdmin .adminPanel,.hhAdmin .adminStat,.hhAdmin .adminDialog {
+  border-color:#ecd1c0; border-radius:18px; background:#fffdf9; box-shadow:0 10px 23px #6a3b230a;
+}
+.hhAdmin .adminPanelHead {
+  margin-bottom:1rem; padding-bottom:.8rem; border-bottom:1px solid #f1d9ca;
+}
+.hhAdmin .adminPanelHead h2 { letter-spacing:-.018em; }
+.hhAdmin .adminTable thead th { background:#ffeade; color:#573325; }
+.hhAdmin .adminTabs button { border-radius:99px; }
+.hhAdmin .adminTabs button[aria-selected='true'] { color:#5e2a1b; background:#ffd7bf; border-color:#de9b7e; box-shadow:inset 0 -2px #b45838; }
+.hhAdmin .adminContent .adminBtn:not(.secondary) { border-radius:12px; }
+.hhAdmin .adminFooter { background:#fff0e4; }
+.hhAdmin .dbHeading { background:linear-gradient(107deg,#ffc59e,#ffecdb 72%); border-color:#efbb9b; padding:clamp(1.35rem,3vw,2.4rem); }
+.hhAdmin .dbHeading h2 { font-family:var(--fontAccent); font-size:clamp(2.5rem,5vw,4.25rem); font-weight:700; letter-spacing:0; color:#914020; }
+.hhAdmin .dbHeading h2 + p { color:#58382b; }
+.hhAdmin .dbHeading .adminBtn { border-radius:99px; }
+.hhAdmin .dbStats .dbMetric { background:#ffdfd6; border-color:#f1c1b2; }
+.hhAdmin .dbStats .dbMetric:nth-child(2) { background:#ffe4cf; border-color:#efc9af; }
+.hhAdmin .dbStats .dbMetric:nth-child(3) { background:#ffedde; border-color:#efd2bd; }
+.hhAdmin .dbStats .dbMetric:nth-child(4) { background:#ffdbc1; border-color:#efbda2; }
+.hhAdmin .dbStats .dbMetric strong { font-size:clamp(1.75rem,4vw,2.6rem); }
+.hhAdmin .dbMoneyGrid { grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr)); }
+.hhAdmin .dbMoneyGrid .dbMetric { background:#fff0e3; border-color:#efc8ae; }
+.hhAdmin .dbMoneyGrid .dbMetric:first-child { background:linear-gradient(115deg,#ffb482,#ffd0ab); border-color:#eda983; }
+.hhAdmin .dbMoneyGrid .dbMetric:first-child strong { font-size:clamp(1.85rem,4vw,3.1rem); }
+.hhAdmin .dbMetric p,.hhAdmin .dbMetric small { color:#613c2d; }
+.hhAdmin .dbMetric:hover { border-color:#bb6950; box-shadow:0 9px 19px #ae563526; }
+body.hhAdmin .hhNotificationsHeading { background:linear-gradient(110deg,#ffc8a7,#ffeee1); color:#48291f; border:1px solid #edb69b; }
+body.hhAdmin .hhNotificationsHeading h1,body.hhAdmin .hhNotificationsHeading p { color:#613124; }
+.hhAdmin .adminRequestDialog .requestCurrent { border-left:4px solid #d46b4c; }
+@media(max-width:760px) { .hhAdmin .dbMoneyGrid { grid-template-columns:1fr; } }
+.hhAdmin .adminHeader { background:linear-gradient(105deg,#ffddc6,#fff1e3 82%); border-color:#e5ab8f; box-shadow:0 5px 16px #7c432212; }

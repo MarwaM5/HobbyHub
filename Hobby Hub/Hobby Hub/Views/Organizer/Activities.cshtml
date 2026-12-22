@@ -1,0 +1,33 @@
+@model Hobby_Hub.ViewModels.Activities.OrganizerDashboard
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Your Activities";
+    var filter = ViewData["ActivityFilter"] as string;
+}
+<header class="organizerHero">
+    <div><h1>Your Activities</h1><p>Track publication requests and confirmed registrations.</p></div>
+    <a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">New activity →</a>
+</header>
+<nav class="organizerActivityFilters" aria-label="Activity filters">
+    <a href="/organizer/activities" aria-current="@(filter is not ("review" or "booked") ? "page" : null)">All activities</a>
+    <a href="/organizer/activities?view=review" aria-current="@(filter == "review" ? "page" : null)">In review</a>
+    <a href="/organizer/activities?view=booked" aria-current="@(filter == "booked" ? "page" : null)">With bookings</a>
+</nav>
+@if (Model.Activities.Count == 0)
+{
+    <section class="organizerCard organizerProfile"><h2>@(filter is "review" or "booked" ? "No matching activities" : "No activity requests yet")</h2></section>
+}
+else
+{
+    <ul class="organizerTileGrid">
+        @foreach (var activity in Model.Activities)
+        {
+            <li class="organizerCard organizerTile">
+                <span class="organizerStatus">@activity.StatusLabel</span>
+                <h2>@activity.Title</h2>
+                <p><strong>@activity.ConfirmedBookings</strong> of @activity.Capacity places booked</p>
+                <a class="hhBtn hhBtnOutline" href="/organizer/requests/@activity.RequestId">View details <span class="organizerSrOnly">for @activity.Title</span> →</a>
+            </li>
+        }
+    </ul>
+}

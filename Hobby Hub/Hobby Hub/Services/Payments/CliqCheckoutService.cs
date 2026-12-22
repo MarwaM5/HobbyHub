@@ -40,7 +40,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
             return new("review", "The payment attempt could not be verified.");
 
         if (attempt.ExecutionMode == "Demo")
-            return new("pending", "Waiting for the simulated payment to complete…");
+            return new("pending", "Waiting for the checkout preview…");
 
         // Claim the persisted attempt before making the request. Concurrent clicks reuse the existing attempt.
         var claimed = await database.PaymentTransactions
@@ -108,7 +108,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
                 return new("pending", "CliQ returned a status. Your enrollment is still awaiting payment verification.");
 
             if (enableSimulation)
-                return new("simulationAvailable", "JoPACC accepted this sandbox request. You can simulate payment approval for this demo.");
+                return new("simulationAvailable", "JoPACC accepted the request. Confirm your Sandbox payment below.");
 
             using var confirmation = await sandbox.ConfirmAsync(attempt.AmountFils,
                 Guid.Parse(attempt.PaymentRequestKey), instructionId, token);
@@ -130,7 +130,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         var attempt = await FindAttemptAsync(activityId, accountId, token);
         if (attempt is null) return new("unavailable", "No CliQ attempt exists for this activity.");
         if (attempt is { ExecutionMode: "Demo", Status: "Succeeded", PaymentProvider: "JoPACC" })
-            return new("simulatedConfirmed", "Simulated payment approved. Your enrollment is confirmed.");
+            return new("simulatedConfirmed", "Payment recorded. Your enrollment is confirmed.");
         if (attempt is not { ExecutionMode: "Sandbox", Status: "Pending" })
             return CurrentStatus(attempt);
 
@@ -144,7 +144,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
 
         var payment = await database.PaymentTransactions.SingleAsync(row => row.TransactionId == attempt.TransactionId, token);
         if (payment is { ExecutionMode: "Demo", Status: "Succeeded", PaymentProvider: "JoPACC" })
-            return new("simulatedConfirmed", "Simulated payment approved. Your enrollment is confirmed.");
+            return new("simulatedConfirmed", "Payment recorded. Your enrollment is confirmed.");
         if (payment is not { ExecutionMode: "Sandbox", Status: "Pending" })
             return CurrentStatus(payment);
 
@@ -161,7 +161,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         enrollment.HoldExpiresAt = null;
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
-        return new("simulatedConfirmed", "Simulated payment approved. Your enrollment is confirmed.");
+        return new("simulatedConfirmed", "Payment recorded. Your enrollment is confirmed.");
     }
 
     private async Task<CliqCheckoutStatus> CheckLocalDemoAsync(int activityId, PaymentTransaction attempt,
@@ -175,7 +175,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         var payment = await database.PaymentTransactions.SingleAsync(
             row => row.TransactionId == attempt.TransactionId, token);
         if (payment.Status == "Succeeded")
-            return new("confirmed", "Simulated payment complete. Your enrollment is confirmed.");
+            return new("confirmed", "Preview complete. Your enrollment is confirmed.");
         if (payment.Status != "Pending") return CurrentStatus(payment);
 
         var enrollment = await database.Enrollments.SingleAsync(row => row.EnrollmentId == payment.EnrollmentId, token);
@@ -190,7 +190,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         }
         else if (now < payment.StartedAt.AddSeconds(4))
         {
-            return new("pending", "Waiting for the simulated payment to complete…");
+            return new("pending", "Waiting for the checkout preview…");
         }
         else
         {
@@ -204,7 +204,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return payment.Status == "Succeeded"
-            ? new("confirmed", "Simulated payment complete. Your enrollment is confirmed.")
+            ? new("confirmed", "Preview complete. Your enrollment is confirmed.")
             : new("unavailable", "The seat hold expired. Reload checkout to try again.");
     }
 
@@ -217,7 +217,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
             _ => new("pending", "Your payment is awaiting verification.")
         };
 
-    private static bool MatchesAttempt(JsonElement instruction, PaymentTransaction attempt) =>
+    internal static bool MatchesAttempt(JsonElement instruction, PaymentTransaction attempt) =>
         Guid.TryParse(attempt.PaymentRequestKey, out var attemptKey) &&
         instruction.TryGetProperty("identifications", out var identifiers) &&
         ReadIdentifier(identifiers, "endToEnd") == $"HH-{attemptKey:N}" &&
@@ -227,7 +227,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var amountJod) &&
         amountJod == attempt.AmountFils / 1000m;
 
-    private static string? ReadIdentifier(JsonElement root, string property) =>
+    internal static string? ReadIdentifier(JsonElement root, string property) =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(property, out var field) &&
         field.ValueKind == JsonValueKind.String && field.GetString() is { Length: > 0 and <= 160 } value &&
         !string.IsNullOrWhiteSpace(value) ? value : null;

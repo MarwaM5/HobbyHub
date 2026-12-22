@@ -3,6 +3,7 @@ namespace Hobby_Hub.Models
     public class Organizer
     {
         public int OrganizerId { get; set; }
+        public string? IdentityUserId { get; set; }
         public string BusinessName { get; set; } = string.Empty;
         public string? ContactName { get; set; }
         public string Email { get; set; } = string.Empty;

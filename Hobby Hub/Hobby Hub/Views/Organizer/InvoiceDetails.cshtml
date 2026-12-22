@@ -1,0 +1,103 @@
+@using Hobby_Hub.Services.Activities
+@model Hobby_Hub.ViewModels.Activities.OrganizerInvoicePage
+@{
+    Layout = "_OrganizerLayout";
+    ViewData["Title"] = "Publication invoice";
+    var bill = Model.Bill;
+    var offer = bill.Offer;
+    string Money(long fils) => $"JOD {fils / 1000m:N3}";
+    string Amman(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, ActivitySubmissionRules.Amman).ToString("dd MMM yyyy, HH:mm");
+}
+<a href="/organizer/payments">← Back to Payments &amp; Invoices</a>
+<header class="organizerHero"><div><p class="organizerKicker">Publication invoice · @bill.Number</p><h1>@bill.Title</h1></div></header>
+<div class="organizerInvoiceGrid">
+<section class="organizerCard organizerInvoicePaper" aria-labelledby="publicationInvoice">
+    <header class="organizerCardHeading">
+        <div><p class="organizerKicker">Issued by HobbyHub</p><h2 id="publicationInvoice">Publication invoice</h2></div>
+        <strong>@bill.Number</strong>
+    </header>
+    <dl class="organizerInvoiceDates">
+        <div><dt>Issued (Amman)</dt><dd>@Amman(bill.Invoice?.IssuedAt ?? offer.RepliedAt!.Value)</dd></div>
+        <div><dt>Due (Amman)</dt><dd>@Amman(bill.Invoice?.DueAt ?? offer.PublishAt)</dd></div>
+    </dl>
+    <table class="organizerInvoiceTable">
+        <thead><tr><th scope="col">Description</th><th scope="col">Amount</th></tr></thead>
+        <tbody>
+            <tr><td>Listing fee</td><td>@Money(offer.ListingFeeFils)</td></tr>
+            <tr><td>Homepage placement fee</td><td>@Money(offer.HomepageFeeFils)</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">Invoice total</th><td>JOD @bill.Amount.ToString("N3")</td></tr></tfoot>
+    </table>
+    <p><a href="/organizer/requests/@bill.RequestId">View activity request →</a></p>
+</section>
+<section class="organizerCard organizerProfile organizerPayCard" aria-labelledby="paymentSummary">
+    <div class="organizerCardHeading">
+        <h2 id="paymentSummary">Publication payment</h2>
+        @if (Model.CanStart || Model.CanCheck || bill.Payment?.PaymentProvider == "JoPACC")
+        {
+            <span class="organizerStatus">CliQ Sandbox</span>
+        }
+    </div>
+    <p class="organizerPayAmount">JOD @bill.Amount.ToString("N3")</p>
+    <p class="organizerPayState">@bill.StatusLabel</p>
+    @if (TempData["PublicationMessage"] is string message)
+    {
+        <p class="organizerNotice" role="status">@message</p>
+    }
+    @if (Model.CanStart || Model.CanCheck)
+    {
+        <form class="organizerOfferReply" method="post" action="/organizer/payments/@bill.RequestId">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="offerId" value="@offer.OfferId">
+            <div class="organizerOfferActions">
+                @if (Model.CanStart)
+                {
+                    <button class="hhBtn hhBtnPrimary" name="operation" value="start">Pay with CliQ →</button>
+                }
+                else if (Model.CanSimulate)
+                {
+                    <button class="hhBtn hhBtnPrimary" name="operation" value="simulate">Confirm Sandbox payment →</button>
+                }
+                else
+                {
+                    <button class="hhBtn hhBtnPrimary" name="operation" value="check">Check payment status</button>
+                }
+            </div>
+        </form>
+    }
+    else if (bill.Payment is { Status: "Succeeded" } receipt)
+    {
+        <h3>Payment receipt</h3>
+        <dl>
+            <div><dt>Method</dt><dd>@receipt.Method</dd></div>
+            @if (receipt.ConfirmedAt is DateTime confirmedAt)
+            {
+                <div><dt>Recorded (Amman)</dt><dd>@Amman(confirmedAt)</dd></div>
+            }
+            @if ((receipt.ProviderInstructionId ?? receipt.TransferReference) is string reference)
+            {
+                <div><dt>Reference</dt><dd>@reference</dd></div>
+            }
+        </dl>
+
+    }
+    else if (bill.Payment is not null)
+    {
+        <p class="organizerNotice">Contact HobbyHub about this payment before trying again.</p>
+    }
+    else if (ActivityOfferService.HasExpired(offer.PublishAt, DateTime.UtcNow))
+    {
+        <p class="organizerNotice">The payment deadline passed. Contact HobbyHub for an updated offer.</p>
+    }
+    else if (offer.ReceivingMethod is not null)
+    {
+        <h3>HobbyHub receiving account</h3>
+        <p>Use these details to pay through your bank or wallet. HobbyHub will verify the transfer.</p>
+        <dl>
+            <div><dt>Account holder</dt><dd>@offer.ReceivingAccountName</dd></div>
+            <div><dt>Method and provider</dt><dd>@offer.ReceivingMethod · @offer.ReceivingProvider</dd></div>
+            <div><dt>Receiving identifier</dt><dd>@offer.ReceivingAccountNumber</dd></div>
+        </dl>
+    }
+</section>
+</div>

@@ -55,6 +55,9 @@ public class AccountDemoController(
             return Redirect(TemporaryPasswordMiddleware.ChangePasswordPath);
         }
 
+        if (await users.IsInRoleAsync(user, AccountRoles.Organizer))
+            return Redirect("/organizer");
+
         if (Url.IsLocalUrl(form.ReturnUrl))
         {
             return LocalRedirect(form.ReturnUrl);
@@ -77,7 +80,8 @@ public class AccountDemoController(
     }
 
     [HttpGet("/pages/signup/signup.html")]
-    public IActionResult Signup() => View(new SignupViewModel());
+    public IActionResult Signup(bool registerAsOrganizer = false) =>
+        View(new SignupViewModel { RegisterAsOrganizer = registerAsOrganizer });
 
     [HttpPost("/pages/signup/signup.html")]
     [ValidateAntiForgeryToken]
@@ -86,6 +90,17 @@ public class AccountDemoController(
         if (!ModelState.IsValid)
         {
             return View(form);
+        }
+
+        var role = form.RegisterAsOrganizer ? AccountRoles.Organizer : AccountRoles.User;
+        var businessName = form.BusinessName?.Trim();
+        if (form.RegisterAsOrganizer)
+        {
+            if (businessName is not { Length: >= 2 } || !businessName.Any(char.IsLetter))
+                ModelState.AddModelError(nameof(form.BusinessName), "Enter a business or organization name.");
+            if (form.Phone is null || !JordanianMobile.IsValid(form.Phone))
+                ModelState.AddModelError(nameof(form.Phone), JordanianMobile.ErrorMessage);
+            if (!ModelState.IsValid) return View(form);
         }
 
         if (!TryGetPublicOrigin(out var publicOrigin))
@@ -98,7 +113,12 @@ public class AccountDemoController(
         if (user is null)
         {
             user = new ApplicationUser { Email = form.Email, UserName = form.Email };
-            var result = await registration.CreateAsync(user, form.Name, form.Password);
+            var organizer = form.RegisterAsOrganizer ? new Organizer
+            {
+                BusinessName = businessName!, ContactName = form.Name, Email = form.Email.ToLowerInvariant(),
+                Phone = form.Phone!, PreferredContact = "Email", IsActive = true, CreatedAt = DateTime.UtcNow
+            } : null;
+            var result = await registration.CreateAsync(user, form.Name, form.Password, role, organizer);
             if (!result.Succeeded)
             {
                 foreach (var error in result.Errors)
@@ -110,7 +130,7 @@ public class AccountDemoController(
             }
         }
         else if (user.EmailConfirmed || user.MustChangePassword ||
-                 !await users.IsInRoleAsync(user, AccountRoles.User) ||
+                 !await users.IsInRoleAsync(user, role) ||
                  !await users.CheckPasswordAsync(user, form.Password))
         {
             ModelState.AddModelError(nameof(form.Email), "This email can't be used to sign up. Try logging in.");
@@ -130,7 +150,7 @@ public class AccountDemoController(
         TempData["SignupMessage"] = sent
             ? "Check your email for a link to confirm your account."
             : "We couldn't send the confirmation email. Submit the form again with the same email and password to retry.";
-        return RedirectToAction(nameof(Signup));
+        return RedirectToAction(nameof(Signup), new { registerAsOrganizer = form.RegisterAsOrganizer ? true : (bool?)null });
     }
 
     [HttpGet("/pages/signup/confirm-email")]

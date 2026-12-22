@@ -89,9 +89,9 @@ async function initHome() {
   document.querySelectorAll('[data-route="quiz"]').forEach((link) => {
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      const destination = isLoggedIn()
-        ? buildUrl("quiz", "?u=1")
-        : buildUrl("login");
+      const organizer = document.getElementById("accountSession")?.dataset.isOrganizer === "true";
+      const destination = organizer ? buildUrl("discover") :
+        isLoggedIn() ? buildUrl("quiz", "?u=1") : buildUrl("login");
       window.location.href = destination;
     });
   });

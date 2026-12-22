@@ -7,6 +7,14 @@ public class SignupViewModel
     private string name = string.Empty;
     private string email = string.Empty;
 
+    public bool RegisterAsOrganizer { get; set; }
+
+    [StringLength(150)]
+    public string? BusinessName { get; set; }
+
+    [StringLength(10)]
+    public string? Phone { get; set; }
+
     [Required(ErrorMessage = "Please enter your full name.")]
     [StringLength(120, MinimumLength = 2, ErrorMessage = "Enter a name between 2 and 120 characters.")]
     public string Name

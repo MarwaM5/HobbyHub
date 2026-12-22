@@ -40,7 +40,7 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
             orderby enrollment.CreatedAt descending
             select new MemberEnrollmentViewModel(activity.ActivityId, activity.Title,
                 activity.ActivityType, activity.Delivery, enrollment.ConfirmedAt ?? enrollment.CreatedAt,
-                endsAt, enrollment.BookedPriceFils, endsAt != null && endsAt <= now))
+                endsAt, enrollment.BookedPriceFils, endsAt != null && endsAt <= now, activity.VenueAddress))
             .ToListAsync(cancellationToken);
 
         var goals = database.Goals.Where(goal => goal.UserId == profile.UserId);

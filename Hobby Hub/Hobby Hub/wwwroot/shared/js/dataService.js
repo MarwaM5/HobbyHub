@@ -1421,6 +1421,15 @@ function validateOrganizerPayout(values) {
   const result = SettlementService.validateRecipient({ ...values, checkedWithOrganizer: true });
   return { ...result, checkedWithOrganizer: false };
 }
+function validateActivityPayout(values) {
+  const raw = String(values.identifier ?? '').trim();
+  const normalized = raw.replace(/ /g, '').toUpperCase();
+  if (!/^JO[0-9]{2}[A-Z0-9]{26}$/.test(normalized)) {
+    throw Error('Enter a Jordanian payout IBAN starting with JO.');
+  }
+  return validateOrganizerPayout({ ...values, identifier: normalized });
+}
+
 function calculateRequestSchedule(first, last, days) {
   const start = new Date(first + 'T00:00:00Z'),
     end = new Date(last + 'T00:00:00Z');
