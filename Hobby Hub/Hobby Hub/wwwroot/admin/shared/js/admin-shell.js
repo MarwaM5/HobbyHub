@@ -21,6 +21,22 @@
     ['settings', 'Settings', 'Platform theme and supported website content', 'adminSettings'],
     ['notifications', 'Notifications', '', null],
   ];
+  const iconPaths = {
+    dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+    users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-4 M16 3a4 4 0 0 1 0 8',
+    catalog: 'M12 6c-3-2-6-3-9-2v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-3-1-6 0-9 2v15',
+    activities: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M16 8l-2 6-6 2 2-6z',
+    communities: 'M21 11a7 7 0 0 1-7 7h-3l-5 3v-5a7 7 0 0 1 4-12h4a7 7 0 0 1 7 7z M9 10h7 M9 13h4',
+    payments: 'M3 7h18v13H3z M7 4h10 M3 11h18 M7 16h3',
+    bookings: 'M3 5h18v16H3z M7 3v5 M17 3v5 M3 10h18 M7 15h3 M14 15h3',
+    settings: 'M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4',
+    logout: 'M11 4H4v16h7 M10 12h11m-4-4 4 4-4 4',
+    earnings: 'M3 3v18h18 M6 16l5-5 4 3 6-7',
+    invoice: 'M5 3h14v18l-3-2-4 2-4-2-3 2z M9 8h6 M9 12h6',
+  };
+  function icon(key) {
+    return `<svg class="adminIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${iconPaths[key]}"></path></svg>`;
+  }
   const esc = (value) => escapeHtml(value ?? '—');
   let toastTimer = 0,
     viewCounter = 0,
@@ -124,11 +140,11 @@
         .slice(0, 6)
         .map(
           ([key, label, , route]) =>
-            `<a href="${buildUrl(route)}" class="${key === section[0] ? 'isActive' : ''}" ${key === section[0] ? 'aria-current="page"' : ''}><span class="adminNavDot" aria-hidden="true"></span>${esc(label)}</a>`,
+            `<a href="${buildUrl(route)}" class="${key === section[0] ? 'isActive' : ''}" ${key === section[0] ? 'aria-current="page"' : ''}>${icon(key)}${esc(label)}</a>`,
         )
         .join(
           '',
-        )}</nav><div class="adminAccount"><p>ACCOUNT</p><a href="${buildUrl('adminSettings')}" class="${section[0] === 'settings' ? 'isActive' : ''}" ${section[0] === 'settings' ? 'aria-current="page"' : ''}><span class="adminNavDot" aria-hidden="true"></span>Settings</a><a data-account-logout href="${buildUrl('login')}"><span aria-hidden="true">↪</span>Log out</a></div></aside>`;
+        )}</nav><div class="adminAccount"><p>ACCOUNT</p><a href="${buildUrl('adminSettings')}" class="${section[0] === 'settings' ? 'isActive' : ''}" ${section[0] === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}Settings</a><a data-account-logout href="${buildUrl('login')}">${icon('logout')}Log out</a></div></aside>`;
     document.getElementById('adminHeaderSlot').innerHTML =
       `<header class="adminHeader"><button class="adminMenu" id="adminMenuToggle" aria-label="Toggle admin navigation" aria-controls="adminSidebar" aria-expanded="false">☰</button><div><h1>${esc(section[1])}</h1><p>${esc(section[2])}</p></div><div class="hhAdminHeaderActions">${renderNotificationLink()}<button class="adminIdentity" id="adminIdentity" aria-label="Admin account"><span class="adminAvatar">A</span><strong>Admin</strong></button></div></header>`;
     mountNotificationBadge();
@@ -318,7 +334,7 @@
     render();
   }
   window.mountAdminUi = mount;
-  window.AdminUI = Object.freeze({ mount, start, panel, stats, table, badge, dialog, detail, toast, esc, pretty });
+  window.AdminUI = Object.freeze({ mount, start, panel, stats, table, badge, dialog, detail, toast, esc, pretty, icon });
   window.addEventListener('pagehide', () => {
     clearTimeout(toastTimer);
     views.clear();
