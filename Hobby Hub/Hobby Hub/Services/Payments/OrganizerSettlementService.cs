@@ -157,7 +157,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
 
     public async Task<DashboardSettlementTotals> ReadDashboardTotalsAsync(CancellationToken token)
     {
-        var payments = await ConfirmedPayments().Where(payment => payment.Mode == "External").ToListAsync(token);
+        // Bookings are paid through CliQ Sandbox, so these totals include test payments. The dashboard labels them.
+        var payments = await ConfirmedPayments().ToListAsync(token);
         var activityIds = payments.Select(payment => payment.ActivityId).Distinct().ToArray();
         var unsettledActivities = await database.Activities.AsNoTracking()
             .Where(activity => activityIds.Contains(activity.ActivityId) && activity.OrganizerId != null &&
@@ -170,7 +171,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             }).ToListAsync(token);
 
         var paymentsByActivity = payments.ToLookup(payment => payment.ActivityId);
-        var now = DateTime.UtcNow;
+        var now = previewClock.UtcNow;
         var ready = 0;
         long outstanding = 0;
         foreach (var activity in unsettledActivities)
