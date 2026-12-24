@@ -71,6 +71,23 @@ public class CliqSandboxClient(HttpClient client)
         }, new Guid(keyBytes), cancellationToken);
     }
 
+    // The sandbox accepts any instruction ID, so an accepted confirmation is not proof that money moved.
+    public async Task<bool> IsConfirmationAcceptedAsync(long amountFils, Guid attemptKey, string instructionId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await ConfirmAsync(amountFils, attemptKey, instructionId, cancellationToken);
+            return CliqCheckoutService.ReadIdentifier(response.RootElement, "totalResult") == "Accepted" &&
+                CliqCheckoutService.ReadIdentifier(response.RootElement, "confirmationId") is not null;
+        }
+        catch (Exception error) when (error is HttpRequestException or JsonException ||
+            error is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
     private async Task<JsonDocument> SendAsync(HttpMethod method, string path, object? body, Guid? idempotencyKey,
         CancellationToken cancellationToken)
     {

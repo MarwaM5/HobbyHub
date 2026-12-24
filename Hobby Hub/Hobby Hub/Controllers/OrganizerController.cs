@@ -167,8 +167,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         if (bill is null) return NotFound();
         var payable = bill.Invoice?.Status is null or "Issued" &&
             !ActivityOfferService.HasExpired(bill.Offer.PublishAt, DateTime.UtcNow);
-        var canCheck = payable && checkout.Enabled && bill.Payment is
-            { ExecutionMode: "Sandbox", Status: "Pending", ProviderMessageId: not null, ProviderInstructionId: not null };
+        var canCheck = payable && checkout.Enabled && PublicationCheckoutService.HasStatusReference(bill.Payment);
         return View(new OrganizerInvoicePage(bill, payable && bill.Payment is null && checkout.CanStart(bill.Offer),
             canCheck, canCheck && TempData["PublicationSimulationOffer"] is int approvedId && approvedId == bill.Offer.OfferId,
             payable && checkout.CanResumePayment(bill.Offer, bill.Payment)));

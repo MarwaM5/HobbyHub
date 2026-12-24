@@ -143,6 +143,10 @@ window.AdminRequestFlow = (() => {
     if (stage === 'expired') {
       action = '<h3>Publication window needs review</h3>' + (item.receipt
         ? '<p>Publication fees were already recorded. Review the saved receipt with the organizer before changing the offer.</p>'
+        : ['Pending', 'Unknown'].includes(item.portalPaymentStatus)
+        ? '<p>A CliQ payment for this offer was never completed. Close it before preparing a new version.</p>' +
+          '<label class="adminWorkflowCheck"><input id="sqlNotReceived" type="checkbox"> I checked HobbyHub’s receiving account and this payment was not received.</label>' +
+          '<button class="adminBtn" id="sqlClosePayment">Close unpaid attempt</button>'
         : item.firstSessionPassed
           ? '<p>Ask the organizer to submit a new request with future session dates.</p>'
           : '<p>Update the dates and prepare a new version for the organizer to approve.</p>' +
@@ -285,6 +289,9 @@ window.AdminRequestFlow = (() => {
       reference: get('sqlTransferReference').value, confirmed: get('sqlFunds').checked,
     }));
     get('sqlSchedule')?.addEventListener('click', event => save(event.currentTarget, 'schedule', {}));
+    get('sqlClosePayment')?.addEventListener('click', event => save(event.currentTarget, 'close-payment', {
+      confirmed: get('sqlNotReceived').checked,
+    }));
     get('sqlEdit')?.addEventListener('click', () => editProposal(item, save));
   }
 

@@ -81,6 +81,7 @@ internal static class PaidEnrollmentChecks
         await LateConfirmationChecks.RunAsync(options, activity, members[0], members[1], now);
         await DashboardTotalsChecks.RunAsync(options, activity, members[0]);
         await PublicationRecoveryChecks.RunAsync(options, activity, members[0]);
+        await PaymentCompletionChecks.RunAsync(options, activity, members[0]);
         Console.WriteLine("PASS: atomic paid last seat, same attempt on retry, stored amount, pending state, and expired hold safeguards.");
     }
 

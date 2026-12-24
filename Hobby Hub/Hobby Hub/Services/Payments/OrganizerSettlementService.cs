@@ -336,7 +336,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 account.GetProperty("accountType").GetString() == "cdtrAcct" &&
                 account.GetProperty("mainRoute").GetProperty("schema").GetString() == "IBAN" &&
                 account.GetProperty("mainRoute").GetProperty("address").GetString() == iban);
-            return matched ? new(bookingKey, amountFils, messageId, instructionId) : null;
+            return matched && await sandbox.IsConfirmationAcceptedAsync(amountFils, payoutKey, instructionId, token)
+                ? new(bookingKey, amountFils, messageId, instructionId) : null;
         }
         catch (Exception error) when (error is HttpRequestException or JsonException or
             InvalidOperationException or KeyNotFoundException or FormatException or IndexOutOfRangeException ||

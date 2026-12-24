@@ -53,7 +53,7 @@ internal sealed class LateConfirmationChecks(DbContextOptions<ApplicationDbConte
 
         Require(result.State == "unavailable" && result.Message.Contains("full"), "A full activity refuses a late confirmation");
         RequireStillPending(await ReadBookingAsync(activityId));
-        Require(gateway.Initiations == 1, "A refused confirmation never initiates another payment");
+        Require(gateway is { Initiations: 1, Confirmations: 0 }, "A refused booking never reaches JoPACC confirmation");
     }
 
     private async Task RefusesWhenBookingIsClosed()
@@ -65,7 +65,7 @@ internal sealed class LateConfirmationChecks(DbContextOptions<ApplicationDbConte
 
         Require(result.State == "unavailable" && result.Message.Contains("closed"), "Closed booking refuses a late confirmation");
         RequireStillPending(await ReadBookingAsync(activityId));
-        Require(gateway.Initiations == 1, "A refused confirmation never initiates another payment");
+        Require(gateway is { Initiations: 1, Confirmations: 0 }, "A refused booking never reaches JoPACC confirmation");
     }
 
     private async Task ConfirmsOnceWhenClickedTwice()
@@ -177,9 +177,18 @@ internal sealed class LateConfirmationChecks(DbContextOptions<ApplicationDbConte
     {
         private string statusResponse = "";
         public int Initiations { get; private set; }
+        public int Confirmations { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/instruction/confirmation"))
+            {
+                Confirmations++;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"totalResult":"Accepted","confirmationId":"late-confirmation"}""")
+                };
+            }
             if (request.Method == HttpMethod.Post)
             {
                 Initiations++;

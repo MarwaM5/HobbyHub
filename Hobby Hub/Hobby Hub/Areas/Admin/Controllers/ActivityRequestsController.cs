@@ -167,6 +167,12 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
         return Result(await publication.RecordReceiptAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), form, cancellationToken));
     }
 
+    [HttpPost("/admin/activity-requests/{id:int}/close-payment")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ClosePayment(int id, [FromForm] int offerId, [FromForm] bool confirmed,
+        CancellationToken cancellationToken)
+        => Result(await publicationCheckout.CloseExpiredAsync(id, offerId, confirmed, cancellationToken));
+
     [HttpPost("/admin/activity-requests/{id:int}/schedule")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Schedule(int id, int offerId, CancellationToken cancellationToken)
