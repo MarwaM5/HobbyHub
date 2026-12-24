@@ -79,6 +79,7 @@ internal static class PaidEnrollmentChecks
             "Another member can reserve a seat after the old hold expires");
         await VerifySandboxInitiation(setup, options, activity, members[0], members[1], now);
         await LateConfirmationChecks.RunAsync(options, activity, members[0], members[1], now);
+        await DashboardTotalsChecks.RunAsync(options, activity, members[0]);
         Console.WriteLine("PASS: atomic paid last seat, same attempt on retry, stored amount, pending state, and expired hold safeguards.");
     }
 

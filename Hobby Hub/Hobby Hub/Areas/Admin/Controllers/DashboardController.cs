@@ -43,8 +43,8 @@ public class DashboardController(ApplicationDbContext database, ActivityPreviewC
         var receipts = await (from invoice in database.Invoices.AsNoTracking()
                               where invoice.Status == "Paid" && database.PaymentTransactions.Any(payment =>
                                   payment.InvoiceId == invoice.InvoiceId && payment.Purpose == "PublicationPayment" &&
-                                  payment.ExecutionMode == "External" && payment.Status == "Succeeded" &&
-                                  payment.AmountFils == invoice.ListingChargeFils + invoice.HomepageChargeFils)
+                                  (payment.ExecutionMode == "External" || payment.ExecutionMode == "Demo") &&
+                                  payment.Status == "Succeeded" && payment.AmountFils == invoice.ListingChargeFils + invoice.HomepageChargeFils)
                               select new { invoice.ListingChargeFils, invoice.HomepageChargeFils }).ToListAsync(token);
 
         return Json(new
