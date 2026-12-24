@@ -10,7 +10,9 @@ internal static class PaidEnrollmentChecks
     public static async Task RunAsync(string connectionString)
     {
         var settings = new SqlConnectionStringBuilder(connectionString);
-        if (settings.InitialCatalog != "HobbyHub_CloneImages_06f316b5" || settings.DataSource != "localhost")
+        var isolated = settings.InitialCatalog == "HobbyHub_CloneImages_06f316b5" ||
+            settings.InitialCatalog.StartsWith("HobbyHub_HoldTest_", StringComparison.Ordinal);
+        if (!isolated || settings.DataSource != "localhost")
             throw new InvalidOperationException("Use the isolated HobbyHub acceptance database.");
 
         var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connectionString).Options;
@@ -59,12 +61,24 @@ internal static class PaidEnrollmentChecks
         Require(enrollment.Status == "PendingPayment" && enrollment.ConfirmedAt is null &&
             enrollment.BookedCommissionPercent == 15, "Reserving never confirms the booking");
 
-        var afterExpiry = await Reserve(winner, now.AddMinutes(3));
-        Require(afterExpiry.State == PaidEnrollmentState.NeedsReconciliation && afterExpiry.PaymentId == reservation.PaymentId,
+        // Nothing was sent to JoPACC yet, so the same attempt can resume with a new hold.
+        var resumed = await Reserve(winner, now.AddMinutes(3));
+        Require(resumed.State == PaidEnrollmentState.AlreadyPending && resumed.PaymentId == reservation.PaymentId &&
+            resumed.HoldExpiresAt == now.UtcDateTime.AddMinutes(5), "An unsent attempt resumes with the same payment");
+
+        // Provider references mean JoPACC received the request, so its outcome must be resolved first.
+        await setup.PaymentTransactions.Where(row => row.TransactionId == reservation.PaymentId)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Status, "Pending")
+                .SetProperty(row => row.ProviderMessageId, "fixture-message")
+                .SetProperty(row => row.ProviderInstructionId, "fixture-instruction"));
+        var afterExpiry = await Reserve(winner, now.AddMinutes(6));
+        Require(afterExpiry.State == PaidEnrollmentState.NeedsReconciliation && afterExpiry.PaymentId == reservation.PaymentId &&
+            await setup.PaymentTransactions.CountAsync(row => row.EnrollmentId == original.EnrollmentId) == 1,
             "An expired hold cannot create a second attempt while the earlier payment outcome is unresolved");
-        Require((await Reserve(1 - winner, now.AddMinutes(3))).State == PaidEnrollmentState.Reserved,
+        Require((await Reserve(1 - winner, now.AddMinutes(6))).State == PaidEnrollmentState.Reserved,
             "Another member can reserve a seat after the old hold expires");
         await VerifySandboxInitiation(setup, options, activity, members[0], members[1], now);
+        await LateConfirmationChecks.RunAsync(options, activity, members[0], members[1], now);
         Console.WriteLine("PASS: atomic paid last seat, same attempt on retry, stored amount, pending state, and expired hold safeguards.");
     }
 

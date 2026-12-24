@@ -155,7 +155,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
 
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         if (await MemberAccountStatusService.LockAccountAsync(database, accountId, token) is not { IsDeactivated: false } ||
-            await ActivitySeats.LockAsync(database, activityId, token) is null)
+            await ActivitySeats.LockAsync(database, activityId, token) is not { } activity)
             return new("unavailable", "This enrollment is unavailable.");
 
         var payment = await database.PaymentTransactions.SingleAsync(row => row.TransactionId == attempt.TransactionId, token);
@@ -166,8 +166,20 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
 
         var enrollment = await database.Enrollments.SingleAsync(row => row.EnrollmentId == payment.EnrollmentId, token);
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        if (enrollment.Status != "PendingPayment" || enrollment.HoldExpiresAt is not { } deadline || deadline <= now)
-            return new("unavailable", "This seat hold has expired. The sandbox payment was not simulated.");
+        if (enrollment.Status != "PendingPayment" || enrollment.HoldExpiresAt is not { } deadline)
+            return new("unavailable", "This enrollment is unavailable.");
+
+        // After the hold ends, someone else may have taken the seat. Check again while the activity is locked.
+        if (deadline <= now)
+        {
+            if (!await ActivitySeats.IsBookableAsync(database, activity, now, token))
+                return new("unavailable", "Your seat hold ended and booking has closed. Your enrollment was not confirmed.");
+
+            var reserved = await ActivitySeats.Reserved(database.Enrollments, now)
+                .CountAsync(row => row.ActivityId == activityId, token);
+            if (reserved >= activity.Capacity)
+                return new("unavailable", "Your seat hold ended and the activity is now full. Your enrollment was not confirmed.");
+        }
 
         payment.ExecutionMode = "Demo";
         payment.Status = "Succeeded";
