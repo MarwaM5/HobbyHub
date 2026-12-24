@@ -71,7 +71,7 @@ internal static class PublicationRecoveryChecks
         Console.WriteLine("PASS: publication timeout, same-payment recovery, double click, and expired offer.");
     }
 
-    private static async Task<ActivityOffer> AddAcceptedOfferAsync(ApplicationDbContext database, Activity template, UserProfile admin)
+    internal static async Task<ActivityOffer> AddAcceptedOfferAsync(ApplicationDbContext database, Activity template, UserProfile admin)
     {
         var now = DateTime.UtcNow;
         var activity = new Activity

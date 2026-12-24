@@ -85,7 +85,7 @@
         </dl>
 
     }
-    else if (bill.Payment is not null)
+    else if (bill.Payment is { Status: not "Expired" })
     {
         <p class="organizerNotice">Contact HobbyHub about this payment before trying again.</p>
     }

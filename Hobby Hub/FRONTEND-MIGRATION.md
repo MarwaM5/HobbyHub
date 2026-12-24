@@ -164,7 +164,7 @@ The Phase 7 Sandbox client now builds the academy's JOD initiation request, pres
 
 On December 6, also built and ran the unmodified academy sample in a temporary directory. Its checkout page returned HTTP 200. Submitting the sample Basic plan through its own checkout endpoint reached the outbound JoPACC call, then returned local HTTP 500 after its configured 30-second HttpClient timeout. No separate API key is used in the academy sample.
 
-The development Checkout now initiates a CliQ Sandbox attempt from its Pay button. Its ten-minute hold is for Sandbox testing only. The request and response references are persisted, repeated clicks reuse the attempt, and an uncorrelated or missing provider response never confirms the enrollment. A late-result operator workflow and production hold policy remain open.
+The development Checkout now initiates a CliQ Sandbox attempt from its Pay button. Its ten-minute hold is for Sandbox testing only. The request and response references are persisted, repeated clicks reuse the attempt, and an uncorrelated or missing provider response never confirms the enrollment. Late booking confirmation now succeeds only while booking is open and a seat is free. The production hold policy remains open.
 
 Development checkout now defaults to the labeled CliQ Local Demo while testing locally. It records the attempt as Demo, waits about four seconds, and confirms the simulated payment and enrollment together under the activity seat lock. Set CliqSandbox:UseLocalDemo to false in the development configuration to test the academy gateway. An unresolved academy attempt still requires separate verification. The local test does not satisfy the academy gateway acceptance criterion.
 

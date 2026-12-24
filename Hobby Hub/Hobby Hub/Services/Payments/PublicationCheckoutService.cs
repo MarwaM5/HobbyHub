@@ -19,6 +19,10 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
     public bool CanResumePayment(ActivityOffer offer, PaymentTransaction? payment) =>
         CanStart(offer) && payment is not null && CanResume(payment, DateTime.MaxValue);
 
+    // A message ID is enough to ask JoPACC about the payment, even if its first reply was incomplete.
+    public static bool HasStatusReference(PaymentTransaction? payment) => payment is
+        { ExecutionMode: "Sandbox", Status: "Pending" or "Unknown", ProviderMessageId: not null };
+
     private static string? RecipientIban(ActivityOffer offer) =>
         offer.ReceivingMethod == "CliQ" ? ActivitySubmissionRules.JordanianIban(offer.ReceivingAccountNumber) : null;
 
@@ -105,6 +109,7 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
         {
             "Pending" => "Payment request sent to JoPACC. Check its status below.",
             "Failed" => "JoPACC rejected the payment request.",
+            _ when HasStatusReference(payment) => "JoPACC’s reply was incomplete. Check the payment status below.",
             _ => "JoPACC did not return a usable payment reference. Contact HobbyHub before retrying."
         };
     }
@@ -115,8 +120,7 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
         var offer = await CurrentOfferAsync(id, organizerId, offerId, token);
         var invoice = offer is null ? null : await FindInvoiceAsync(offer.OfferId, token);
         var payment = invoice is null ? null : await FindPaymentAsync(invoice.InvoiceId, token);
-        if (offer is null || payment is not { ExecutionMode: "Sandbox", Status: "Pending",
-                ProviderMessageId: not null, ProviderInstructionId: not null })
+        if (offer is null || payment?.ProviderMessageId is null || !HasStatusReference(payment))
             return new("unavailable", "There is no verifiable pending payment for this invoice.");
 
         try
@@ -125,11 +129,22 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
             var root = response.RootElement;
             if (!ReadInstruction(root, out var instruction) ||
                 ReadIdentifier(root, "messageId") != payment.ProviderMessageId ||
-                ReadIdentifier(instruction, "instructionId") != payment.ProviderInstructionId ||
+                ReadIdentifier(instruction, "instructionId") is not { } instructionId ||
+                payment.ProviderInstructionId is not null && instructionId != payment.ProviderInstructionId ||
                 !MatchesAttempt(instruction, payment) || !MatchesRecipient(instruction, RecipientIban(offer)))
                 return new("pending", "JoPACC’s response could not be matched to this invoice.");
             if (ReadIdentifier(root, "totalResult") != "Accepted" || ReadIdentifier(instruction, "result") != "Accepted")
                 return new("pending", "JoPACC has not accepted this payment request.");
+
+            // The amount, request key and recipient matched, so the missing instruction ID is safe to save.
+            if (payment.ProviderInstructionId is null)
+            {
+                await database.PaymentTransactions.Where(row => row.TransactionId == payment.TransactionId &&
+                        row.ProviderInstructionId == null && (row.Status == "Pending" || row.Status == "Unknown"))
+                    .ExecuteUpdateAsync(update => update.SetProperty(row => row.ProviderInstructionId, instructionId)
+                        .SetProperty(row => row.Status, "Pending"), token);
+                await database.Entry(payment).ReloadAsync(token);
+            }
             return new("simulationAvailable", "JoPACC accepted the request. You can confirm the payment below.");
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
@@ -152,6 +167,10 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
         if (invoice is not { Status: "Issued" } || payment is not { Status: "Pending", ExecutionMode: "Sandbox" })
             return "This invoice has already been processed.";
 
+        if (payment.ProviderInstructionId is null || !await sandbox.IsConfirmationAcceptedAsync(payment.AmountFils,
+                Guid.Parse(payment.PaymentRequestKey), payment.ProviderInstructionId, token))
+            return "JoPACC did not accept the confirmation. Check the same payment again shortly.";
+
         payment.ExecutionMode = "Demo";
         payment.Status = "Succeeded";
         payment.ConfirmedAt = DateTime.UtcNow;
@@ -162,12 +181,41 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
         return "Payment recorded. HobbyHub can now schedule your activity.";
     }
 
+    // Nothing closes automatically. The admin first checks that HobbyHub did not receive the money.
+    public async Task<string?> CloseExpiredAsync(int id, int offerId, bool confirmed, CancellationToken token)
+    {
+        if (!confirmed) return "Confirm that HobbyHub did not receive this payment.";
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        var request = await LockRequestAsync(id, token);
+        var offer = await database.ActivityOffers.AsNoTracking().Where(item => item.RequestId == id)
+            .OrderByDescending(item => item.VersionNumber).FirstOrDefaultAsync(token);
+        var now = DateTime.UtcNow;
+        if (request?.ReviewStatus != "AwaitingFees" || offer?.OfferId != offerId ||
+            !ActivityOfferService.HasExpired(offer.PublishAt, now))
+            return "Only an unpaid attempt on an expired offer can be closed.";
+
+        var invoice = await FindInvoiceAsync(offerId, token);
+        var payment = invoice is null ? null : await FindPaymentAsync(invoice.InvoiceId, token);
+        if (invoice?.Status != "Issued" || payment is not { ExecutionMode: "Sandbox", Status: "Pending" or "Unknown" })
+            return "This invoice has no unresolved payment attempt.";
+        if (payment.StartedAt > now.AddSeconds(-20))
+            return "The last request was sent a moment ago. Wait 20 seconds, then try again.";
+
+        payment.Status = "Expired";
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return null;
+    }
+
+    private Task<ActivityRequest?> LockRequestAsync(int id, CancellationToken token) =>
+        database.ActivityRequests
+            .FromSqlInterpolated($"SELECT * FROM dbo.ActivityRequests WITH (ROWLOCK, XLOCK) WHERE RequestId = {id}")
+            .SingleOrDefaultAsync(token);
+
     private async Task<(ActivityRequest Request, ActivityOffer Offer)?> LockCurrentOfferAsync(
         int id, int organizerId, int offerId, CancellationToken token)
     {
-        var request = await database.ActivityRequests
-            .FromSqlInterpolated($"SELECT * FROM dbo.ActivityRequests WITH (ROWLOCK, XLOCK) WHERE RequestId = {id}")
-            .SingleOrDefaultAsync(token);
+        var request = await LockRequestAsync(id, token);
         if (request?.ReviewStatus != "AwaitingFees") return null;
         var offer = await CurrentOfferAsync(id, organizerId, offerId, token);
         return offer is null ? null : (request, offer);

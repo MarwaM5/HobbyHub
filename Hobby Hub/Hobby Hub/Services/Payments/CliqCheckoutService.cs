@@ -116,9 +116,15 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
                 !root.TryGetProperty("instructionsInfo", out var instructions) ||
                 instructions.ValueKind != JsonValueKind.Array || instructions.GetArrayLength() != 1 ||
                 ReadIdentifier(instructions[0], "instructionId") is not { } instructionId ||
-                instructionId != attempt.ProviderInstructionId ||
+                attempt.ProviderInstructionId is not null && instructionId != attempt.ProviderInstructionId ||
                 !MatchesAttempt(instructions[0], attempt))
                 return new("pending", "CliQ status could not be matched to this payment. Check again later.");
+
+            // The first reply can miss the instruction ID. The amount and request key matched, so it is safe to save.
+            if (attempt.ProviderInstructionId is null)
+                await database.PaymentTransactions.Where(payment => payment.TransactionId == attempt.TransactionId &&
+                        payment.ProviderInstructionId == null)
+                    .ExecuteUpdateAsync(update => update.SetProperty(payment => payment.ProviderInstructionId, instructionId), token);
             if (ReadIdentifier(root, "totalResult") != "Accepted" ||
                 ReadIdentifier(instructions[0], "result") != "Accepted")
                 return new("pending", "CliQ returned a status. Your enrollment is still awaiting payment verification.");
@@ -180,6 +186,11 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
             if (reserved >= activity.Capacity)
                 return new("unavailable", "Your seat hold ended and the activity is now full. Your enrollment was not confirmed.");
         }
+
+        // Keep the seat locked here, so JoPACC never confirms a payment for a seat someone else took.
+        if (payment.ProviderInstructionId is null || !await sandbox.IsConfirmationAcceptedAsync(payment.AmountFils,
+                Guid.Parse(payment.PaymentRequestKey), payment.ProviderInstructionId, token))
+            return new("pending", "JoPACC did not accept the confirmation. Check the same payment again shortly.");
 
         payment.ExecutionMode = "Demo";
         payment.Status = "Succeeded";
