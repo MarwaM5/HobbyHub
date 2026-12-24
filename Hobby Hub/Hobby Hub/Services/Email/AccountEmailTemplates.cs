@@ -27,7 +27,7 @@ public static class AccountEmailTemplates
         return $"""
             <!doctype html>
             <html lang="en">
-            <body style="margin:0;background:#FFF8F1;color:#332E2A;font-family:Arial,sans-serif;">
+            <body style="margin:0;background:#f6efe2;color:#3a342e;font-family:Arial,sans-serif;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr><td align="center" style="padding:24px 12px;">
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
@@ -37,7 +37,7 @@ public static class AccountEmailTemplates
                       <h1 style="margin:0 0 12px;font-size:26px;">{title}</h1>
                       <p style="margin:0 0 24px;line-height:1.5;">{description}</p>
                       {passwordLine}
-                      <a href="{safeLink}" style="display:inline-block;background:#ED7052;color:#332E2A;border-radius:8px;padding:14px 22px;font-weight:bold;text-decoration:none;">{button}</a>
+                      <a href="{safeLink}" style="display:inline-block;background:#1f6b50;color:#ffffff;border-radius:999px;padding:14px 22px;font-weight:bold;text-decoration:none;">{button}</a>
                       <p style="margin:24px 0 0;font-size:14px;line-height:1.5;">{footer}</p>
                     </td></tr>
                   </table>

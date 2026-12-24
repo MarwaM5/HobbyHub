@@ -1,0 +1,12 @@
+@model string
+@* The hobby machine beside the log in and sign up forms. The model is the page: "login" or "signup".
+   Decoration only: the forms work without it. The picture is there at once and stays when the 3D machine cannot start.
+   Drawn by animation/shared/hobby-machine.js, connected to the form by animation/shared/hobby-machine-form.js. *@
+<div class="machineScene" aria-hidden="true">
+  <div class="machineDusk"></div>
+  <img class="machinePicture" src="/animation/assets/machine/hobby-machine-@(Model).webp" alt="" width="1200" height="1000">
+  <canvas class="machineCanvas"></canvas>
+  <div class="machineVeil"></div>
+  <div class="machinePhoto"><span></span></div>
+  <div class="machineFlash"></div>
+</div>

@@ -6,11 +6,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Change your password | HobbyHub</title>
-    <link rel="stylesheet" href="/shared/css/base.css">
-    <link rel="stylesheet" href="/shared/css/components.css">
+    @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
     <link rel="stylesheet" href="/pages/login/login.css">
+    <link rel="stylesheet" href="/shared/css/auth.css">
 </head>
-<body>
+<body data-page="changePassword">
     <main class="loginDialogBackdrop">
         <section class="loginForgotDialog" aria-labelledby="changePasswordTitle">
             <h2 id="changePasswordTitle">Change your password</h2>
@@ -39,5 +39,6 @@
             </form>
         </section>
     </main>
+    <script src="/shared/js/language.js"></script>
 </body>
 </html>

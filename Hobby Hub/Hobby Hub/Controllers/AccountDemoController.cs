@@ -171,13 +171,13 @@ public class AccountDemoController(
     {
         if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(token))
         {
-            return BadRequest("This confirmation link is incomplete.");
+            return InvalidConfirmLink();
         }
 
         var user = await users.FindByIdAsync(userId);
         if (user is null || !(await users.ConfirmEmailAsync(user, token)).Succeeded)
         {
-            return BadRequest("This confirmation link is invalid or has expired.");
+            return InvalidConfirmLink();
         }
 
         Response.Headers.CacheControl = "no-store";
@@ -288,6 +288,13 @@ public class AccountDemoController(
     {
         ViewData["ResetPassword"] = form;
         return View(nameof(Login), new LoginViewModel());
+    }
+
+    private IActionResult InvalidConfirmLink()
+    {
+        Response.StatusCode = StatusCodes.Status400BadRequest;
+        ViewData["ConfirmLinkFailed"] = true;
+        return View(nameof(Signup), new SignupViewModel());
     }
 
     private bool TryGetPublicOrigin(out Uri? origin)
