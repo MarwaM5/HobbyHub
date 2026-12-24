@@ -45,4 +45,4 @@ public record OrganizerInvoiceRow(int RequestId, string Title, ActivityOffer Off
 
 public record OrganizerPaymentsPage(IReadOnlyList<OrganizerInvoiceRow> Invoices, IReadOnlyList<OrganizerProceeds> Proceeds);
 
-public record OrganizerInvoicePage(OrganizerInvoiceRow Bill, bool CanStart, bool CanCheck, bool CanSimulate);
+public record OrganizerInvoicePage(OrganizerInvoiceRow Bill, bool CanStart, bool CanCheck, bool CanSimulate, bool CanResume);
