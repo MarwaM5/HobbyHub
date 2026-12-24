@@ -6,10 +6,33 @@ function renderLogo(extraClass = "") {
     <a class="hhLogo ${extraClass}" id="logoLink" href="${buildUrl("home")}" aria-label="HobbyHub home">
       <img class="hhLogoIcon" src="${getRoot()}shared/assets/logo/logo-icon.svg" alt="">
       <span class="hhLogoText">
-        <span class="hhLogoName">${siteInfo.name}</span>
+        <span class="hhLogoName">${siteInfo.name.replace(/Hub$/, "<b>Hub</b>")}</span>
         <span class="hhLogoTag">${siteInfo.tagline}</span>
       </span>
     </a>`;
+}
+
+// زر الليل والنهار: بيظهر بس بالصفحات اللي وصلها التصميم الجديد (اللي عليها data-theme)
+function renderThemeToggle() {
+  const theme = document.documentElement.dataset.theme;
+  if (!theme) return "";
+  return `
+        <button class="hhThemeToggle" type="button" data-theme-toggle aria-label="Dark mode" aria-pressed="${theme === "dark"}"
+                title="${theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}">
+          <svg class="hhSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+          <svg class="hhMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2Z"/></svg>
+        </button>`;
+}
+
+// زر اللغة: بيظهر بس بالصفحات اللي إلها ترجمة (Views/Shared/_Language.cshtml). الشغل نفسه بـ language.js
+function renderLanguageToggle() {
+  const root = document.documentElement;
+  if (!root.dataset.languages) return "";
+  const arabic = root.lang === "ar";
+  return `
+        <button class="hhLanguage" type="button" data-language-toggle aria-label="${arabic ? "Switch to English" : "التبديل إلى العربية"}">
+          <span lang="en" class="${arabic ? "" : "isOn"}">English</span><span lang="ar" class="${arabic ? "isOn" : ""}">العربية</span>
+        </button>`;
 }
 
 // الـ Navbar للزائر. active = اسم الصفحة الحالية لتظليل زرها
@@ -22,12 +45,14 @@ function renderNavbar(active = null) {
   const memberRoutes = { discover: "discoveryFlow", classes: "classesBrowse", groupsIntro: "groups", journey: "journeyApp", ai: "aiApp" };
   const pills = links.map(([key, label]) => `
         <li class="nav-item">
-          <a class="nav-link hhPill ${active === key ? "isActive" : ""}" id="nav${label}" href="${buildUrl(signedIn && session?.isOrganizer !== "true" ? memberRoutes[key] || key : key)}">${label}</a>
+          <a class="nav-link hhPill ${active === key ? "isActive" : ""}" id="nav${label}" href="${buildUrl(isMember() ? memberRoutes[key] || key : key)}">${label}</a>
         </li>`).join("");
   return `
     <nav class="navbar navbar-expand-lg hhNavbar" aria-label="Main navigation">
       <div class="hhContainer d-flex flex-wrap align-items-center">
         ${renderLogo("navbar-brand")}
+        ${renderLanguageToggle()}
+        ${renderThemeToggle()}
         <button class="navbar-toggler ms-auto" type="button" id="btnNavToggle"
                 data-bs-toggle="collapse" data-bs-target="#hhNavMenu"
                 aria-controls="hhNavMenu" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +62,8 @@ function renderNavbar(active = null) {
           <ul class="navbar-nav hhNavPills mx-lg-auto">${pills}</ul>
           <div class="d-flex hhNavActions">
             ${signedIn
-              ? `<a class="hhBtn hhBtnPrimary" href="${buildUrl(dashboardRoute)}">Back to Dashboard</a>`
+              ? `<span class="hhNavAccount">Signed in as <strong>${escapeHtml(signedInMemberName())}</strong> <a data-account-logout href="${buildUrl("home")}">Log out</a></span>
+                 <a class="hhBtn hhBtnPrimary" href="${buildUrl(dashboardRoute)}">Back to Dashboard</a>`
               : `<a class="hhBtn hhBtnWhite" id="btnNavLogin" href="${buildUrl("login")}">Log in</a>
                  <a class="hhBtn hhBtnPrimary" id="btnNavSignup" href="${buildUrl("signup")}">Sign up</a>`}
           </div>
@@ -72,7 +98,7 @@ function renderFooter(memberApp = false) {
       <div class="hhContainer">
         <div class="row gy-4">
           <div class="col-12 col-lg-4">${renderLogo("hhLogoFooter")}</div>
-          ${renderFooterColumn("Explore", [["Discover Hobbies", buildUrl(isLoggedIn() ? "discoveryFlow" : "discover")], ["Classes &amp; Events", buildUrl(isLoggedIn() ? "classesBrowse" : "classes")], ["Communities", buildUrl(isLoggedIn() ? "groups" : "groupsIntro")]])}
+          ${renderFooterColumn("Explore", [["Discover Hobbies", buildUrl(isMember() ? "discoveryFlow" : "discover")], ["Classes &amp; Events", buildUrl(isMember() ? "classesBrowse" : "classes")], ["Communities", buildUrl(isMember() ? "groups" : "groupsIntro")]])}
           ${renderFooterColumn("About", aboutLinks)}
           ${renderFooterColumn("Legal", [["Privacy Policy", buildUrl("privacy")], ["Terms &amp; Conditions", buildUrl("terms")]])}
           ${renderFooterColumn("Follow Us", [["Instagram", "https://www.instagram.com/", true], ["LinkedIn", "https://www.linkedin.com/", true]])}

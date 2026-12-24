@@ -5,21 +5,21 @@
 
 :root {
   /* الألوان الأساسية (نفس صفحة Settings بالأدمن) */
-  --hhPrimary: #ED7052;
-  --hhPrimaryDark: #D95A3B;     /* للـ hover */
-  --hhSecondary: #F6A15A;
-  --hhBg: #FFF8F1;
-  --hhText: #332E2A;
-  --hhMuted: #6B5F57;
-  --hhBorder: #F1DFD0;
-  --hhSuccess: #7DA477;
-  --hhWarning: #E0A63A;
-  --hhError: #C8503E;
-  --hhInfo: #5B8FA8;
+  --hhPrimary: #1E6B52;
+  --hhPrimaryDark: #16523F;     /* للـ hover */
+  --hhSecondary: #E0A83A;
+  --hhBg: #FAF3E8;
+  --hhText: #403A34;
+  --hhMuted: #675F57;
+  --hhBorder: #E4D9C6;
+  --hhSuccess: #2F7D4F;
+  --hhWarning: #B7791F;
+  --hhError: #B3363A;
+  --hhInfo: #0F766E;
   /* خلفيات ناعمة للكروت */
-  --hhTintPink: #FBE3DA;
-  --hhTintOrange: #FCE9D9;
-  --hhTintGreen: #E6EEE2;
+  --hhTintPink: #F4DFE5;
+  --hhTintOrange: #F7E8C9;
+  --hhTintGreen: #DDEBE2;
   /* الخطوط */
   --fontBody: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --fontAccent: 'Caveat', cursive;
@@ -27,14 +27,14 @@
   --radiusBtn: 14px;
   --radiusCard: 22px;
   --radiusPill: 999px;
-  --shadowSoft: 0 6px 24px rgba(237, 112, 82, 0.10);
-  --shadowHover: 0 16px 36px rgba(237, 112, 82, 0.20);
+  --shadowSoft: 0 6px 24px rgba(30, 107, 82, 0.10);
+  --shadowHover: 0 16px 36px rgba(30, 107, 82, 0.20);
   /* مقاسات عامة */
   --navH: 84px;                 /* ارتفاع الـ navbar (الهيرو بيعتمد عليه) */
   --containerMax: 1440px;           /* أقصى عرض (شاشات عادية بتاخد العرض كامل) */
   --pagePadX: clamp(1.25rem, 3.5vw, 3.5rem);  /* الهامش الجانبي: بيكبر مع الشاشة وبيصغر عالموبايل */
   /* Shared rhythm: all feature pages use the same canvas and spacing. */
-  --hhAppBg: #FFFAF5; /* Light warm cream canvas, coordinated with the shared shell. */
+  --hhAppBg: #FBF6ED; /* Light warm cream canvas, coordinated with the shared shell. */
   --hhPageMax: 1440px;
   --hhPageGutter: clamp(1.25rem, 2.8vw, 2.75rem);
   --hhPageSpace: clamp(2rem, 3vw, 3rem);
@@ -122,7 +122,7 @@ a:hover {
   color: var(--hhPrimaryDark);
 }
 :focus-visible {
-  outline: 3px solid rgba(237, 112, 82, 0.45);
+  outline: 3px solid rgba(30, 107, 82, 0.45);
   outline-offset: 3px;
   border-radius: 6px;
 }

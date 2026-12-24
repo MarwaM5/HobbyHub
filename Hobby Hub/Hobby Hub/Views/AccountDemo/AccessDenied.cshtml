@@ -1,0 +1,45 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@using Hobby_Hub.Models
+@inject Hobby_Hub.Services.Accounts.MemberIdentityService MemberIdentity
+@{
+    Layout = null;
+    var account = await MemberIdentity.GetAsync(User);
+    var isAdmin = User.IsInRole(AccountRoles.Admin);
+    var isOrganizer = User.IsInRole(AccountRoles.Organizer);
+    var accountType = isAdmin ? "an admin" : isOrganizer ? "an organizer" : "a member";
+    var workspace = isAdmin ? "/admin/dashboard/dashboard.html" : isOrganizer ? "/organizer" : "/pages/dashboard/dashboard.html";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Different account needed | HobbyHub</title>
+  @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
+  <link rel="stylesheet" href="/pages/login/access-denied.css">
+</head>
+<body data-page="accessDenied" data-root="/">
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+  <div id="hhNavbar"></div>
+  <main class="accessPage">
+    <div class="accessArch" aria-hidden="true"><img src="/animation/assets/living-door.webp" alt="" width="1024" height="1536"></div>
+    <div class="accessWords">
+      <h1 class="placeTitle">This door needs <em>a different key.</em></h1>
+      <p class="placeText">You are signed in as <strong>@account.Name</strong>, @accountType account.
+        @(isAdmin || isOrganizer ? "The quiz, communities and enrollment are for member accounts." : "This page belongs to another type of account.")</p>
+      <div class="placeActions">
+        <form method="post" action="/pages/login/logout">
+          @Html.AntiForgeryToken()
+          <input type="hidden" name="returnUrl" value="@(returnUrl ?? "/")">
+          <button class="hhBtn hhBtnPrimary hhBtnLg" type="submit">Log out and switch account</button>
+        </form>
+        <a class="hhBtn hhBtnOutline hhBtnLg" href="@workspace">Back to my dashboard</a>
+      </div>
+    </div>
+  </main>
+  <div id="hhFooter"></div>
+  <div id="hhModals"></div>
+  @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
+  <script>mountSharedUi();</script>
+</body>
+</html>

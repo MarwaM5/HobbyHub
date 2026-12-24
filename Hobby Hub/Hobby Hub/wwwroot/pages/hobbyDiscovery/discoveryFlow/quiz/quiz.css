@@ -579,11 +579,11 @@
 .quizProgressFill,
 .quizNext:not(:disabled),
 .quizNextBlock .hhBtnPrimary {
-  background: linear-gradient(90deg, var(--hhPrimary), var(--hhSecondary));
+  background: linear-gradient(90deg, var(--hhPrimary), var(--hhPrimaryDark));
   border-color: var(--hhPrimary);
 }
 .quizNext:not(:disabled),
-.quizNextBlock .hhBtnPrimary { color: #281b16; }
+.quizNextBlock .hhBtnPrimary { color: #fff; }
 .discoveryChoice:has(input:checked) { background: #fbe3da; border-color: #c66c55; }
 .quizResultsHead {
   padding: clamp(1.25rem, 4vw, 2.5rem);

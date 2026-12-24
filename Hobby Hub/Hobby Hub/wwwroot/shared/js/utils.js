@@ -81,6 +81,12 @@ function isLoggedIn() {
   return new URLSearchParams(window.location.search).get("u") === "1";
 }
 
+// العضو بس. حساب الأدمن أو المنظّم مسجّل دخول، بس صفحات الأعضاء (الكويز، المجتمعات، الدفع) مش إله
+function isMember() {
+  const accountSession = document.getElementById("accountSession");
+  return accountSession ? accountSession.dataset.isMember === "true" : isLoggedIn();
+}
+
 // أول حرف كبير: capitalize("pink") ← "Pink"
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);

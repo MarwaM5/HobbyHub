@@ -513,9 +513,9 @@
 .discoveryFlowMain .dfLead { max-width: 54ch; margin-block: .9rem 1.1rem; color: #654f43; }
 .discoveryFlowMain .dfHeroActions .hhBtn,
 .discoveryFlowMain .dfBottomCta .hhBtn {
-  background: linear-gradient(90deg, var(--hhPrimary), var(--hhSecondary));
+  background: linear-gradient(90deg, var(--hhPrimary), var(--hhPrimaryDark));
   border-color: var(--hhPrimary);
-  color: #281b16;
+  color: #fff;
 }
 .discoveryFlowMain .dfTrust { margin-top: 14px; }
 .discoveryFlowMain .dfOptional,

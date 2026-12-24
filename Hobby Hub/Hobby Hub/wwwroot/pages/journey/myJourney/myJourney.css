@@ -480,8 +480,8 @@
   background: #fff8e9;
 }
 .myJourneyPage .journeyPrimaryBtn {
-  background: linear-gradient(90deg, var(--hhPrimary), var(--hhSecondary));
-  color: #281b16 !important;
+  background: linear-gradient(90deg, var(--hhPrimary), var(--hhPrimaryDark));
+  color: #fff !important;
 }
 .myJourneyPage .journeyGoalsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .myJourneyPage .journeyGoalCard {

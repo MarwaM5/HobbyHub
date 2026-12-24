@@ -68,14 +68,27 @@ public class AccountDemoController(
     }
 
     [HttpGet("/pages/login/access-denied")]
-    public IActionResult AccessDenied() => StatusCode(StatusCodes.Status403Forbidden, "You don't have permission to open this page.");
+    public IActionResult AccessDenied(string? returnUrl)
+    {
+        if (User.Identity?.IsAuthenticated != true)
+            return RedirectToAction(nameof(Login), new { returnUrl });
+
+        // The page names the open account and offers a safe way to change it.
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+        return View();
+    }
 
     [HttpPost("/pages/login/logout")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Logout()
+    public async Task<IActionResult> Logout(string? returnUrl = null)
     {
         HttpContext.Session.Clear();
         await signIn.SignOutAsync();
+        // "Use a member account": log in again, then continue to the page that was refused.
+        if (Url.IsLocalUrl(returnUrl))
+            return RedirectToAction(nameof(Login), new { returnUrl });
+
         return RedirectToAction("Index", "Home");
     }
 

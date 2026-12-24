@@ -1024,7 +1024,6 @@ body.hhAdmin {
   }
 }
 
-.hhAdmin .hhLogoName { font-weight: 800; letter-spacing: -.025em; }
 .hhAdmin .hhLogoTag { font-size: .6rem; line-height: 1.4; }
 .adminWorkflowCheck { display: flex; align-items: flex-start; gap: 10px; width: 100%; margin: 18px 0; line-height: 1.6; }
 .adminWorkflowCheck input { flex: 0 0 auto; margin-top: .35em; width: 18px; height: 18px; accent-color: var(--hhPrimary); }
@@ -1068,7 +1067,6 @@ body[data-admin-page="activities"] .adminRowActions { flex-wrap: wrap; min-width
 body.hhAdmin { background:#f4eee5; --hhText:#302720; --hhMuted:#64574d; --hhBorder:#e1d2c2; }
 .hhAdmin .adminSidebar { background:#2d2523; border-color:#554039; padding-inline:14px; }
 .hhAdmin .adminBrand { border-bottom:1px solid #59433b; margin-bottom:1rem; padding-bottom:1rem; }
-.hhAdmin .hhLogoName { color:#ffd0b6; }
 .hhAdmin .hhLogoTag, .hhAdmin .adminAccount p { color:#e6c4b1; }
 .hhAdmin .adminSidebar .adminNav a, .hhAdmin .adminSidebar .adminAccount a { color:#fae8df; font-weight:630; border-radius:11px; }
 .hhAdmin .adminSidebar a:hover { background:#4e3831; color:#fff; }
@@ -1092,7 +1090,7 @@ body.hhAdmin { background:#f4eee5; --hhText:#302720; --hhMuted:#64574d; --hhBord
   border:1px solid #6e4a38; border-radius:21px;
   background:linear-gradient(110deg,#382820 30%,#694b3b 100%); color:#fff8f0;
 }
-.hhAdmin .dbHeading::before { content:""; position:absolute; inset:0 0 0 58%; z-index:-1; opacity:.3; background:url('/shared/assets/logo/logo-icon.svg') right 2rem center / 12rem auto no-repeat; }
+.hhAdmin .dbHeading::before { content:""; position:absolute; inset:0 0 0 58%; z-index:-1; opacity:.3; background:url('/shared/assets/logo/logo-icon-dark.svg') right 2rem center / 12rem auto no-repeat; }
 .hhAdmin .dbHeading h2 { color:#fff9f1; font-family:Georgia,serif; font-size:clamp(1.8rem,4vw,3.15rem); }
 .hhAdmin .dbHeading .adminEyebrow,.hhAdmin .dbHeading .adminMuted { color:#ffd7bf; }
 .hhAdmin .dbHeading .adminBtn { background:#ffd5bb !important; border-color:#ffd5bb !important; color:#54271b !important; }
@@ -1103,7 +1101,6 @@ body.hhAdmin { background:#f4eee5; --hhText:#302720; --hhMuted:#64574d; --hhBord
 body.hhAdmin { background:#fff7f1; --hhText:#2e251f; --hhMuted:#63524a; --hhBorder:#e9cdbd; }
 .hhAdmin .adminSidebar { background:linear-gradient(160deg,#ffe4d4,#fff2e9 55%,#fbd5c4); border-color:#e6ab93; }
 .hhAdmin .adminBrand { border-color:#e9bba5; }
-.hhAdmin .hhLogoName { color:#823622; }
 .hhAdmin .hhLogoTag,.hhAdmin .adminAccount p { color:#694336; }
 .hhAdmin .adminSidebar .adminNav a,.hhAdmin .adminSidebar .adminAccount a { color:#512e25; font-weight:700; }
 .hhAdmin .adminSidebar a:hover { background:#ffd9c9; color:#722b1b; }
@@ -1167,7 +1164,6 @@ body.hhAdmin {
   overflow-y: auto;
 }
 .hhAdmin .adminBrand { border-color: var(--hhBorder); }
-.hhAdmin .hhLogoName { color: #904b3b; }
 .hhAdmin .hhLogoTag, .hhAdmin .adminAccount p { color: var(--hhMuted); }
 .hhAdmin .adminSidebar :is(.adminNav,.adminAccount) a {
   padding-inline: .8rem;

@@ -630,8 +630,8 @@
   color: var(--hhPrimary);
 }
 .loginMarkIcon {
-  font-size: 1.8rem;
-  line-height: 1;
+  width: 32px;
+  height: 32px;
 }
 .loginFormInner h1 {
   font-size: clamp(1.85rem, 8vw, 2.35rem);

@@ -1,159 +1,72 @@
+/* home-animation.js | Movement for the home page after home.js has filled it.
+   The hero has its own file (city-hero.js). Everything here is decoration, except the four community links. */
 (() => {
   'use strict';
-  function init() {
-    const hero = document.getElementById('hero');
-    if (!hero || hero.dataset.worldReady || !window.HobbyWorld) return;
-    hero.dataset.worldReady = 'true';
-    const cleanup = [];
-    const categoryCells = {
-      creative: [0, 0],
-      musicDance: [50, 0],
-      outdoorAdventure: [100, 0],
-      sportsFitness: [0, 100],
-      foodHome: [50, 100],
-      gamesMind: [100, 100],
-    };
-    const hobbyCells = {
-      drawing: [0, 0],
-      photography: [0, 0],
-      pottery: [0, 0],
-      guitar: [50, 0],
-      hiking: [100, 0],
-      homeGardening: [50, 100],
-      reading: [100, 100],
-    };
-    const setCell = (node, cell) => {
-      node.style.setProperty('--diorama-x', cell[0] + '%');
-      node.style.setProperty('--diorama-y', cell[1] + '%');
-    };
-    document.querySelectorAll('#categoryGrid .catCard').forEach((card) => {
-      card.querySelector('.catCardEmoji')?.remove();
-      const art = document.createElement('span');
-      art.className = 'hhDiorama';
-      art.setAttribute('aria-hidden', 'true');
-      card.prepend(art);
-      setCell(card, categoryCells[card.dataset.categoryId] || [0, 0]);
-    });
-    cleanup.push(window.TrailStory?.mount(document.getElementById('howItWorks')) || (() => {}));
-    cleanup.push(window.FeaturedDesk?.mount(document.getElementById('featured')) || (() => {}));
-    const islandGrid = document.getElementById('hhIslandGrid');
-    islandGrid.innerHTML = ['drawing', 'guitar', 'homeGardening', 'reading']
-      .map((id, index) => {
-        const hobby = hobbies.find((item) => item.id === id);
-        if (!hobby) return '';
-        const cell = hobbyCells[id];
-        return `<a class="hhIslandCard" href="${(isLoggedIn() ? buildUrl('communityFeed', '?id=' + encodeURIComponent(id) + '&u=1') : buildUrl('groupsIntro'))}" style="--diorama-x:${cell[0]}%;--diorama-y:${cell[1]}%;--island-offset:${index % 2 ? 17 : 0}px;--card-delay:${index * 0.13}s"><span class="hhDiorama" aria-hidden="true"></span><span class="hhIslandLabel"><strong>${escapeHtml(hobby.name)} Community</strong><small>Explore this little world <span aria-hidden="true">↗</span></small></span></a>`;
-      })
-      .join('');
-    document
-      .querySelectorAll('.hhMemoryCard')
-      .forEach((card, index) => card.style.setProperty('--card-delay', index * 0.12 + 's'));
-    cleanup.push(window.CommunityVillage?.mount(document.getElementById('hobbyIslands'), document.getElementById('creativeMemories')) || (() => {}));
-    cleanup.push(
-      HobbyWorld.watch(
-        [...document.querySelectorAll('.hhStepDiorama,.hhIslandCard,.hhMemoryCard')],
-        (node) => node.classList.add('isAwake')
-      )
-    );
-    cleanup.push(window.CategoryWorld?.mount(document.getElementById('explore')) || (() => {}));
-    const dust = hero.querySelector('.hhAtmosphericDust');
-    dust.innerHTML = Array.from(
-      { length: 22 },
-      (_, i) =>
-        `<i style="--x:${45 + ((i * 17) % 54)}%;--y:${(i * 23) % 90}%;--size:${2 + (i % 3)}px;--duration:${5 + (i % 5)}s;--delay:-${i % 8}s"></i>`
-    ).join('');
-    const world = window.LivingHero?.mount(hero);
-    const finale = window.ChapterFinale?.mount(document.getElementById('nextChapter'));
-    cleanup.push(() => finale?.destroy());
-    cleanup.push(window.MemoryBreeze?.mount(document.getElementById('creativeMemories')) || (() => {}));
-    const journey = hero.closest('.hhWorldJourney'),
-      how = document.getElementById('howItWorks'),
-      islands = document.getElementById('hobbyIslands');
-    let scrollFrame = 0;
-    const update = () => {
-      scrollFrame = 0;
-      const j = journey.getBoundingClientRect(),
-        h = hero.getBoundingClientRect(),
-        trail = how.getBoundingClientRect(),
-        archipelago = islands.getBoundingClientRect();
-      const reduced = HobbyWorld.preference.matches;
-      const pinned = innerWidth >= 1100 && !reduced;
-      const p = reduced
-        ? 0
-        : HobbyWorld.clamp(
-            pinned
-              ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navH')) -
-                  j.top) /
-                  Math.max(1, j.height - h.height)
-              : -h.top / h.height
-          );
-      world?.setProgress(p);
-      const sectionProgress = (r) =>
-        HobbyWorld.clamp((innerHeight * 0.9 - r.top) / (innerHeight * 0.65 + r.height * 0.12));
-      how.style.setProperty('--trail', reduced ? 1 : sectionProgress(trail));
-      islands.style.setProperty('--bridges', reduced ? 1 : sectionProgress(archipelago));
-    };
-    const queue = () => {
-      if (!scrollFrame) scrollFrame = requestAnimationFrame(update);
-    };
-    window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue, { passive: true });
-    HobbyWorld.preference.addEventListener('change', queue);
-    queue();
-    cleanup.push(() => {
-      cancelAnimationFrame(scrollFrame);
-      window.removeEventListener('scroll', queue);
-      window.removeEventListener('resize', queue);
-      HobbyWorld.preference.removeEventListener('change', queue);
-    });
-    // Keep ambient DOM effects asleep when their illustrated scenes are outside the viewport.
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(
-        (entries) =>
-          entries.forEach((e) => e.target.classList.toggle('hhScenePaused', !e.isIntersecting)),
-        { rootMargin: '60px' }
-      );
-      document
-        .querySelectorAll('.hero,.hhArchipelago,.hhMagicalChapter')
-        .forEach((n) => observer.observe(n));
-      cleanup.push(() => observer.disconnect());
-    }
-    const aura = document.createElement('span');
-    aura.className = 'hhCursorAura';
-    aura.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(aura);
-    let cursorFrame = 0,
-      cursorPoint;
-    const cursor = (e) => {
-      if (HobbyWorld.preference.matches || !matchMedia('(pointer:fine)').matches) return;
-      cursorPoint = e;
-      if (cursorFrame) return;
-      cursorFrame = requestAnimationFrame(() => {
-        cursorFrame = 0;
-        aura.style.transform = `translate3d(${cursorPoint.clientX}px,${cursorPoint.clientY}px,0)`;
-        aura.style.opacity = '1';
+
+  const VILLAGES = { drawing: 'watercolor', guitar: 'guitar', homeGardening: 'homegardening', reading: 'reading' };
+
+  // Four real communities. Guests see the introduction first; members open the community itself.
+  function showVillages() {
+    document.getElementById('hhIslandGrid').innerHTML = Object.keys(VILLAGES).map((id, index) => {
+      const hobby = hobbies.find((item) => item.id === id);
+      if (!hobby) return '';
+      const link = isMember() ? buildUrl('communityFeed', '?id=' + encodeURIComponent(id) + '&u=1') : buildUrl('groupsIntro');
+      return `<a class="villageHouse reveal" style="--delay:${index * 90}ms" href="${link}">
+        <span class="villageWindow" aria-hidden="true"><img src="${getRoot()}animation/assets/home/village-${VILLAGES[id]}.webp" alt="" width="600" height="760" loading="lazy" decoding="async"></span>
+        <strong>${escapeHtml(hobby.name)} Community</strong>
+        <small>Explore this little world <span aria-hidden="true">↗</span></small>
+      </a>`;
+    }).join('');
+    initReveal();
+  }
+
+  // The thread is sewn with the scroll, and each step wakes up when the thread reaches it.
+  function sewThread(still) {
+    const road = document.querySelector('.stepsRoad');
+    const steps = [...road.querySelectorAll('.stepCard')];
+    const scenes = steps.map((step) => StitchScenes.mount(step.querySelector('canvas'), { still }));
+    const sew = (amount) => {
+      road.style.setProperty('--sewn', amount);
+      steps.forEach((step, index) => {
+        const reached = amount > 0.1 + index * 0.23;
+        step.classList.toggle('isAwake', reached);
+        if (reached) scenes[index].wake();
       });
     };
-    const hide = () => {
-      aura.style.opacity = '0';
+    if (still) return sew(1);
+    let waiting = false;
+    const update = () => {
+      waiting = false;
+      const box = road.getBoundingClientRect();
+      if (box.bottom < -200 || box.top > innerHeight + 200) return;
+      const start = innerHeight * 0.88, distance = innerHeight * 0.45 + box.height * 0.55;
+      sew(Math.max(0, Math.min(1, (start - box.top) / distance)));
     };
-    document.addEventListener('pointermove', cursor, { passive: true });
-    document.addEventListener('pointerleave', hide);
-    HobbyWorld.preference.addEventListener('change', hide);
-    cleanup.push(() => {
-      cancelAnimationFrame(cursorFrame);
-      document.removeEventListener('pointermove', cursor);
-      document.removeEventListener('pointerleave', hide);
-      HobbyWorld.preference.removeEventListener('change', hide);
-      aura.remove();
-    });
-    window.addEventListener('pagehide', function end(event) {
-      if (!event.persisted) {
-        cleanup.splice(0).forEach((fn) => fn());
-        world?.destroy();
-        window.removeEventListener('pagehide', end);
-      }
-    });
+    const queue = () => { if (!waiting) { waiting = true; requestAnimationFrame(update); } };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue, { passive: true });
+    update();
+  }
+
+  // Golden dust in the world behind the portal
+  function scatterMotes() {
+    document.querySelector('.worldMotes').innerHTML = Array.from({ length: innerWidth < 768 ? 14 : 34 }, () => {
+      const value = (from, to) => (from + Math.random() * (to - from)).toFixed(1);
+      return `<i style="left:${value(0, 100)}%;top:${value(0, 100)}%;--size:${value(3, 8)}px;--time:${value(9, 20)}s;--late:-${value(0, 20)}s;--sway:${value(-90, 90)}px"></i>`;
+    }).join('');
+  }
+
+  let started = false;
+  function init() {
+    if (started) return;
+    started = true;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    showVillages();
+    StitchPicture.mount();
+    sewThread(still);
+    ChapterSky.mount(document.getElementById('nextChapter'), still);
+    if (!still) scatterMotes();
+    CityHero.mount(document.getElementById('hero'));
   }
   document.addEventListener('hh:home-ready', init, { once: true });
   if (document.getElementById('categoryGrid')?.children.length) init();

@@ -11,7 +11,8 @@
 .hhFooter > .hhContainer {
   max-width: none;
 }
-/* Brand */
+/* Brand: the same name and mark on every page. The name has its own font here, so pages without Fraunces show it too. */
+@font-face { font-family: 'HobbyHub Logo'; font-weight: 500 700; font-display: swap; src: url(https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeA.woff2) format('woff2'); }
 .hhLogo {
   display: inline-flex;
   align-items: center;
@@ -30,13 +31,10 @@
 }
 .hhLogoName {
   font-size: 1.8rem;
-  font-weight: 800;
   letter-spacing: -.025em;
-  background: linear-gradient(90deg, var(--hhPrimary), var(--hhSecondary));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }
+.hhLogoName, .hhBrandName { font-family: 'HobbyHub Logo', Georgia, serif; font-weight: 600; color: #3a342e; }
+.hhLogoName b, .hhBrandName b { font-weight: inherit; color: #1f6b50; }
 .hhLogoTag {
   margin-top: .45rem;
   font-size: .68rem;
@@ -383,8 +381,8 @@
   color: #903a26 !important;
 }
 .hhNavActions .hhBtnPrimary {
-  color: #281b16;
-  background: linear-gradient(95deg, var(--hhPrimary), var(--hhSecondary));
+  color: #fff;
+  background: linear-gradient(95deg, var(--hhPrimary), var(--hhPrimaryDark));
 }
 .hhUserAccountPanel {
   background: #fffaf4;
@@ -426,3 +424,8 @@ body[data-page="signup"] .signupBackLink {
   outline: 2px solid #a8422e;
   outline-offset: 2px;
 }
+
+/* Public pages name the open account, so nobody uses another person's account by mistake */
+.hhNavAccount { align-self: center; font-size: .92rem; line-height: 1.3; white-space: nowrap; }
+.hhNavAccount strong { display: inline-block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.hhNavAccount a { margin-inline-start: .35rem; padding-block: .6rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; color: inherit; }

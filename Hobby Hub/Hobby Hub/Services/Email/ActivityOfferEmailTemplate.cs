@@ -54,7 +54,7 @@ public static class ActivityOfferEmailTemplate
                 <tr><td align="center" style="padding:24px 12px;">
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #ead9cb;border-radius:16px;text-align:left;">
                     <tr><td style="padding:24px;background:#FCE9DC;border-radius:16px 16px 0 0;">
-                      <p style="margin:0 0 8px;color:#99432f;font-weight:bold;">HobbyHub</p>
+                      <p style="margin:0 0 8px;color:#3a342e;font:bold 22px Georgia,serif;">Hobby<span style="color:#1f6b50;">Hub</span></p>
                       <h1 style="margin:0;font-size:25px;line-height:1.25;overflow-wrap:anywhere;">{H(title)}</h1>
                       <p style="margin:8px 0 0;color:#69594f;font-size:14px;">Activity offer · Version {offer.VersionNumber}</p>
                     </td></tr>

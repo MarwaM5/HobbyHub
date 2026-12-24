@@ -562,12 +562,12 @@
 .dashboardConceptCopy .hhNextStepBanner .hhBtn {
   margin: 0;
   padding-inline: 1.45rem;
-  background: linear-gradient(90deg, var(--hhPrimary), var(--hhSecondary));
+  background: linear-gradient(90deg, var(--hhPrimary), var(--hhPrimaryDark));
   border-color: var(--hhPrimary);
-  color: #281b16;
+  color: #fff;
 }
 .dashboardConceptCopy .hhNextStepBanner .hhBtn:hover {
-  background: linear-gradient(90deg, var(--hhSecondary), var(--hhPrimary));
+  background: linear-gradient(90deg, var(--hhPrimaryDark), var(--hhPrimary));
   border-color: var(--hhPrimary);
 }
 .hhDashboardSection {

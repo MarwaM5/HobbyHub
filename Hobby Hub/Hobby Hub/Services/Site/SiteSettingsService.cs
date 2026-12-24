@@ -11,7 +11,10 @@ namespace Hobby_Hub.Services.Site;
 
 public class SiteSettingsService(ApplicationDbContext database, TimeProvider clock)
 {
-    private static readonly SiteTheme DefaultTheme = new("#ED7052", "#F6A15A", "#FFF8F1", "#332E2A",
+    private static readonly SiteTheme DefaultTheme = new("#1E6B52", "#E0A83A", "#FAF3E8", "#403A34",
+        "#2F7D4F", "#B7791F", "#B3363A", "#0F766E");
+    // The palette used before the redesign. Saved rows that still hold it follow the new defaults.
+    private static readonly SiteTheme PreviousDefaultTheme = new("#ED7052", "#F6A15A", "#FFF8F1", "#332E2A",
         "#7DA477", "#E0A63A", "#C8503E", "#5B8FA8");
     private static readonly SiteContact DefaultContact = new("hello@hobbyhub.example", "0790000000");
     private static readonly SiteRates DefaultRates = new(1000, 1000, 15);
@@ -217,8 +220,19 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
         return results;
     }
 
-    private static SiteTheme Theme(PlatformSettings settings) => new(settings.PrimaryColor, settings.SecondaryColor,
-        settings.BackgroundColor, settings.TextColor, settings.SuccessColor, settings.WarningColor, settings.ErrorColor, settings.InfoColor);
+    private static SiteTheme Theme(PlatformSettings settings) => new(
+        CurrentColor(settings.PrimaryColor, PreviousDefaultTheme.Primary, DefaultTheme.Primary),
+        CurrentColor(settings.SecondaryColor, PreviousDefaultTheme.Secondary, DefaultTheme.Secondary),
+        CurrentColor(settings.BackgroundColor, PreviousDefaultTheme.Background, DefaultTheme.Background),
+        CurrentColor(settings.TextColor, PreviousDefaultTheme.Text, DefaultTheme.Text),
+        CurrentColor(settings.SuccessColor, PreviousDefaultTheme.Success, DefaultTheme.Success),
+        CurrentColor(settings.WarningColor, PreviousDefaultTheme.Warning, DefaultTheme.Warning),
+        CurrentColor(settings.ErrorColor, PreviousDefaultTheme.Error, DefaultTheme.Error),
+        CurrentColor(settings.InfoColor, PreviousDefaultTheme.Info, DefaultTheme.Info));
+
+    // A color the administrator chose is kept. Only an untouched old default is replaced.
+    private static string CurrentColor(string saved, string previousDefault, string newDefault) =>
+        string.Equals(saved, previousDefault, StringComparison.OrdinalIgnoreCase) ? newDefault : saved;
 
     private static void ApplyTheme(PlatformSettings settings, SiteTheme theme)
     {

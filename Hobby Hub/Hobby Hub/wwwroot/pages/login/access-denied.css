@@ -1,0 +1,9 @@
+/* access-denied.css | Shown when the open account cannot use a page */
+.accessPage { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 36rem); align-items: center; justify-content: center; gap: clamp(2rem, 7vw, 7rem); min-height: calc(100svh - var(--navH)); padding: 3rem max(var(--pagePadX), 5vw); }
+.accessArch img { display: block; width: 100%; height: auto; max-height: 66svh; object-fit: contain; filter: hue-rotate(-12deg) saturate(.82) brightness(.76); }
+.accessPage form { margin: 0; }
+@media (max-width: 767.98px) {
+  .accessPage { grid-template-columns: 1fr; justify-items: center; gap: 1.5rem; text-align: center; }
+  .accessArch { width: 46vw; }
+  .accessPage .placeActions { justify-content: center; }
+}
