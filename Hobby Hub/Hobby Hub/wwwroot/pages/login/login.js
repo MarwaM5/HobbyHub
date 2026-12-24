@@ -32,10 +32,15 @@ document.addEventListener("DOMContentLoaded", () => {
   [email, password].forEach((input) => {
     input.addEventListener("input", () => {
       hideNotice(notice);
-      if (input === email) setFieldError(email, emailError, email.value && !emailPattern.test(email.value.trim()) ? "Enter a valid email address." : "");
+      if (input === email && email.getAttribute("aria-invalid") === "true") checkEmail();
       if (input === password) setFieldError(password, passwordError, "");
     });
   });
+  // The visitor finishes writing first. A mistake is shown when they leave the field.
+  function checkEmail() {
+    setFieldError(email, emailError, email.value && !emailPattern.test(email.value.trim()) ? "Enter a valid email address." : "");
+  }
+  email.addEventListener("blur", checkEmail);
 
   togglePassword.addEventListener("click", () => {
     const isHidden = password.type === "password";

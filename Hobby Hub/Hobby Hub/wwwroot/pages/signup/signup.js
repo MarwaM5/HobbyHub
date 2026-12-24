@@ -107,35 +107,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     const count = Object.values(checks).filter(Boolean).length;
-    const bar = document.getElementById("passwordStrengthBar");
-    const text = document.getElementById("passwordStrengthText");
-    // There are four password requirements: length, number, mixed case, and special character.
-    const widths = ["0%", "25%", "50%", "75%", "100%"];
-    const colors = ["#EADDD2", "#C8503E", "#C8503E", "#E0A63A", "#7DA477"];
-    bar.style.width = value ? widths[count] : "0%";
-    bar.style.background = colors[count];
+    document.getElementById("passwordRuleCount").textContent = count === 4 ? "All set" : `${count} of 4`;
+    // Show how far the visitor is while the password is still short.
+    document.querySelector("[data-rule='length'] .ruleText").textContent =
+      value && !checks.length ? `${value.length} of 8 characters` : "At least 8 characters";
 
-    // Keep the initial/empty state neutral, and show success only when all four rules pass.
-    text.textContent = !value
-      ? "Use the checklist below to create a strong password."
-      : count === 4
-        ? "Strong password — all requirements met."
-        : count >= 3
-          ? "Good progress — check the remaining requirements."
-          : "Keep going — your password can be stronger.";
-
-    if (confirmInput.value) validateConfirm(true);
+    if (confirmInput.value && confirmInput.getAttribute("aria-invalid") === "true") validateConfirm(true);
   }
 
   function validatePassword(showMessage = true) {
     const value = passwordInput.value;
     const checks = getPasswordChecks(value);
+    const names = { length: "at least 8 characters", number: "one number", case: "capital and small letters", special: "one symbol" };
+    const missing = Object.keys(names).filter((rule) => !checks[rule]).map((rule) => names[rule]);
     let message = "";
     if (!value) message = "Please create a password.";
-    else if (!checks.length) message = "Use at least 8 characters.";
-    else if (!checks.number) message = "Add at least one number.";
-    else if (!checks.case) message = "Use both uppercase and lowercase letters.";
-    else if (!checks.special) message = "Add at least one special character, such as ! or #.";
+    else if (missing.length) message = `Still missing: ${missing.join(", ")}.`;
     setError(passwordInput, errors.password, showMessage ? message : "");
     return !message;
   }

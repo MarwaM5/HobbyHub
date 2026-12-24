@@ -765,22 +765,6 @@ Log out and switch account: POST /pages/login/logout with returnUrl, then login,
 <span data-stitch="heart">: filled with a small cross-stitch picture. Names are the keys of PICTURES.
 ~~~
 
-### animation/shared/auth-scene.js
-
-~~~text
-Line 56: form.addEventListener('focusin', focus);
-Line 57: form.addEventListener('focusout', blur);
-Line 65: window.addEventListener('pagehide', function end(e) {
-~~~
-
-### animation/shared/hobby-studio.js
-
-~~~text
-Line 112: node.addEventListener(type, fn);
-Line 387: preference.addEventListener('change', visibility);
-Line 406: window.addEventListener('pagehide', end);
-~~~
-
 ### animation/shared/world.js
 
 ~~~text
@@ -1146,4 +1130,16 @@ Class = notebook, Event = ticket, Training = seal (shapes in home.css).
 shared/assets/logo/logo-icon.svg (light), logo-icon-dark.svg (dark theme), favicon.ico (browser tab).
 Name: renderLogo() in components.js. Colours and font: .hhLogoName / .hhBrandName in layout.css.
 Emails write the name as coloured text, because many mail apps block pictures.
+~~~
+
+### Log in and sign up: the hobby machine
+
+~~~text
+Views/Shared/_HobbyMachine.cshtml: the place of the machine. Both pages use it.
+animation/shared/hobby-machine-form.js: watches the fields and tells the machine what happened. Start reading here.
+  written = what every field does. listen() = the events. submit = the photograph, then the form goes to the server (1.9 seconds at most).
+animation/shared/hobby-machine.js: the 3D machine. It never sees the form. Its first comment explains the way of the ball.
+animation/shared/hobby-machine.css: place, dark stage, photograph, phone layout.
+shared/css/auth.css: the forms and password windows, light and dark. #authTools (shared/js/auth.js): language and light/dark.
+Checks stay in login.js, signup.js and AccountDemoController. animation/assets/machine/: the same machine as a picture. It shows while the 3D one starts, and stays without WebGL. The forms work the same.
 ~~~

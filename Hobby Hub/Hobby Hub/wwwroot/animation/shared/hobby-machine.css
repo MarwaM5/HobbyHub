@@ -1,0 +1,40 @@
+/* hobby-machine.css | The place of the hobby machine beside the log in and sign up forms. */
+.machineScene { position: fixed; inset: 0; z-index: 0; overflow: hidden; --middle: 70%; }
+html[dir='rtl'] .machineScene { --middle: 30%; }
+body[data-page='signup'] .machineScene { --middle: 71.5%; }
+html[dir='rtl'] body[data-page='signup'] .machineScene { --middle: 28.5%; }
+.machineCanvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s ease; }
+.machineScene.isReady .machineCanvas { opacity: 1; }
+/* The same machine as a picture, in the same place and size: seen while the 3D one starts, or instead of it */
+.machinePicture { position: absolute; left: var(--middle); top: 50%; width: auto; max-width: none; height: min(100svh, 55.2vw); transform: translate(-50%, -50%); mask-image: linear-gradient(90deg, transparent, #000 10% 90%, transparent); transition: opacity .7s ease .15s; }
+.machineScene.isReady .machinePicture { opacity: 0; }
+/* The stage goes dark while a password is written */
+.machineDusk { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease; --dusk: #3a2435; background: radial-gradient(ellipse 52% 78% at var(--middle) 46%, var(--dusk) 25%, color-mix(in srgb, var(--dusk) 72%, transparent) 62%, transparent); }
+html[data-theme='dark'] .machineDusk { --dusk: #05060f; }
+.machineScene.isDusk .machineDusk { opacity: .93; }
+/* Keeps the text of the form on a calm background */
+.machineVeil { position: absolute; inset-block: 0; inset-inline-start: 0; width: calc(var(--formSide, 44%) + 2%); background: linear-gradient(90deg, var(--hhBg) 93%, transparent); }
+html[dir='rtl'] .machineVeil { background: linear-gradient(270deg, var(--hhBg) 93%, transparent); }
+
+.machinePhoto { position: absolute; left: var(--middle); top: 47%; width: min(23rem, 30vw); padding: 1rem 1rem 1.2rem; background: #fffdf6; box-shadow: 0 40px 80px -20px #0009; color: #35302b; text-align: center; font: 600 1.6rem/1.3 var(--fontDisplay); transform: translate(-50%, -50%) rotate(-3deg); visibility: hidden; opacity: 0; }
+.machinePhoto canvas { display: block; width: 100%; margin-bottom: .8rem; }
+.machinePhoto.isOut { visibility: visible; opacity: 1; animation: photoOut 1s cubic-bezier(.2, 1.2, .4, 1); }
+.machinePhoto.isOut canvas { animation: photoDevelops 2.4s ease; }
+.machineFlash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.machineFlash.isOn { animation: machineFlash .6s ease-out; }
+@keyframes photoOut { from { opacity: 0; transform: translate(-10%, 40%) scale(.2) rotate(14deg); } }
+@keyframes photoDevelops { from { filter: brightness(3) saturate(0); } }
+@keyframes machineFlash { 8% { opacity: .8; } }
+
+@media (max-width: 900px) {
+  .machineScene { position: absolute; --middle: 50% !important; }
+  .machineDusk { background: linear-gradient(var(--dusk) 72%, transparent); }
+  .machineVeil { display: none; }
+  .machinePicture { height: min(100%, 92vw); }
+  .machinePhoto { width: min(11rem, 42vw); padding: .5rem .5rem .6rem; font-size: 1rem; }
+  .machinePhoto canvas { margin-bottom: .4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .machineScene * { animation: none !important; transition: none !important; } }
+
+.machineSound svg { transform: none !important; opacity: 1 !important; }
+.machineSound[aria-pressed='false'] .soundOn, .machineSound[aria-pressed='true'] .soundOff { display: none; }

@@ -1,0 +1,149 @@
+/* auth.css | Log in, sign up and the password windows in the redesign. Loaded after login.css / signup.css, which keep the form basics. */
+body:is([data-page='login'], [data-page='signup']) { --navH: 0px; }
+:is(.loginPage, .signupPage) { padding: 0 !important; }
+
+/* The form stands beside the hobby machine (animation/shared/hobby-machine.css) */
+body[data-page='login'] { --formSide: 42%; }
+body[data-page='signup'] { --formSide: 45%; }
+:is(.loginShell, .signupShell) { display: block; width: 100%; min-height: 100svh; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: clip; animation: none; }
+:is(.loginFormPanel, .signupFormPanel) { position: relative; z-index: 1; display: flex; flex-direction: column; width: calc(var(--formSide) - 2%); min-width: 0; min-height: 100svh; padding: 1.25rem 0 1.25rem; padding-inline-start: clamp(1.25rem, 4.5vw, 5.5rem); background: none; }
+:is(.loginVisualPanel, .signupVisualPanel) { position: static; height: auto; min-height: 0; padding: 0; background: none; }
+:is(.loginVisualPanel, .signupVisualPanel)::before, :is(.loginVisualPanel, .signupVisualPanel)::after { content: none; }
+
+.authTop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.authTools { display: flex; align-items: center; gap: .5rem; }
+body[data-page] :is(.loginBackLink, .signupBackLink) { align-self: center; min-height: 46px; padding: 0 1rem; border: 1px solid color-mix(in srgb, var(--hhText) 30%, transparent); border-radius: 999px; background: none; color: var(--hhText); font-size: .92rem; }
+body[data-page] :is(.loginBackLink, .signupBackLink):hover { transform: none; background: var(--hhTintGreen); color: var(--hhText); }
+body[data-page] :is(.loginBackLink, .signupBackLink) img { width: 1.4rem; height: 1.4rem; }
+html[dir='rtl'] body[data-page] :is(.loginBackLink, .signupBackLink) > span { transform: none; }
+html[data-theme='dark'] body[data-page] :is(.loginBackLink, .signupBackLink) img { content: url('../assets/logo/logo-icon-dark.svg'); }
+
+:is(.loginFormInner, .signupFormInner) { width: min(100%, 27rem); margin: auto 0; padding: 1.2rem 0 .5rem; }
+.signupFormInner { width: min(100%, 35rem); }
+:is(.loginFormInner, .signupFormInner) h1, .loginForgotDialog h2 { font-family: var(--fontDisplay); font-weight: 600; letter-spacing: -.02em; line-height: 1.12; color: var(--hhText); }
+:is(.loginFormInner, .signupFormInner) h1 { font-size: clamp(2.5rem, 4vw, 3.9rem); line-height: 1.03; letter-spacing: -.03em; text-wrap: balance; margin: 0 0 .8rem; }
+.signupFormInner h1 { font-size: clamp(2.2rem, 3.3vw, 3.1rem); }
+html[dir='rtl'] :is(.loginFormInner, .signupFormInner) h1 { line-height: 1.35; letter-spacing: 0; }
+:is(.loginFormInner, .signupFormInner) h1 em { color: var(--hhPrimary); font-weight: 500; }
+html[dir='rtl'] h1 em { font-style: normal; }
+.loginEyebrow { margin-bottom: .6rem; color: var(--hhPrimary); font-size: .8rem; font-weight: 700; letter-spacing: .12em; }
+:is(.loginIntro, .signupIntro) { margin: 0 0 1.5rem; color: var(--hhMuted); font-size: 1.05rem; line-height: 1.6; }
+
+/* Fields */
+#signupForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1rem; }
+#signupForm > :is(.signupAccountType, .signupPasswordGuide, .signupTermsGroup, .signupTermsError, .signupFormAlert, .signupSubmit, #signupOrganizerFields) { grid-column: 1 / -1; }
+#signupOrganizerFields:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem 1rem; }
+.loginFieldGroup { margin-bottom: 1.5rem; }
+.signupFieldGroup, .signupAccountType { margin: 0; min-width: 0; }
+:is(.loginLabel, .signupLabel) { margin-bottom: .1rem; color: var(--hhText); font-size: .95rem; font-weight: 600; }
+.loginLabelRow { margin-bottom: .1rem; }
+/* Every field is a string between two pegs. hobby-machine-form.js moves it. */
+:is(.loginInputWrap, .signupInputWrap), :is(.loginInputWrap, .signupInputWrap):is(:focus-within, .hasError, .hasError:focus-within) { position: relative; min-height: 44px; margin-bottom: 8px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+body[data-page] :is(.loginInputWrap, .signupInputWrap) input { width: 100%; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--hhText); font: 500 1.45rem/1.3 var(--fontDisplay); }
+body[data-page='signup'] .signupInputWrap input { font-size: 1.2rem; }
+html[dir='rtl'] body[data-page] :is(.loginInputWrap, .signupInputWrap) input:is([type='email'], [type='tel']) { padding: 0 0 0 2.4rem; }   /* these are always written left to right */
+body[data-page='signup'] .signupInputWrap input::placeholder { font-size: 1.02rem; }
+html[data-theme] :is(.loginInputWrap, .signupInputWrap) input:focus-visible { outline: none; }   /* the thicker string shows the focus */
+:is(.loginInputWrap, .signupInputWrap, .loginForgotDialog) input::placeholder { color: var(--hhMuted); opacity: .8; }
+body[data-page] .isGood input { padding-inline-end: 2.4rem; }   /* room for the golden ball */
+body[data-page] :is(.loginInputWrap, .signupInputWrap):has(.loginShowPassword, .signupShowPassword) input { padding-inline-end: 3.4rem; }
+.fieldString { position: absolute; left: 0; bottom: -17px; width: 100%; height: 28px; overflow: visible; pointer-events: none; }
+.fieldString path { fill: none; stroke: #a9762a; stroke-width: 1.7; vector-effect: non-scaling-stroke; transition: stroke .3s, stroke-width .3s; }
+html[data-theme='dark'] .fieldString path { stroke: #e9c47b; }
+:is(.loginInputWrap, .signupInputWrap):focus-within .fieldString path { stroke: var(--hhPrimary); stroke-width: 3.2; }
+html[data-theme] :is(.loginInputWrap, .signupInputWrap).hasError .fieldString path { stroke: var(--hhError); }
+.fieldPeg { position: absolute; bottom: -6px; left: -5px; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9b0, #c98d2c 60%, #7d5214); }
+.fieldPeg.isEnd { left: auto; right: -5px; }
+/* A small golden ball crosses a finished field */
+.fieldBead { position: absolute; bottom: 1px; inset-inline-start: 0; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 33% 28%, #fff6d6, #f3b93d 45%, #9a6212); box-shadow: 0 5px 7px #0003; opacity: 0; pointer-events: none; transition: inset-inline-start .75s cubic-bezier(.5, 0, .8, .7), opacity .2s; }
+.isGood .fieldBead { inset-inline-start: calc(100% - 30px); opacity: 1; }
+:is(#signupPassword, #signupConfirmPassword) ~ .fieldBead { bottom: 0; }
+.isGood :is(#signupPassword, #signupConfirmPassword) ~ .fieldBead { inset-inline-start: calc(100% - 66px); }
+/* Saved passwords: the browser paints its own background, so its colour change is held back */
+:is(.loginInputWrap, .signupInputWrap, .loginForgotDialog) input:autofill { -webkit-text-fill-color: var(--hhText); caret-color: var(--hhText); transition: background-color 99999s 99999s; }
+:is(.loginInputIcon, .signupInputIcon) { display: none; }
+:is(.loginShowPassword, .signupShowPassword) { position: absolute; inset-inline-end: -8px; top: -1px; min-width: 46px; min-height: 46px; border-radius: 12px; color: var(--hhMuted); }
+:is(.loginShowPassword, .signupShowPassword):hover { color: var(--hhPrimary); }
+:is(.loginError, .signupError), body[data-page='signup'] .signupFieldGroup .signupError { margin-top: .4rem; min-height: 0; color: var(--hhError); font-size: .86rem; line-height: 1.35; }
+:is(.loginError, .signupError):empty { display: none; }
+#signupPhoneHint, .loginForgotDialog small:not(.loginError) { color: var(--hhMuted); font-size: .86rem; }
+
+.signupAccountChoices { display: flex; flex-wrap: wrap; gap: .5rem; }
+body[data-page='signup'] .signupAccountChoices label { align-items: center; min-height: 44px; padding: .4rem 1.1rem; border: 1px solid color-mix(in srgb, var(--hhText) 26%, transparent); border-radius: 999px; background: var(--hhSurface); color: var(--hhText); }
+.signupAccountChoices label:has(input:checked) { border-color: var(--hhPrimary); background: var(--hhTintGreen); }
+.signupAccountChoices input { margin: 0; accent-color: var(--hhPrimary); }
+/* What a password needs: a chess piece stands up for every rule */
+body[data-page='signup'] .signupPasswordGuide .signupPasswordHelp { display: flex; justify-content: space-between; margin: 0 0 .1rem; color: var(--hhText); font-size: .95rem; font-weight: 600; }
+.signupPasswordHelp b { color: var(--hhPrimary); }
+body[data-page='signup'] .signupPasswordRules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.4rem; margin: 0; padding: 0; border: 0; background: none; list-style: none; color: var(--hhMuted); font-size: .93rem; line-height: 1.25; }
+body[data-page='signup'] .signupPasswordRules li { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; color: inherit; transition: color .3s; }
+body[data-page='signup'] .signupPasswordRules li.isMet { color: var(--hhText); font-weight: 600; }
+body[data-page='signup'] .signupPasswordRules .rulePiece { display: block; flex: none; width: 30px; height: 38px; overflow: hidden; border-bottom: 2px solid color-mix(in srgb, #b98427 60%, transparent); }
+.rulePiece svg { display: block; width: 26px; height: 36px; margin: auto; fill: color-mix(in srgb, var(--hhText) 30%, transparent); transform: translateY(58%); transition: transform .55s cubic-bezier(.3, 1.7, .5, 1), fill .3s; }
+.isMet .rulePiece svg { fill: var(--hhPrimary); transform: translateY(2px); }
+body[data-page='signup'] .signupPasswordRules .ruleText { display: block; flex: 1; width: auto; height: auto; font-size: inherit; font-weight: inherit; line-height: inherit; text-wrap: balance; }
+body[data-page='signup'] .signupPasswordRules .ruleMark { order: 3; display: grid; place-items: center; flex: none; width: 19px; height: 19px; border-radius: 50%; background: var(--hhPrimary); color: var(--hhOnPrimary); font-size: .74rem; font-weight: 700; line-height: 1; transform: scale(0); transition: transform .3s cubic-bezier(.3, 1.8, .5, 1); }
+body[data-page='signup'] .signupPasswordRules .isMet .ruleMark { transform: none; }
+.signupTermsGroup { align-items: center; margin-top: .2rem; }
+.signupTermsGroup input { flex: 0 0 22px; width: 22px; height: 22px; margin: 0; border: 1.5px solid color-mix(in srgb, var(--hhText) 45%, transparent); border-radius: 7px; background: var(--hhSurface); }
+.signupTermsGroup input:checked { border-color: var(--hhPrimary); background: var(--hhPrimary); box-shadow: inset 0 0 0 3px var(--hhSurface); }
+.signupTermsGroup label { color: var(--hhMuted); font-size: .93rem; line-height: 1.5; }
+.signupTermsGroup label a, .loginTextButton, :is(.loginSignupPrompt, .signupLoginPrompt) a { color: var(--hhPrimary); font-weight: 700; }
+.loginTextButton { padding: .3rem 0; font-size: .92rem; }
+.signupTermsError { margin-inline-start: 2.1rem; }
+
+:is(.loginSubmit, .signupSubmit) { min-height: 52px; margin-top: .5rem; padding-inline: 1.5rem; border-radius: 999px; font-size: 1.02rem; box-shadow: none; }
+#btnLogin, #btnCreateAccount { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 62px; padding: 0; padding-inline: 1.7rem 6px; font: 600 1.25rem var(--fontDisplay); }
+/* The end of the button is a camera lens. It opens when the form is finished and closes when it is sent. */
+#btnLogin span:last-child, #btnCreateAccount span:last-child { position: relative; flex: none; width: 50px; height: 50px; border: 3px solid #d9a441; border-radius: 50%; overflow: hidden; color: transparent; background: #fff1c9; }
+.lens { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lens path { fill: #221b1a; stroke: #6d5a48; stroke-width: .8; transform-origin: 32px 32px; transform: rotate(calc(var(--i) * 60deg)) translateX(var(--open, 3px)) rotate(var(--turn, 0deg)); transition: transform .45s cubic-bezier(.5, 0, .2, 1); }
+.isReady .lens path { --open: 14px; --turn: 22deg; }
+.isSending .lens path, :is(#btnLogin, #btnCreateAccount):active .lens path { --open: 0px; --turn: 0deg; }
+html[dir='rtl'] :is(.loginSubmitArrow, .signupSubmit span:last-child) { transform: none; }
+:is(.loginSignupPrompt, .signupLoginPrompt) { margin: 1.1rem 0 0; color: var(--hhMuted); font-size: .97rem; }
+.signupIntro ~ .signupLoginPrompt { text-align: start; }
+.loginPrivacyNote { margin-top: .5rem; color: var(--hhMuted); font-size: .9rem; }
+.loginPrivacyNote span { color: var(--hhGold); }
+:is(.loginNotice, .signupFormAlert) { margin: .2rem 0; border-radius: 14px; background: var(--hhTintGreen); color: var(--hhText); font-size: .95rem; }
+:is(.loginNotice, .signupFormAlert).isError { background: color-mix(in srgb, var(--hhError) 16%, var(--hhSurface)); color: var(--hhText); }
+
+/* Password windows: forgot, reset, change */
+.loginDialogBackdrop { overflow-y: auto; background: rgba(16, 20, 38, .6); }
+.loginForgotDialog { border: 1px solid var(--hhBorder); border-radius: 26px; background: var(--hhBg); color: var(--hhText); }
+.loginForgotDialog > p:not(.loginEyebrow) { color: var(--hhMuted); }
+.loginForgotIcon { background: var(--hhTintGreen); color: var(--hhPrimary); }
+.loginForgotDialog input:not([type='hidden']) { min-height: 50px; border: 1px solid color-mix(in srgb, var(--hhText) 26%, transparent); border-radius: 14px; background: var(--hhSurface); color: var(--hhText); }
+.loginDialogClose { inset-inline: auto .85rem; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--hhText); }
+.loginDialogClose:hover { background: var(--hhTintGreen); }
+body[data-page='changePassword'] .loginDialogBackdrop { background: var(--hhBg); backdrop-filter: none; }
+
+@media (max-height: 880px) and (min-width: 901px) {
+  :is(.loginFormPanel, .signupFormPanel) { padding-block: .8rem; }
+  :is(.loginFormInner, .signupFormInner) { padding-top: .7rem; }
+  .loginFormInner h1 { font-size: 3.1rem; }
+  .signupFormInner h1 { font-size: 2.2rem; margin-bottom: .4rem; }
+  #signupForm { gap: .35rem 1.4rem; }
+  body[data-page='signup'] .signupPasswordRules li { min-height: 2.55rem; }
+  .signupLoginPrompt { margin-top: .6rem; }
+}
+@media (max-width: 1150px) and (min-width: 901px) { body[data-page='signup'] { --formSide: 50%; } }
+@media (max-width: 900px) {
+  :is(.loginShell, .signupShell) { display: flex; flex-direction: column; }
+  /* The machine stays in view above the fields, so its answers can be seen on a phone */
+  :is(.loginVisualPanel, .signupVisualPanel) { position: sticky; top: 0; z-index: 2; order: -1; flex: none; width: 100%; height: clamp(190px, 33svh, 360px); background: var(--hhBg); overflow: hidden; }
+  html:has(body:is([data-page='login'], [data-page='signup'])) { scroll-padding-top: calc(clamp(190px, 33svh, 360px) + 3rem); }
+  :is(.loginFormPanel, .signupFormPanel) { width: 100%; min-height: 0; padding: .8rem 1.25rem 2rem; }
+  :is(.loginFormInner, .signupFormInner) { margin: 0 auto; padding-top: 1.2rem; }
+}
+@media (max-width: 900px) and (max-height: 520px) { :is(.loginVisualPanel, .signupVisualPanel) { position: relative; } html:has(body:is([data-page='login'], [data-page='signup'])) { scroll-padding-top: 1rem; } }
+@media (max-width: 560px) { #signupForm, #signupOrganizerFields:not([hidden]) { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 360px) { body[data-page='signup'] .signupPasswordRules { gap: 0 .6rem; font-size: .86rem; } }
+/* Little room: the way home is an arrow and the logo. Its words stay for screen readers. */
+@media (max-width: 480px), (min-width: 901px) and (max-width: 1150px) {
+  .authTop { flex-wrap: nowrap; }
+  body[data-page] :is(.loginBackLink, .signupBackLink) { flex: none; gap: .5rem; font-size: 0; }
+  body[data-page] :is(.loginBackLink, .signupBackLink) > span { font-size: 1rem; }
+  body[data-page='signup'] .signupInputWrap input::placeholder { font-size: .95rem; }
+}
+@media (max-width: 360px) { body[data-page='login'] .loginInputWrap input { font-size: 1.2rem; } }
