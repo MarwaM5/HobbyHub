@@ -33,7 +33,7 @@ public static class AccountEmailTemplates
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
                          style="max-width:540px;background:#ffffff;border:1px solid #ead9cb;border-radius:16px;text-align:left;">
                     <tr><td style="padding:32px;">
-                      <p style="margin:0 0 20px;color:#99432f;font-weight:bold;">HobbyHub</p>
+                      <p style="margin:0 0 20px;color:#3a342e;font:bold 22px Georgia,serif;">Hobby<span style="color:#1f6b50;">Hub</span></p>
                       <h1 style="margin:0 0 12px;font-size:26px;">{title}</h1>
                       <p style="margin:0 0 24px;line-height:1.5;">{description}</p>
                       {passwordLine}

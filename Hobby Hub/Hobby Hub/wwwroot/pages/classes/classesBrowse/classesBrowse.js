@@ -1,6 +1,6 @@
 /* Classes & Events listing — renders from the SQL catalog. */
 (function(){
- const loggedIn=isLoggedIn();document.body.classList.toggle("hasUserSession",loggedIn);
+ const loggedIn=isMember();document.body.classList.toggle("hasUserSession",loggedIn);
  if(!loggedIn){const shell=document.querySelector(".hhUserApp"),main=document.querySelector(".hhUserMain");if(shell)shell.classList.remove("hhUserApp");if(main)main.classList.remove("hhUserMain");const head=document.getElementById("hhUserHeaderSlot");if(head)head.remove();}
  mountSharedUi({userApp:loggedIn,active:loggedIn?"classesBrowse":"classes",title:"Classes & Events",subtitle:"Browse classes, events & training"});
  const grid=document.getElementById("activityGrid"), search=document.getElementById("activitySearch"), filters=document.getElementById("categoryFilters");

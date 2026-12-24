@@ -45,14 +45,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   catch { loadError = true; }
 
   const defaults = {
-    primary: '#ED7052',
-    secondary: '#F6A15A',
-    background: '#FFF8F1',
-    text: '#332E2A',
-    success: '#7DA477',
-    warning: '#E0A63A',
-    error: '#C8503E',
-    info: '#5B8FA8',
+    primary: '#1E6B52',
+    secondary: '#E0A83A',
+    background: '#FAF3E8',
+    text: '#403A34',
+    success: '#2F7D4F',
+    warning: '#B7791F',
+    error: '#B3363A',
+    info: '#0F766E',
   };
   const theme = (s) =>
     billing(s) +

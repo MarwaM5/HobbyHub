@@ -1,0 +1,297 @@
+/* city-hero.css | Layout of the home hero. The moving painting itself is in city-hero.js. */
+.cityJourney { position: relative; z-index: 1; margin-top: calc(var(--navH) * -1); pointer-events: none; }
+.cityJourney.isLive { height: 800svh; }
+.cityHero {
+  --scrim: 250, 243, 232;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  height: 100svh;
+  min-height: 600px;
+  background: rgb(var(--scrim));
+}
+html[data-theme='dark'] .cityHero { --scrim: 16, 20, 38; }
+.cityJourney.isLive .cityHero { position: sticky; top: 0; }
+
+.cityPicture, .cityPicture img, .cityCanvas, .cityCanvas canvas, .cityScrim, .cityVeil { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cityPicture { z-index: -4; }
+.cityPicture img { object-fit: cover; object-position: 64% 50%; }
+.cityNight, html[data-theme='dark'] .cityDay { display: none; }
+html[data-theme='dark'] .cityNight { display: block; }
+/* An administrator's own picture is used in both modes. */
+html[data-theme='dark'] .isCustomPicture .cityDay { display: block; filter: brightness(.6); }
+html[data-theme='dark'] .isCustomPicture .cityNight { display: none; }
+.cityCanvas { z-index: -3; opacity: 0; }
+.cityHero.isPainted .cityCanvas { opacity: 1; }
+/* While the portal opens, nothing may stand behind the canvas except the world itself. */
+.cityHero.isEntering { background: none; }
+.cityHero.isEntering :is(.cityPicture, .cityScrim) { visibility: hidden; }
+.cityHero.isThrough { pointer-events: none; }
+
+/* Clouds cover the plain picture until the painting is ready, or fade out on their own. */
+.cityVeil { z-index: -2; pointer-events: none; opacity: 0; background: #fff6ec; }
+html[data-theme='dark'] .cityVeil { background: #332b66; }
+.cityJourney.isLive .cityVeil { animation: cityVeil 1.2s 3s both ease-out; }
+.cityJourney .cityHero.isPainted .cityVeil { animation: none; }
+@keyframes cityVeil { from { opacity: 1; } to { opacity: 0; } }
+
+.cityScrim {
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 46% 66% at 12% 52%, rgba(var(--scrim), .8), rgba(var(--scrim), .42) 52%, transparent 80%);
+  transition: opacity .5s;
+}
+.cityHero.isTouring .cityScrim { opacity: .3; }
+
+.cityHero { --side: max(var(--pagePadX), 5.5vw); }
+.cityHero .heroContent { max-width: none; padding-inline: var(--side); padding-top: var(--navH); will-change: transform, opacity; }
+.cityHero .heroEyebrow { margin-bottom: 1rem; font-size: 1.02rem; font-weight: 600; color: var(--hhText); }
+/* --arrive goes from 0 to 1 while the clouds open (city-hero.js). Each line starts a little after the one above it. */
+.cityHero .heroContent > * {
+  --shown: clamp(0, (var(--arrive, 1) - var(--after, 0)) * 2.2, 1);
+  opacity: var(--shown);
+  transform: translateY(calc((1 - var(--shown)) * 26px));
+  filter: blur(calc((1 - var(--shown)) * 9px));
+}
+.cityHero .heroTitle { --after: .12; }
+.cityHero .heroText { --after: .32; }
+.cityHero .heroActions { --after: .5; }
+.cityHero .heroScroll > * { opacity: var(--arrive, 1); }
+/* Before the scripts start: clouds only. If they never start, everything appears by itself. */
+html.cityArriving .cityHero .heroContent > * { opacity: 0; animation: heroSafety .6s 4.5s forwards; }
+html.cityArriving .cityVeil { opacity: 1; animation: cityVeil .6s 4.5s forwards; }
+@keyframes heroSafety { to { opacity: 1; transform: none; filter: none; } }
+.cityHero .heroTitle {
+  max-width: 6.7em;
+  font-family: var(--fontDisplay);
+  font-size: clamp(2.7rem, min(4.6vw, 10.5svh), 5.4rem);
+  font-weight: 600;
+  line-height: 1.03;
+  letter-spacing: -.025em;
+  color: var(--hhText);
+}
+.cityHero .heroTitle > span { display: block; }
+.cityHero .heroMark { color: var(--hhPrimary); }
+.cityHero .heroText { max-width: 27rem; margin-top: 1.4rem; font-size: clamp(1rem, 1.25vw, 1.15rem); font-weight: 500; line-height: 1.7; color: var(--hhText); }
+.cityHero .heroActions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; }
+.cityHero .heroScroll {
+  position: absolute;
+  left: 50%;
+  bottom: 1.4rem;
+  display: grid;
+  justify-items: center;
+  padding: .4rem 1rem;
+  border-radius: 999px;
+  background: var(--hhGlass);
+  color: var(--hhText);
+  font-size: .9rem;
+  font-weight: 600;
+  translate: -50% 0;
+}
+.heroScrollArrow { line-height: 1; animation: bounceDown 1.8s ease-in-out infinite; }
+
+/* Tour captions */
+.cityTour { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.cityStop {
+  --realm: var(--hhPrimary);
+  position: absolute;
+  top: 50%;
+  left: var(--side);
+  display: grid;
+  grid-template-columns: 7.2rem 1fr;
+  width: min(30rem, 43%);
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 24px 60px -24px rgb(20 16 40 / .45);
+  background: var(--hhGlass);
+  backdrop-filter: blur(14px) saturate(1.2);
+  color: var(--hhText);
+  translate: 0 -50%;
+  opacity: 0;
+  visibility: hidden;
+}
+/* A piece of dyed linen with the terrace's hobby stitched on it, one cross after another. */
+.cityStopPicture {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / .1) 0 1px, transparent 1px 3px),
+    var(--cloth);
+}
+.cityStopPicture svg { width: 100%; max-width: 5.2rem; height: auto; overflow: visible; }
+.stitch { fill: none; stroke: #fff4e0; stroke-width: 2.1; stroke-linecap: round; opacity: 0; transition: opacity .12s; }
+.stitchSecond { stroke: #f3c264; }
+.cityStop.isOn .stitch { opacity: 1; transition: opacity .22s calc(var(--i) * 38ms); }
+.cityStopWords { padding: 1.5rem 1.6rem 1.6rem; }
+.cityStop h2 { font-family: var(--fontDisplay); font-size: clamp(1.8rem, 3vw, 2.9rem); font-weight: 600; line-height: 1.08; color: var(--realm); }
+.cityStop p { margin-top: .6rem; font-size: 1.08rem; line-height: 1.6; }
+.cityStop .cityStopHobbies { margin-top: .8rem; font-size: .95rem; font-weight: 600; color: var(--hhMuted); }
+.cityStop[data-tour-stop='creative'] { --realm: #a82c35; --cloth: #8c2230; }
+.cityStop[data-tour-stop='musicDance'] { --realm: #5a47a8; --cloth: #47378c; }
+.cityStop[data-tour-stop='outdoorAdventure'] { --realm: #0f766e; --cloth: #0d5f59; }
+.cityStop[data-tour-stop='sportsFitness'] { --realm: #b4481f; --cloth: #a03e19; }
+.cityStop[data-tour-stop='foodHome'] { --realm: #8f5a0a; --cloth: #80500a; }
+.cityStop[data-tour-stop='gamesMind'] { --realm: #2e3a7c; --cloth: #2b3672; }
+html[data-theme='dark'] .cityStop[data-tour-stop='creative'] { --realm: #ffa39c; }
+html[data-theme='dark'] .cityStop[data-tour-stop='musicDance'] { --realm: #c3b1f7; }
+html[data-theme='dark'] .cityStop[data-tour-stop='outdoorAdventure'] { --realm: #5fe0cf; }
+html[data-theme='dark'] .cityStop[data-tour-stop='sportsFitness'] { --realm: #ffab82; }
+html[data-theme='dark'] .cityStop[data-tour-stop='foodHome'] { --realm: #f0c675; }
+html[data-theme='dark'] .cityStop[data-tour-stop='gamesMind'] { --realm: #a9b8ff; }
+
+.cityTourBar {
+  position: absolute;
+  inset: auto var(--pagePadX) 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .35s, visibility .35s;
+}
+.cityHero.isTouring .cityTourBar { opacity: 1; visibility: visible; }
+.cityTourDots { display: flex; gap: .7rem; padding: .7rem .9rem; border-radius: 999px; background: var(--hhGlass); }
+.cityTourDots i { width: 11px; height: 11px; border: 1.5px solid var(--hhStitch); rotate: 45deg; transition: background-color .3s; }
+.cityTourDots i.isOn { background: var(--hhStitch); }
+.cityTourSkip { min-height: 44px; padding: .5rem 1.15rem; border: 0; border-radius: 999px; background: var(--hhGlass); color: var(--hhText); font-weight: 600; }
+.cityTourSkip:hover { background: var(--hhSurface); }
+.cityJourney:not(.isLive) :is(.cityTour, .cityTourBar) { display: none; }
+
+@media (max-width: 1099.98px) and (min-aspect-ratio: 19 / 20) {
+  .cityHero .heroTitle { font-size: clamp(2.4rem, 5vw, 3.4rem); }
+  .cityScrim { background: linear-gradient(90deg, rgba(var(--scrim), .88), rgba(var(--scrim), .72) 38%, transparent 62%); }
+}
+@media (max-aspect-ratio: 19 / 20) {
+  .cityJourney.isLive { height: 660svh; }
+  .cityHero { align-items: flex-start; }
+  .cityHero .heroContent { padding-top: calc(var(--navH) + clamp(1rem, 4svh, 3rem)); }
+  .cityHero .heroEyebrow { margin-bottom: .6rem; font-size: .95rem; }
+  .cityHero .heroTitle { font-size: clamp(2.4rem, 11.5vw, 4.6rem); }
+  .cityHero .heroText { max-width: 34rem; margin-top: .8rem; line-height: 1.55; }
+  .cityHero .heroActions { margin-top: 1.1rem; }
+  .cityHero .heroActions { gap: .5rem; }
+  .cityHero .heroActions .hhBtn { min-height: 48px; padding: .7rem clamp(.8rem, 3.6vw, 1.4rem); font-size: clamp(.88rem, 3.9vw, 1.05rem); gap: .3rem; }
+  .cityPicture img { object-position: 64% 100%; }
+  .cityScrim { background: linear-gradient(rgba(var(--scrim), .94) 0, rgba(var(--scrim), .88) 44%, rgba(var(--scrim), .35) 58%, transparent 68%); }
+  .cityHero.isTouring .cityScrim { opacity: 0; }
+  .cityStop { top: auto; bottom: 5.4rem; left: var(--pagePadX); right: var(--pagePadX); width: auto; grid-template-columns: 5.4rem 1fr; translate: 0 0; }
+  .cityStopWords { padding: 1rem 1.1rem 1.1rem; }
+  .cityStopPicture { padding: .8rem; }
+  .cityStop p { font-size: 1rem; line-height: 1.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cityVeil { display: none; }
+}
+
+/* ===== The world behind the portal: the quiz, with the six hobbies floating around it ===== */
+#quizBannerSection { position: relative; }
+.quizWorld {
+  --through: 1;
+  --words: 1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  height: 100svh;
+  min-height: 600px;
+  background: var(--hhBg);
+}
+/* The section lies under the last part of the journey, so the portal opens onto it with no empty moment. */
+.cityJourney.isLive + #quizBannerSection { height: max(235svh, 1410px); margin-top: min(-200svh, -1200px); }
+.cityJourney.isLive + #quizBannerSection .quizWorld { --through: inherit; --words: inherit; position: sticky; top: 0; }
+
+.worldSky, .worldSky img, .worldMotes, .worldFlyers, .worldIslands { position: absolute; inset: 0; width: 100%; height: 100%; }
+.worldSky { z-index: -3; scale: calc(1.22 - .22 * var(--through)); }
+.worldSky img { object-fit: cover; object-position: 60% 60%; transition: opacity .9s; }
+.worldSky .worldNight, html[data-theme='dark'] .worldSky .worldDay { opacity: 0; }
+html[data-theme='dark'] .worldSky .worldNight { opacity: 1; }
+.worldSky::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 40% 46% at 50% 52%, color-mix(in srgb, var(--hhBg) 78%, transparent) 25%, transparent), linear-gradient(transparent 80%, var(--hhBg)); }
+
+.worldMotes { z-index: -2; pointer-events: none; }
+.worldMotes i { position: absolute; width: var(--size); aspect-ratio: 1; background: var(--hhGold); rotate: 45deg; opacity: 0; animation: moteDrift var(--time) var(--late) linear infinite; }
+@keyframes moteDrift { 20%, 70% { opacity: .85; } 100% { transform: translate(var(--sway), -190px) rotate(180deg); opacity: 0; } }
+
+/* Each island comes from the far middle of the sky to its own place. --x and --y are measured from the centre. */
+.worldIslands { z-index: -1; }
+.worldIsland {
+  --near: clamp(0, (var(--through) - .34) / .6, 1);
+  --e: calc(var(--near) * (2 - var(--near)));
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--w);
+  margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2);
+  transform: translate(calc(var(--x) * var(--e)), calc(var(--y) * var(--e))) scale(calc(.22 + .78 * var(--e)));
+  opacity: calc(var(--near) * 5);
+  color: var(--hhText);
+}
+.worldIsland img { display: block; width: 100%; height: auto; filter: drop-shadow(0 26px 24px rgb(90 50 20 / .28)); animation: islandFloat 9s var(--late, 0s) ease-in-out infinite alternate; transition: scale .6s var(--ease), filter .6s; }
+html[data-theme='dark'] .worldIsland img { filter: brightness(.86) drop-shadow(0 0 26px rgb(255 190 110 / .22)); }
+@keyframes islandFloat { from { transform: translateY(-9px) rotate(-1deg); } to { transform: translateY(11px) rotate(1.2deg); } }
+.worldIsland span { position: absolute; left: 50%; bottom: -2%; padding: .35rem 1rem; border-radius: 999px; background: var(--hhSurface); font-weight: 600; white-space: nowrap; translate: -50% 8px; opacity: 0; transition: opacity .3s, translate .4s var(--ease); }
+.worldIsland:hover { z-index: 2; color: var(--hhText); }
+.worldIsland:is(:hover, :focus-visible) img { scale: 1.09; filter: brightness(1.05) drop-shadow(0 0 34px rgb(255 190 90 / .65)); }
+.worldIsland:is(:hover, :focus-visible) span { opacity: 1; translate: -50% 0; }
+.worldIsland[data-island='creative'] { --x: -36vw; --y: -20svh; --w: clamp(150px, 20vw, 400px); }
+.worldIsland[data-island='musicDance'] { --x: 37vw; --y: -17svh; --w: clamp(150px, 19vw, 380px); --late: -4s; }
+.worldIsland[data-island='outdoorAdventure'] { --x: -32vw; --y: 27svh; --w: clamp(130px, 16vw, 320px); --late: -2s; }
+.worldIsland[data-island='sportsFitness'] { --x: 32vw; --y: 28svh; --w: clamp(130px, 17vw, 340px); --late: -6s; }
+.worldIsland[data-island='foodHome'] { --x: -18vw; --y: -27svh; --w: clamp(90px, 9vw, 180px); --late: -3s; }
+.worldIsland[data-island='gamesMind'] { --x: 19vw; --y: -28svh; --w: clamp(90px, 9vw, 180px); --late: -7s; }
+
+/* Small hobby things rush past while the visitor crosses. They exist only during the crossing. */
+.worldFlyers { z-index: 1; pointer-events: none; visibility: hidden; }
+.isFlying .worldFlyers { visibility: visible; }
+.worldFlyers img {
+  --p: clamp(0, (var(--through) - var(--from)) / .42, 1);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(90px, 11vw, 210px);
+  height: auto;
+  margin: -5vw;
+  transform: translate(calc(var(--x) * var(--p) * var(--p)), calc(var(--y) * var(--p) * var(--p))) scale(calc(.3 + 1.65 * var(--p) * var(--p))) rotate(calc(var(--r) * var(--p)));
+  opacity: calc(min(var(--p) * 3, (1 - var(--p)) * 5));
+}
+.worldFlyers img:nth-child(1) { --from: .32; --x: -62vw; --y: -34svh; --r: -50deg; }
+.worldFlyers img:nth-child(2) { --from: .40; --x: 64vw; --y: 22svh; --r: 40deg; }
+.worldFlyers img:nth-child(3) { --from: .47; --x: 40vw; --y: -72svh; --r: 70deg; }
+.worldFlyers img:nth-child(4) { --from: .36; --x: -38vw; --y: 70svh; --r: -30deg; }
+.worldFlyers img:nth-child(5) { --from: .43; --x: 66vw; --y: -30svh; --r: 120deg; }
+.worldFlyers img:nth-child(6) { --from: .50; --x: -66vw; --y: 26svh; --r: 60deg; }
+.worldFlyers img:nth-child(7) { --from: .52; --x: 30vw; --y: 76svh; --r: -60deg; }
+.worldFlyers img:nth-child(8) { --from: .55; --x: -36vw; --y: -76svh; --r: 45deg; }
+
+body[data-page='home'] .quizBanner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  max-width: 44rem;
+  margin: calc(var(--navH) * .7) auto 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  text-align: center;
+  opacity: var(--words);
+}
+body[data-page='home'] :is(.quizBannerSpark, .quizBanner::before, .quizBanner::after) { display: none; }
+body[data-page='home'] .quizBannerTitle { max-width: 15ch; font-family: var(--fontDisplay); font-size: clamp(2rem, 4.4vw, 4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.02em; }
+body[data-page='home'] .quizBannerText { max-width: 33rem; margin: 1.2rem auto 2rem; font-size: 1.12rem; font-weight: 500; line-height: 1.7; color: var(--hhText); }
+@media (max-aspect-ratio: 19 / 20) {
+  .worldSky::after { background: radial-gradient(ellipse 90% 34% at 50% 52%, color-mix(in srgb, var(--hhBg) 82%, transparent) 35%, transparent), linear-gradient(transparent 86%, var(--hhBg)); }
+  .worldIsland[data-island='creative'] { --x: -26vw; --y: -30svh; --w: clamp(130px, 38vw, 300px); }
+  .worldIsland[data-island='musicDance'] { --x: 27vw; --y: -28svh; --w: clamp(130px, 37vw, 290px); }
+  .worldIsland[data-island='outdoorAdventure'] { --x: -27vw; --y: 33svh; --w: clamp(130px, 38vw, 300px); }
+  .worldIsland[data-island='sportsFitness'] { --x: 27vw; --y: 35svh; --w: clamp(130px, 38vw, 300px); }
+  .worldIsland[data-island='foodHome'] { --x: 2vw; --y: -38svh; --w: clamp(70px, 19vw, 150px); }
+  .worldIsland[data-island='gamesMind'] { --x: 1vw; --y: 42svh; --w: clamp(70px, 19vw, 150px); }
+  .worldFlyers img { width: 30vw; }
+}
+@media (prefers-reduced-motion: reduce) { .worldIsland img, .worldMotes i { animation: none; } }

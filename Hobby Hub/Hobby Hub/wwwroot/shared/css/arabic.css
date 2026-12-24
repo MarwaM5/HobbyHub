@@ -1,0 +1,30 @@
+/* arabic.css | Loaded only in Arabic (Views/Shared/_Language.cshtml): Arabic fonts and the sides that do not turn by themselves. */
+html[dir='rtl'] { --fontDisplay: 'El Messiri', 'Fraunces', Georgia, serif; --fontBody: 'IBM Plex Sans Arabic', 'Inter', 'Segoe UI', sans-serif; }
+html.isTranslating body { visibility: hidden; }
+
+/* Arabic letters join, so they take no letter spacing and no slant. The dots and tails need taller lines. */
+html[dir='rtl'] body *:not(svg *) { letter-spacing: 0 !important; font-style: normal !important; }
+html[dir='rtl'] :is(h1, h2, h3, h4, .heroTitle, .ideaWish) { line-height: 1.35 !important; }
+html[dir='rtl'] :is([type='email'], [type='tel']) { direction: ltr; text-align: right; }
+
+/* The hero painting keeps its calm side on the left, so the words stay there */
+@media (min-width: 768px) {
+  html[dir='rtl'] .cityHero .heroContent > * { width: 100%; max-width: 31rem; margin-left: 0; margin-right: auto; }
+  html[dir='rtl'] .cityHero .heroTitle { max-width: 31rem; }
+  html[dir='rtl'] .cityScrim { background: radial-gradient(ellipse 50% 70% at 20% 52%, rgba(var(--scrim), .82), rgba(var(--scrim), .46) 55%, transparent 82%); }
+}
+/* The lake is calm on the left. Mirrored, its calm side is under the Arabic words. */
+html[dir='rtl'] .lakePicture { transform: scaleX(-1); }
+html[dir='rtl'] #nextChapter > svg { transform: scaleX(-1); }
+
+/* Class pages */
+html[dir='rtl'] .classesBrowsePage .cbIntroMark { transform: scaleX(-1); }
+html[dir='rtl'] .classesBrowsePage .cbType { margin-inline: auto 0; }
+html[dir='rtl'] .classesBrowsePage :is(.cbInPerson, .cbOnline) { right: auto; left: .75rem; }
+html[dir='rtl'] .classesBrowsePage .cbIntroMark { right: auto; left: 0; width: 62%; }
+@media (max-width: 600px) { html[dir='rtl'] .classesBrowsePage .cbIntroMark { width: 100%; } }
+
+/* Page openers: the glow and the soft edge follow the pictures to the left */
+html[dir='rtl'] .placeHero:not(.isPlain) { background: radial-gradient(ellipse 62% 78% at 18% 46%, color-mix(in srgb, var(--wash) 62%, transparent), transparent), var(--hhBg); }
+html[dir='rtl'][data-theme='dark'] .placeHero:not(.isPlain) { background: radial-gradient(ellipse 62% 78% at 18% 46%, color-mix(in srgb, var(--wash) 30%, transparent), transparent), var(--hhBg); }
+html[dir='rtl'] .wall { -webkit-mask: linear-gradient(270deg, transparent, #000 16%); mask: linear-gradient(270deg, transparent, #000 16%); }

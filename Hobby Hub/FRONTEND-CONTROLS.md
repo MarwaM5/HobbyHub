@@ -713,64 +713,56 @@ Line 157: get('wfPublish')?.addEventListener('click', () =>
 Line 1: document.addEventListener('DOMContentLoaded', () => {
 ~~~
 
-### animation/home/category-world.js
+### animation/home/city-hero.js
 
 ~~~text
-Line 35: node.addEventListener(event, handler);
-~~~
-
-### animation/home/chapter-finale.js
-
-~~~text
-Line 110: document.addEventListener('visibilitychange', visibility);
-Line 111: preference.addEventListener('change', motion);
-~~~
-
-### animation/home/community-village.js
-
-~~~text
-Line 16: node.addEventListener(type, fn);
-~~~
-
-### animation/home/featured-desk.js
-
-~~~text
-Line 57: hitArea.addEventListener(name, handler);
-Line 83: document.addEventListener('visibilitychange', visibility);
+scroll, resize, visibilitychange, pointermove, pointerleave: move and draw the hero
+.cityTourSkip click: scrolls to #quizBannerSection
+#btnHeroHow click: scrolls to the first tour stop (its link #howItWorks still works without the tour)
+hh:theme: changes day to night
 ~~~
 
 ### animation/home/home-animation.js
 
 ~~~text
-a href=${(isLoggedIn() ? buildUrl('communityFeed', '?id=' + encodeURIComponent(id) + '&u=1') : buildUrl('groupsIntro'))}
-Line 99: window.addEventListener('scroll', queue, { passive: true });
-Line 100: window.addEventListener('resize', queue, { passive: true });
-Line 101: HobbyWorld.preference.addEventListener('change', queue);
-Line 140: document.addEventListener('pointermove', cursor, { passive: true });
-Line 141: document.addEventListener('pointerleave', hide);
-Line 142: HobbyWorld.preference.addEventListener('change', hide);
-Line 150: window.addEventListener('pagehide', function end(event) {
-Line 158: document.addEventListener('hh:home-ready', init, { once: true });
+a href=${link}: communityFeed for members, groupsIntro for guests
+scroll, resize: sews the thread in How HobbyHub Works
+hh:home-ready: starts the page movement once
 ~~~
 
-### animation/home/living-hero.js
+### animation/home/stitch-scenes.js
 
 ~~~text
-Line 72: target.addEventListener(name, fn, options);
+canvas inside .stepHoop: living embroidery for the four steps on Home (discover, learn, connect, grow)
+pointermove, pointerleave: the embroidery answers the pointer. Reduced motion shows one still picture.
 ~~~
 
-### animation/home/memory-breeze.js
+### shared/js/places.js
 
 ~~~text
-Line 83: document.addEventListener('visibilitychange', visibility);
-Line 84: preference.addEventListener('change', motion);
+.wheel (Discover): turns by itself; pointer drag turns it by hand
+.idea (AI): writes a wish, then shows its picture
+.deck (category pages): the front picture goes to the back every few seconds
+All three stand still with reduced motion.
 ~~~
 
-### animation/home/trail-story.js
+### animation/home/chapter-sky.js
 
 ~~~text
-Line 128: document.addEventListener('visibilitychange', visibility);
-Line 129: preference.addEventListener('change', motion);
+#nextChapter canvas: stars form one hobby after another. Pointer pushes the stars, click calls the next hobby.
+~~~
+
+### Views/AccountDemo/AccessDenied.cshtml
+
+~~~text
+Shown when an admin or organizer opens a member page (quiz, community, checkout).
+Log out and switch account: POST /pages/login/logout with returnUrl, then login, then the same page.
+~~~
+
+### shared/js/stitch-picture.js
+
+~~~text
+<span data-stitch="heart">: filled with a small cross-stitch picture. Names are the keys of PICTURES.
 ~~~
 
 ### animation/shared/auth-scene.js
@@ -817,9 +809,9 @@ Line 71: saveButton.addEventListener("click",()=>{
 ### pages/category/category.js
 
 ~~~text
-a href=${buildUrl( aria-label=See classes for ${escapeHtml(hobby.name)}
+a.hobbyActionPrimary: classesBrowse?hobby=... for members, classes introduction for guests
 a href=${buildUrl( id= + encodeURIComponent(hobby.id))} aria-label=Explore the ${escapeHtml(hobby.name)} community
-Line 100: document.addEventListener("DOMContentLoaded", initCategoryPage);
+document.addEventListener("DOMContentLoaded", initCategoryPage);
 ~~~
 
 ### pages/classes/checkout/checkout.js
@@ -1129,4 +1121,29 @@ Line 90: document.addEventListener('visibilitychange', () => {
 ~~~text
 a data-route=classes
 Line 127: document.addEventListener('click',event=>{
+~~~
+
+### shared/js/language.js
+
+~~~text
+[data-language-toggle] (navbar): English / Arabic, saved in localStorage.hhLang, then the page reloads.
+shared/lang/ar.js: every Arabic text. Key = the English text on the page. Correct a translation there.
+shared/css/arabic.css: Arabic fonts and right-to-left details.
+Works on the pages that include Views/Shared/_Language.cshtml. Member, organizer and admin pages are English.
+Activity titles, organizer names and text changed by the admin stay as they were written.
+~~~
+
+### pages/home/home.js: featured activities
+
+~~~text
+Class = notebook, Event = ticket, Training = seal (shapes in home.css).
+[data-feat-filter]: shows all or one type. Hidden when only one type is featured.
+~~~
+
+### Logo
+
+~~~text
+shared/assets/logo/logo-icon.svg (light), logo-icon-dark.svg (dark theme), favicon.ico (browser tab).
+Name: renderLogo() in components.js. Colours and font: .hhLogoName / .hhBrandName in layout.css.
+Emails write the name as coloured text, because many mail apps block pictures.
 ~~~

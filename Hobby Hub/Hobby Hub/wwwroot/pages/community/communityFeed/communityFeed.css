@@ -811,11 +811,11 @@
   justify-self: start;
   align-self: start;
   border-color: var(--hhPrimary);
-  background: linear-gradient(90deg, var(--hhPrimary), var(--hhSecondary));
-  color: #281b16;
+  background: linear-gradient(90deg, var(--hhPrimary), var(--hhPrimaryDark));
+  color: #fff;
 }
 .communityFeedHero .feedJoinButton:hover {
-  background: linear-gradient(90deg, var(--hhSecondary), var(--hhPrimary));
+  background: linear-gradient(90deg, var(--hhPrimaryDark), var(--hhPrimary));
 }
 .communityFeedHero .feedJoinButton.isJoined {
   border-color: #b8c9af;

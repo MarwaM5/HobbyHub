@@ -970,7 +970,7 @@ function applyWebsiteContent() {
     const emailLink = document.getElementById('contactEmailLink');
     if (emailLink) {
       const hasEmail = email && !email.toLowerCase().endsWith('.example');
-      if (hasEmail) emailLink.href = 'mailto:' + email;
+      emailLink.href = hasEmail ? 'mailto:' + email : '#contactForm';
       emailLink.textContent = hasEmail ? email : 'Use the contact form';
     }
     const whatsApp = document.getElementById('contactWhatsAppLink');

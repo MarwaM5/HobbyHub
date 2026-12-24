@@ -1,0 +1,15 @@
+@* Runs in <head>: Arabic turns the page to the right before anything is painted. The words are changed by shared/js/language.js. *@
+  <script>
+    document.documentElement.dataset.languages = 'en ar';
+    try {
+      if (localStorage.getItem('hhLang') === 'ar') {
+        document.documentElement.lang = 'ar';
+        document.documentElement.dir = 'rtl';
+        // The page stays hidden for the moment it takes to change the words, so English does not flash first.
+        document.documentElement.classList.add('isTranslating');
+        setTimeout(() => document.documentElement.classList.remove('isTranslating'), 3000);
+        document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@@500..700&family=IBM+Plex+Sans+Arabic:wght@@400;500;600;700&display=swap">'
+          + '<link rel="stylesheet" href="/shared/css/arabic.css"><script src="/shared/lang/ar.js"><\/script>');
+      }
+    } catch { }
+  </script>

@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Security.Claims;
 using System.Text.Json;
+using Hobby_Hub.Models;
 using Hobby_Hub.Services.Catalog;
 using Hobby_Hub.Services.Discovery;
 using Hobby_Hub.ViewModels.Catalog;
@@ -18,10 +19,11 @@ public class DiscoveryController(CatalogReadService catalog, DiscoveryQuestionRe
 {
     private static readonly ConcurrentDictionary<string, byte> ActiveAnalyses = new();
 
+    [Authorize(Roles = AccountRoles.User)]
     [HttpGet("/pages/hobbyDiscovery/discoveryFlow/discoveryFlow.html")]
     public IActionResult Flow() => View();
 
-    [Authorize]
+    [Authorize(Roles = AccountRoles.User)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("/pages/hobbyDiscovery/discoveryFlow/quiz/quiz.html")]
     public async Task<IActionResult> Quiz(CancellationToken cancellationToken)
@@ -41,7 +43,7 @@ public class DiscoveryController(CatalogReadService catalog, DiscoveryQuestionRe
         return View(new DiscoveryQuizViewModel(hobbies, questionBank, attempt, savedHobbyIds, bankVersion));
     }
 
-    [Authorize]
+    [Authorize(Roles = AccountRoles.User)]
     [HttpPost("/pages/hobbyDiscovery/discoveryFlow/quiz/answers")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(32768)]
@@ -61,7 +63,7 @@ public class DiscoveryController(CatalogReadService catalog, DiscoveryQuestionRe
         return NoContent();
     }
 
-    [Authorize]
+    [Authorize(Roles = AccountRoles.User)]
     [ValidateAntiForgeryToken]
     [HttpPost("/pages/hobbyDiscovery/discoveryFlow/quiz/analyze")]
     public async Task<IActionResult> Analyze([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] FollowUpSubmission? submission, CancellationToken cancellationToken)
@@ -133,7 +135,7 @@ public class DiscoveryController(CatalogReadService catalog, DiscoveryQuestionRe
         }
     }
 
-    [Authorize]
+    [Authorize(Roles = AccountRoles.User)]
     [HttpPost("/pages/hobbyDiscovery/discoveryFlow/quiz/restart")]
     [ValidateAntiForgeryToken]
     public IActionResult Restart()
@@ -145,7 +147,7 @@ public class DiscoveryController(CatalogReadService catalog, DiscoveryQuestionRe
         return NoContent();
     }
 
-    [Authorize]
+    [Authorize(Roles = AccountRoles.User)]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(4096)]
     [HttpPost("/pages/hobbyDiscovery/discoveryFlow/quiz/saved-hobby")]

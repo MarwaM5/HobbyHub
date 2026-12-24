@@ -1,9 +1,14 @@
 (function(){
- const loggedIn=isLoggedIn();document.body.classList.toggle("hasUserSession",loggedIn);
+ const loggedIn=isMember();document.body.classList.toggle("hasUserSession",loggedIn);
  if(!loggedIn){const shell=document.querySelector(".hhUserApp"),main=document.querySelector(".hhUserMain");if(shell)shell.classList.remove("hhUserApp");if(main)main.classList.remove("hhUserMain");const head=document.getElementById("hhUserHeaderSlot");if(head)head.remove();}
  mountSharedUi({userApp:loggedIn,active:loggedIn?"classesBrowse":"classes",title:"Classes & Events",subtitle:"Explore an experience that fits you"});
  const databaseData = document.getElementById("databaseActivity");
- const showActivityLogin = () => showLoginModal(location.pathname + location.search);
+ const returnHere = location.pathname + location.search;
+ // An admin or organizer account cannot enroll, so that page explains it and offers to change the account.
+ const showActivityLogin = () => {
+  if (isLoggedIn()) location.href = "/pages/login/access-denied?ReturnUrl=" + encodeURIComponent(returnHere);
+  else showLoginModal(returnHere);
+ };
  const id = new URLSearchParams(location.search).get("id");
  const activity = databaseData
   ? JSON.parse(databaseData.textContent)

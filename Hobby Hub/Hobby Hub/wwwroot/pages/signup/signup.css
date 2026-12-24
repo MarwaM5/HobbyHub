@@ -609,9 +609,9 @@
   background: var(--hhTintPink);
   color: var(--hhPrimary);
 }
-.signupMobileMark span {
-  font-size: 1.7rem;
-  line-height: 1;
+.signupMobileMark img {
+  width: 31px;
+  height: 31px;
 }
 .signupFormInner h1 {
   font-size: clamp(1.8rem,7vw,2.25rem);

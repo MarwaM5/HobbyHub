@@ -1,0 +1,170 @@
+/* theme.css | The redesign: dark colours, headings, navigation, buttons and footer.
+   Light colours live in base.css. Pages join the redesign by setting data-theme on <html> and linking this file last. */
+html[data-theme] {
+  --fontDisplay: 'Fraunces', Georgia, serif;
+  --hhOnPrimary: #fff;
+  --hhSurface: #fffdf8;
+  --hhGlass: rgba(250, 243, 232, .8);
+  --hhGold: #e0a83a;
+  --hhStitch: #a82c35;   /* the red of the embroidery around the portal */
+  color-scheme: light;
+}
+/* !important: colours saved by the administrator are for light mode and are written on <html> itself. */
+html[data-theme='dark'] {
+  --hhPrimary: #36d6c4 !important;
+  --hhPrimaryDark: #6fe6d8;
+  --hhSecondary: #e9c47b !important;
+  --hhBg: #101426 !important;
+  --hhAppBg: #101426;
+  --hhText: #e9e7f2 !important;
+  --hhMuted: #b9b5d3;
+  --hhBorder: #38336a;
+  --hhSuccess: #7fd6a4 !important;
+  --hhWarning: #f0c36a !important;
+  --hhError: #ff9b9b !important;
+  --hhInfo: #7cc7ff !important;
+  --hhTintPink: #34204a;
+  --hhTintOrange: #2f2745;
+  --hhTintGreen: #17343f;
+  --hhOnPrimary: #101426;
+  --hhSurface: #1f1b45;
+  --hhGlass: rgba(16, 20, 38, .84);
+  --hhGold: #e9c47b;
+  --hhStitch: #f0918c;
+  --shadowSoft: 0 6px 24px rgba(0, 0, 0, .28);
+  --shadowHover: 0 16px 40px rgba(0, 0, 0, .42);
+  color-scheme: dark;
+}
+html[data-theme] body { background: var(--hhBg); color: var(--hhText); transition: background-color .9s ease, color .5s ease; }
+html[data-theme] :focus-visible { outline: 3px solid var(--hhGold); outline-offset: 3px; }
+
+/* Buttons */
+html[data-theme] .hhBtn { border-radius: 999px; }
+html[data-theme] .hhBtnPrimary { background: var(--hhPrimary); color: var(--hhOnPrimary); }
+html[data-theme] .hhBtnPrimary:hover { background: var(--hhPrimaryDark); color: var(--hhOnPrimary); }
+html[data-theme] :is(.hhBtnOutline, .hhBtnWhite) { background: var(--hhSurface); color: var(--hhText); border-color: var(--hhPrimary); }
+html[data-theme] :is(.hhBtnOutline, .hhBtnWhite):hover { background: var(--hhTintGreen); color: var(--hhText); }
+
+/* Navigation: quiet links with one embroidered stitch, on glass above the artwork */
+html[data-theme] .hhNavbar {
+  min-height: var(--navH);
+  background: color-mix(in srgb, var(--hhBg) 92%, transparent);
+  backdrop-filter: blur(16px) saturate(1.25);
+  border-bottom: 1px solid color-mix(in srgb, var(--hhText) 12%, transparent);
+  box-shadow: none;
+  transition: background-color .9s ease;
+}
+html[data-theme] .hhNavbar .hhContainer { gap: .4rem 1rem; }
+html[data-theme] .hhLogoName { font-size: 1.6rem; color: var(--hhText); }
+html[data-theme='dark'] .hhLogoName b { color: #36d6c4; }
+html[data-theme='dark'] .hhLogoIcon { content: url('../assets/logo/logo-icon-dark.svg'); }
+html[data-theme] .hhLogoIcon { width: 44px; height: 44px; }
+html[data-theme] .hhLogoTag { color: var(--hhMuted); }
+html[data-theme] .hhNavbar .hhNavPills .hhPill {
+  position: relative;
+  padding: .6rem .95rem !important;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 600;
+  color: var(--hhText) !important;
+}
+html[data-theme] .hhNavbar .hhNavPills .hhPill::after {
+  content: '';
+  position: absolute;
+  inset: auto .95rem .35rem;
+  width: auto;
+  height: 6px;
+  border-radius: 0;
+  transform: none;
+  clip-path: inset(0 100% 0 0);
+  background: var(--hhStitch);
+  -webkit-mask: url('../assets/stitch.svg') 0 0 / 6px 6px repeat-x;
+  mask: url('../assets/stitch.svg') 0 0 / 6px 6px repeat-x;
+  transition: clip-path .4s var(--ease);
+}
+html[data-theme] .hhNavbar .hhNavPills .hhPill:is(:hover, :focus-visible, .isActive)::after { clip-path: inset(0); }
+html[data-theme] .hhNavActions .hhBtnPrimary { background: var(--hhPrimary); color: var(--hhOnPrimary); }
+html[data-theme] .hhNavActions .hhBtnWhite { background: transparent; border-color: color-mix(in srgb, var(--hhText) 35%, transparent); }
+html[data-theme] .hhNavbar .navbar-toggler { border: 1px solid color-mix(in srgb, var(--hhText) 30%, transparent); color: var(--hhText); }
+html[data-theme] .hhNavbar .navbar-toggler-icon {
+  background: linear-gradient(currentColor 0 0) center / 78% 2px no-repeat, linear-gradient(currentColor 0 0) center 25% / 78% 2px no-repeat, linear-gradient(currentColor 0 0) center 75% / 78% 2px no-repeat;
+}
+.hhThemeToggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--hhText) 30%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hhText);
+  cursor: pointer;
+  overflow: hidden;
+}
+/* Language: both names are shown, the open one is filled */
+.hhLanguage { display: inline-flex; flex: none; align-items: center; min-height: 46px; padding: 4px; border: 1px solid color-mix(in srgb, var(--hhText) 30%, transparent); border-radius: 999px; background: transparent; color: var(--hhText); font-size: .92rem; font-weight: 600; }
+.hhLanguage span { padding: .5rem .75rem; border-radius: 999px; line-height: 1.2; transition: background .25s; }
+.hhLanguage .isOn { background: var(--hhTintGreen); }
+.hhLanguage:hover span:not(.isOn) { background: color-mix(in srgb, var(--hhTintGreen) 45%, transparent); }
+.hhThemeToggle:hover { background: var(--hhTintGreen); }
+.hhThemeToggle svg { grid-area: 1 / 1; width: 22px; height: 22px; transition: transform .7s var(--ease), opacity .4s; }
+.hhThemeToggle .hhMoon, html[data-theme='dark'] .hhThemeToggle .hhSun { transform: translateY(32px) rotate(60deg); opacity: 0; }
+html[data-theme='dark'] .hhThemeToggle .hhMoon { transform: none; opacity: 1; }
+
+@media (min-width: 1100px) {
+  html[data-theme] .hhNavbar > .hhContainer { display: grid !important; grid-template-columns: minmax(170px, 1fr) auto auto minmax(0, auto) auto; column-gap: .5rem; align-items: center; }
+  html[data-theme] .hhNavbar .navbar-toggler { display: none; }
+  html[data-theme] .hhNavbar .navbar-collapse:is(.navbar-collapse, :not(.show):not(.collapsing)) { display: contents !important; }
+  html[data-theme] .hhNavbar .hhNavPills { flex-direction: row; gap: .15rem; margin: 0 .5rem !important; }
+  html[data-theme] .hhNavbar .hhNavActions .hhBtn { flex: none; }
+  html[data-theme] .hhNavbar .navbar-brand { grid-area: 1 / 1; }
+  html[data-theme] .hhNavbar .hhNavPills { grid-area: 1 / 2; }
+  html[data-theme] .hhNavbar .hhLanguage { grid-area: 1 / 3; }
+  html[data-theme] .hhNavbar .hhThemeToggle { grid-area: 1 / 4; }
+  html[data-theme] .hhNavbar .hhNavActions { grid-area: 1 / 5; }
+}
+@media (max-width: 1099.98px) {
+  html[data-theme] .hhNavbar .hhThemeToggle { margin-inline-start: auto; }
+  html[data-theme] .hhNavbar .hhLanguage { margin-inline-start: auto; }
+  html[data-theme] .hhNavbar .hhLanguage + .hhThemeToggle { margin-inline-start: .5rem; }
+  html[data-theme] .hhNavbar .navbar-toggler { margin-inline: .5rem 0 !important; min-height: 46px; }
+  html[data-theme] .hhNavbar:has(.navbar-collapse:is(.show, .collapsing)) { background: var(--hhBg); }
+  html[data-theme] .hhNavbar .hhNavPills .hhPill { width: fit-content; margin-inline: auto; }
+}
+/* Little room: only the other language is shown */
+@media (max-width: 480px), (min-width: 1100px) and (max-width: 1279.98px) {
+  .hhLanguage .isOn { display: none; }
+  .hhLanguage span { padding-inline: .55rem; }
+}
+@media (max-width: 620px) {
+  html[data-theme] .hhLogoTag { display: none; }
+  html[data-theme] .hhLogoIcon { width: 32px; height: 32px; }
+  html[data-theme] .hhLogoName { font-size: 1.25rem; }
+  html[data-theme] .hhNavbar .hhContainer { column-gap: 4px; }
+  html[data-theme] .hhNavbar .hhLogo { gap: .35rem; margin-inline-end: 0; }
+  .hhLanguage { font-size: .88rem; }
+  .hhLanguage span { padding-inline: .2rem; }
+  .hhNavbar :is(.hhThemeToggle, .hhLanguage) { min-height: 44px; }
+  .hhNavbar .hhThemeToggle { width: 44px; height: 44px; }
+  html[data-theme] .hhNavbar .hhLanguage + .hhThemeToggle { margin-inline-start: 0; }
+  html[data-theme] .hhNavbar .navbar-toggler { margin-inline: 0 !important; padding: .25rem .5rem; }
+}
+
+/* Footer */
+html[data-theme] .hhFooter { background: color-mix(in srgb, var(--hhBg) 88%, var(--hhPrimary)); border-top: 0; }
+html[data-theme] .hhFooter::before {
+  inset: 0 0 auto;
+  height: 8px;
+  background: var(--hhStitch);
+  -webkit-mask: url('../assets/stitch.svg') 0 0 / 8px 8px repeat-x;
+  mask: url('../assets/stitch.svg') 0 0 / 8px 8px repeat-x;
+}
+html[data-theme] .hhFooter .hhLogoFooter { background: none; border: 0; padding: 0; }
+html[data-theme] :is(.hhFooterHeading, .hhFooterList a:hover) { color: var(--hhPrimary); }
+html[data-theme] .hhFooterBottom { border-color: var(--hhBorder); }
+
+/* Shared surfaces that used fixed white */
+html[data-theme='dark'] :is(.hhCard, .hhAccordion .accordion-item, .hhAccordion .accordion-button, .modal-content) { background: var(--hhSurface); color: var(--hhText); border-color: var(--hhBorder); }
