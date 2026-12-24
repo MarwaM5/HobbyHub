@@ -44,7 +44,7 @@
     {
         <p class="organizerNotice" role="status">@message</p>
     }
-    @if (Model.CanStart || Model.CanCheck)
+    @if (Model.CanStart || Model.CanCheck || Model.CanResume)
     {
         <form class="organizerOfferReply" method="post" action="/organizer/payments/@bill.RequestId">
             @Html.AntiForgeryToken()
@@ -53,6 +53,10 @@
                 @if (Model.CanStart)
                 {
                     <button class="hhBtn hhBtnPrimary" name="operation" value="start">Pay with CliQ →</button>
+                }
+                else if (Model.CanResume)
+                {
+                    <button class="hhBtn hhBtnPrimary" name="operation" value="start">Resume CliQ payment →</button>
                 }
                 else if (Model.CanSimulate)
                 {

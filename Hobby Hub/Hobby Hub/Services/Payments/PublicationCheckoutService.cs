@@ -15,6 +15,10 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
 
     public bool CanStart(ActivityOffer offer) => Enabled && RecipientIban(offer) is not null;
 
+    // JoPACC returned no reference, so the organizer can send the same attempt again.
+    public bool CanResumePayment(ActivityOffer offer, PaymentTransaction? payment) =>
+        CanStart(offer) && payment is not null && CanResume(payment, DateTime.MaxValue);
+
     private static string? RecipientIban(ActivityOffer offer) =>
         offer.ReceivingMethod == "CliQ" ? ActivitySubmissionRules.JordanianIban(offer.ReceivingAccountNumber) : null;
 
@@ -40,22 +44,36 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
                 await database.SaveChangesAsync(token);
             }
             if (invoice.Status != "Issued") return "This invoice is no longer payable.";
-            if (await FindPaymentAsync(invoice.InvoiceId, token) is not null)
-                return "This invoice already has a payment attempt. Check its status below.";
-
-            payment = new PaymentTransaction
+            var existing = await FindPaymentAsync(invoice.InvoiceId, token);
+            if (existing is null)
             {
-                InvoiceId = invoice.InvoiceId,
-                Purpose = "PublicationPayment",
-                AmountFils = invoice.ListingChargeFils + invoice.HomepageChargeFils,
-                Method = "CliQ",
-                PaymentProvider = "JoPACC",
-                ExecutionMode = "Sandbox",
-                Status = "Pending",
-                PaymentRequestKey = Guid.NewGuid().ToString(),
-                StartedAt = DateTime.UtcNow
-            };
-            database.PaymentTransactions.Add(payment);
+                payment = new PaymentTransaction
+                {
+                    InvoiceId = invoice.InvoiceId,
+                    Purpose = "PublicationPayment",
+                    AmountFils = invoice.ListingChargeFils + invoice.HomepageChargeFils,
+                    Method = "CliQ",
+                    PaymentProvider = "JoPACC",
+                    ExecutionMode = "Sandbox",
+                    Status = "Pending",
+                    PaymentRequestKey = Guid.NewGuid().ToString(),
+                    StartedAt = DateTime.UtcNow
+                };
+                database.PaymentTransactions.Add(payment);
+            }
+            else if (CanResume(existing, DateTime.UtcNow))
+            {
+                // Keep the same row and request key, so JoPACC can recognize a repeated request.
+                payment = existing;
+                payment.Status = "Pending";
+                payment.StartedAt = DateTime.UtcNow;
+            }
+            else
+            {
+                return CanResumePayment(offer, existing)
+                    ? "The last request was sent a moment ago. Wait 20 seconds, then resume the same payment."
+                    : "This invoice already has a payment attempt. Check its status below.";
+            }
             await database.SaveChangesAsync(token);
             await transaction.CommitAsync(token);
         }
@@ -81,6 +99,8 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
         }
 
         await database.SaveChangesAsync(CancellationToken.None);
+        if (CanResume(payment, DateTime.MaxValue))
+            return "JoPACC did not respond in time. Wait 20 seconds, then resume the same payment.";
         return payment.Status switch
         {
             "Pending" => "Payment request sent to JoPACC. Check its status below.",

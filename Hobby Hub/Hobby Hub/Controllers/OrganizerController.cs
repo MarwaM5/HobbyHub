@@ -170,7 +170,8 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         var canCheck = payable && checkout.Enabled && bill.Payment is
             { ExecutionMode: "Sandbox", Status: "Pending", ProviderMessageId: not null, ProviderInstructionId: not null };
         return View(new OrganizerInvoicePage(bill, payable && bill.Payment is null && checkout.CanStart(bill.Offer),
-            canCheck, canCheck && TempData["PublicationSimulationOffer"] is int approvedId && approvedId == bill.Offer.OfferId));
+            canCheck, canCheck && TempData["PublicationSimulationOffer"] is int approvedId && approvedId == bill.Offer.OfferId,
+            payable && checkout.CanResumePayment(bill.Offer, bill.Payment)));
     }
 
     [HttpPost("/organizer/payments/{id:int}")]
