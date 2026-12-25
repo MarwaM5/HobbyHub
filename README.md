@@ -6,8 +6,8 @@
 </p>
 
 <h3 align="center">
-  <a href="docs/HobbyHub-Documentation.docx">📘 Documentation</a> &nbsp;·&nbsp;
-  <a href="docs/HobbyHub-Presentation.pptx">🎬 Presentation</a> &nbsp;·&nbsp;
+  <a href="docs/HobbyHub-Documentation.pdf">📘 Documentation</a> &nbsp;·&nbsp;
+  <a href="docs/HobbyHub-Presentation.pdf">🎬 Presentation</a> &nbsp;·&nbsp;
   <a href="#-open-the-door">🚀 Run it</a> &nbsp;·&nbsp;
   <a href="#-behind-the-scenes">🔧 Behind the scenes</a>
 </h3>
@@ -205,7 +205,7 @@ dotnet run --project Tests/CliqSandbox
 dotnet run --project Tests/Journey
 ```
 
-They cover submission rules, CliQ requests, amounts and retries, and practice goals. The payment checks that need a database run only when you point them at a separate test database. The [documentation](docs/HobbyHub-Documentation.docx) lists every test case with its result.
+They cover submission rules, CliQ requests, amounts and retries, and practice goals. The payment checks that need a database run only when you point them at a separate test database. The [documentation](docs/HobbyHub-Documentation.pdf) lists every test case with its result.
 
 </details>
 
