@@ -17,13 +17,6 @@ html[dir='rtl'] :is([type='email'], [type='tel']) { direction: ltr; text-align: 
 html[dir='rtl'] .lakePicture { transform: scaleX(-1); }
 html[dir='rtl'] #nextChapter > svg { transform: scaleX(-1); }
 
-/* Class pages */
-html[dir='rtl'] .classesBrowsePage .cbIntroMark { transform: scaleX(-1); }
-html[dir='rtl'] .classesBrowsePage .cbType { margin-inline: auto 0; }
-html[dir='rtl'] .classesBrowsePage :is(.cbInPerson, .cbOnline) { right: auto; left: .75rem; }
-html[dir='rtl'] .classesBrowsePage .cbIntroMark { right: auto; left: 0; width: 62%; }
-@media (max-width: 600px) { html[dir='rtl'] .classesBrowsePage .cbIntroMark { width: 100%; } }
-
 /* Page openers: the glow and the soft edge follow the pictures to the left */
 html[dir='rtl'] .placeHero:not(.isPlain) { background: radial-gradient(ellipse 62% 78% at 18% 46%, color-mix(in srgb, var(--wash) 62%, transparent), transparent), var(--hhBg); }
 html[dir='rtl'][data-theme='dark'] .placeHero:not(.isPlain) { background: radial-gradient(ellipse 62% 78% at 18% 46%, color-mix(in srgb, var(--wash) 30%, transparent), transparent), var(--hhBg); }

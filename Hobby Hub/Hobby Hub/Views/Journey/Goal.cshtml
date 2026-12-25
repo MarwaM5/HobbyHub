@@ -1,32 +1,89 @@
 @model Hobby_Hub.ViewModels.Journey.JourneyGoalDetails
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{ Layout = null; }<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Goal Details — HobbyHub</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"><link rel="stylesheet" href="../../../shared/css/base.css"><link rel="stylesheet" href="../../../shared/css/components.css"><link rel="stylesheet" href="../../../shared/css/layout.css"><link rel="stylesheet" href="../../../shared/css/motion.css"><link rel="stylesheet" href="../../dashboard/dashboard.css"><link rel="stylesheet" href="journeyGoal.css"></head>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Goal Details — HobbyHub</title>
+  @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+  <link rel="stylesheet" href="journeyGoal.css">
+</head>
 <body data-page="journeyGoal" data-root="../../../">
-  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")<div id="hhNavbar"></div><div class="hhUserApp"><div class="hhUserMain"><div id="hhUserHeaderSlot"></div><main class="journeyDetailPage">
-<a class="journeyBackLink" id="btnJourneyBack" data-route="myJourney" data-query="?u=1">← Back to My Journey</a>
-@if (Model is null)
-{
-<section class="jdPanel"><h1>Goal unavailable</h1><p>Return to My Journey to open one of your goals.</p></section>
-}
-else
-{
-<section class="journeyDetailHero"><div><p class="jdEyebrow" id="goalHobbyEyebrow">YOUR PERSONAL GOAL</p><h1 id="goalTitle">@Model.Title</h1><p id="goalDescription">@Model.Description</p></div><div class="jdProgressCircle" id="goalProgressCircle" style="--goal-progress:0"><span id="goalProgressValue">0%</span><small>complete</small></div></section>
-<section class="jdPanel jdSessionPanel" id="goalSessionPanel" aria-label="Practice session"></section>
-<div class="journeyDetailGrid"><section class="jdPanel"><div class="jdPanelHead"><div><p class="jdEyebrow">SMALL STEPS, BIG WINS</p><h2>Milestones</h2></div><span class="jdCount" id="goalMilestoneCount"></span></div><div id="goalMilestones" class="jdMilestones"></div><button type="button" class="hhBtn hhBtnOutline" id="editGoalPlan">Adjust remaining steps</button><form id="goalPlanForm" data-max-milestones="@Hobby_Hub.Services.Journey.JourneyService.MaxMilestones" hidden>
-  <p>Adjust unfinished steps or add a new milestone. Completed steps stay as they are.</p>
-  <div id="goalPlanFields"></div>
-  <button type="button" class="ngAddMilestone" id="addGoalPlanStep">＋ Add Milestone</button>
-  <p id="goalPlanError" role="alert" hidden></p>
-  <div class="jdPlanActions">
-    <button type="submit" class="journeyMainBtn">Update plan</button>
-    <button type="button" class="hhBtn hhBtnOutline" id="cancelGoalPlan">Cancel</button>
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+  <div id="hhNavbar"></div>
+  <div class="hhUserApp">
+    <div class="hhUserMain">
+      <div id="hhUserHeaderSlot"></div>
+      <main data-section="journey">
+        @if (Model is null)
+        {
+          <div class="myWrap myBody isAfterBar">
+            <section class="myPanel myEmpty">
+              <img src="/animation/assets/home/fly-compass.webp" alt="">
+              <h1>Goal unavailable</h1>
+              <p>Return to My Journey to open one of your goals.</p>
+              <a class="hhBtn hhBtnOutline" id="btnJourneyBack" data-route="myJourney" data-query="?u=1">Back to My Journey</a>
+            </section>
+          </div>
+        }
+        else
+        {
+          <section class="mySky isPage">
+            <div class="mySkyPicture" aria-hidden="true"></div>
+            <div class="myWrap mySkyInner">
+              <div class="mySkyWords">
+                <a class="myBack" id="btnJourneyBack" data-route="myJourney" data-query="?u=1">← Back to My Journey</a>
+                <span class="myTag" id="goalHobbyEyebrow">@Model.Hobby</span>
+                <h1 id="goalTitle">@Model.Title</h1>
+                <p id="goalDescription">@Model.Description</p>
+                <p class="jdProgress"><strong id="goalProgressValue">0%</strong> <span>complete</span></p>
+              </div>
+              <div class="skyArt" aria-hidden="true"><i class="skyIsle journeyTree" id="goalProgressCircle"></i></div>
+            </div>
+            <canvas class="mySkyLife" aria-hidden="true"></canvas>
+          </section>
+          <div class="myWrap myBody">
+            <section class="myPanel isPadded jdSessionPanel" id="goalSessionPanel" aria-label="Practice session"></section>
+            <p id="goalSaveError" role="alert" hidden></p>
+            <div class="journeyDetailGrid">
+              <section class="myPanel isPadded">
+                <div class="jdPanelHead"><h2>Milestones</h2><span class="myTag" id="goalMilestoneCount"></span></div>
+                <div id="goalMilestones" class="jdMilestones"></div>
+                <button type="button" class="hhBtn hhBtnOutline" id="editGoalPlan">Adjust remaining steps</button>
+                <form id="goalPlanForm" data-max-milestones="@Hobby_Hub.Services.Journey.JourneyService.MaxMilestones" hidden>
+                  <p class="myMuted">Adjust unfinished steps or add a new milestone. Completed steps stay as they are.</p>
+                  <div id="goalPlanFields"></div>
+                  <button type="button" class="ngAddMilestone" id="addGoalPlanStep">＋ Add Milestone</button>
+                  <p id="goalPlanError" role="alert" hidden></p>
+                  <div class="jdPlanActions">
+                    <button type="submit" class="hhBtn hhBtnPrimary">Update plan</button>
+                    <button type="button" class="hhBtn hhBtnOutline" id="cancelGoalPlan">Cancel</button>
+                  </div>
+                </form>
+              </section>
+              <section class="myPanel isPadded">
+                <div class="jdPanelHead"><h2>Journal / Notes</h2></div>
+                <form id="goalNoteForm">
+                  <label for="goalNoteInput">A little note about your practice</label>
+                  <textarea id="goalNoteInput" rows="3" maxlength="280" placeholder="What did you practice today? What felt good?"></textarea>
+                  <button class="hhBtn hhBtnPrimary" type="submit">Add note</button>
+                </form>
+                <div id="goalNotes" class="jdNotesList"></div>
+              </section>
+            </div>
+          </div>
+          <script type="application/json" id="journeyGoalData">@Json.Serialize(Model)</script>
+        }
+      </main>
+      <div id="hhFooter"></div>
+    </div>
   </div>
-</form></section>
-<section class="jdPanel jdJournalPanel"><div class="jdPanelHead"><div><p class="jdEyebrow">CAPTURE THE LITTLE WINS</p><h2>Journal / Notes</h2></div><span aria-hidden="true" class="jdJournalIcon">✎</span></div><form id="goalNoteForm"><label for="goalNoteInput">A little note about your practice</label><textarea id="goalNoteInput" rows="3" maxlength="280" placeholder="What did you practice today? What felt good?"></textarea><button class="journeyMainBtn" type="submit">＋ Add Note</button></form><div id="goalNotes" class="jdNotesList"></div></section></div>
-<p id="goalSaveError" role="alert" hidden></p>
-<script type="application/json" id="journeyGoalData">@Json.Serialize(Model)</script>
-}
-</main><div id="hhFooter"></div></div></div><div id="hhModals"></div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="../../../shared/js/data.js"></script><script src="../../../shared/js/dataService.js"></script><script src="../../../shared/js/demo-store.js"></script><script src="../../../shared/js/utils.js"></script><script src="../../../shared/js/components.js"></script><script src="../../../shared/js/journey.js"></script><script src="sessionTimer.js"></script><script src="journeyGoal.js"></script></body></html>
+  <div id="hhModals"></div>
+  @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
+  <script src="/shared/js/journey.js"></script>
+  <script src="sessionTimer.js"></script>
+  <script src="journeyGoal.js"></script>
+  <script src="/shared/js/living-sky.js"></script>
+</body>
+</html>

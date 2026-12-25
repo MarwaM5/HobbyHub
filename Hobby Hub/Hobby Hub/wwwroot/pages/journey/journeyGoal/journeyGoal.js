@@ -1,13 +1,15 @@
 let activeJourneyGoal;
 
 function renderGoalDetail(){
- document.getElementById("goalHobbyEyebrow").textContent=activeJourneyGoal.hobby.toUpperCase()+" · YOUR PERSONAL GOAL";
+ document.getElementById("goalHobbyEyebrow").textContent=activeJourneyGoal.hobby;
  document.getElementById("goalTitle").textContent=activeJourneyGoal.title;document.getElementById("goalDescription").textContent=activeJourneyGoal.description;
  renderGoalMilestones();renderGoalNotes();
 }
 function updateGoalProgress(){
  const done=activeJourneyGoal.milestones.filter(m=>m.done).length;const total=activeJourneyGoal.milestones.length;const progress=total ? Math.round(done / total * 100) : 0;
- document.getElementById("goalProgressValue").textContent=progress+"%";document.getElementById("goalProgressCircle").style.setProperty("--goal-progress",progress);
+ document.getElementById("goalProgressValue").textContent=progress+"%";
+ // The tree in the sky grows with the progress.
+ document.getElementById("goalProgressCircle").style.scale=.55+progress*.0045;
  document.getElementById("goalMilestoneCount").textContent=done+" of "+total;
 }
 function renderGoalMilestones(){
@@ -20,7 +22,7 @@ function renderGoalNotes(){
 }
 function initJourneyGoal(){
  if(!isLoggedIn()){window.location.href=buildUrl("login");return;}
- mountSharedUi({userApp:true,active:"journeyApp",title:"Goal Details",subtitle:"Celebrate every milestone"});
+ mountSharedUi({userApp:true,active:"journeyApp",hideHeading:true});
  applyRoutes(document);
  const data=document.getElementById("journeyGoalData");
  if(!data)return;

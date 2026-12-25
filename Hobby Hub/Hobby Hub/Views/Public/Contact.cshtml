@@ -8,11 +8,7 @@
   <title>Contact Us | HobbyHub</title>
   <meta name="description" content="Send the HobbyHub team a question, an idea or feedback.">
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
-  @if (Model is not null)
-  {
-    @* The member pages are still light only, so this page stays light inside them. *@
-    <script>document.documentElement.dataset.theme = 'light';</script>
-  }
+  <link rel="stylesheet" href="/shared/css/member.css">
   <link rel="stylesheet" href="../dashboard/dashboard.css">
   <link rel="stylesheet" href="contact.css">
 </head>

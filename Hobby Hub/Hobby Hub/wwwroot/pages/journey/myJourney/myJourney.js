@@ -1,3 +1,2 @@
-mountSharedUi({ userApp: true, active: "journeyApp", title: "My Journey", subtitle: "Your goals, milestones & notes" });
+mountSharedUi({ userApp: true, active: "journeyApp", hideHeading: true });
 applyRoutes(document);
-initReveal();

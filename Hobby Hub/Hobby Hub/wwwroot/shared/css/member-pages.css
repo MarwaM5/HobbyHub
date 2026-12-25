@@ -1,0 +1,166 @@
+/* member-pages.css | What the member pages share. Every page opens in the same sky as the dashboard, with the picture of its section.
+   Sizes: text 14, 16, 18, 24 and the page title | controls 48 | corners 24, 12 and round. */
+[data-section='discover'] { --tone: var(--toneDiscover); }
+[data-section='classes'] { --tone: var(--toneClasses); }
+[data-section='groups'] { --tone: var(--toneGroups); }
+[data-section='journey'] { --tone: var(--toneJourney); }
+[data-section='ai'] { --tone: var(--toneAi); }
+[data-section='news'] { --tone: var(--toneDashboard); }
+
+.myWrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
+
+/* The sky starts behind the glass navigation */
+.mySky { position: relative; isolation: isolate; overflow: hidden; margin-top: -80px; padding: 140px 0 132px; }
+.mySkyPicture {
+  position: absolute;
+  inset: -24px;
+  z-index: -2;
+  background: url(/animation/assets/home/world-day.webp) 0 42% / max(2300px, 170%) no-repeat;
+  animation: skyDrift 40s ease-in-out infinite alternate;
+}
+@keyframes skyDrift { to { background-position-x: 7%; } }
+html[data-theme='dark'] .mySkyPicture { background-image: url(/animation/assets/home/world-night.webp); }
+html[dir='rtl'] .mySkyPicture { transform: scaleX(-1); }
+/* The page colour rises from below; at night the side with the words is darker. */
+.mySky::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--hhAppBg) 2%, transparent 26%); }
+html[data-theme='dark'] .mySky::after { background: linear-gradient(to top, var(--hhBg), transparent 30%), linear-gradient(90deg, rgba(16, 20, 38, .82), rgba(16, 20, 38, .35) 60%, rgba(16, 20, 38, .1)); }
+html[data-theme='dark'][dir='rtl'] .mySky::after { background: linear-gradient(to top, var(--hhBg), transparent 30%), linear-gradient(-90deg, rgba(16, 20, 38, .82), rgba(16, 20, 38, .35) 60%, rgba(16, 20, 38, .1)); }
+.mySkyLife { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.mySkyInner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 32px; }
+
+.mySkyWords { position: relative; z-index: 2; }
+.mySkyWords > * { animation: skyWords .8s var(--ease) backwards; }
+.mySkyWords > :nth-child(2) { animation-delay: .1s; }
+.mySkyWords > :nth-child(3) { animation-delay: .2s; }
+@keyframes skyWords { from { opacity: 0; transform: translateY(20px); } }
+.mySkyWords h1 { margin: 0; font-family: var(--fontDisplay); font-size: clamp(2.5rem, 4.6vw, 4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.mySkyWords h1 span { display: block; }
+.mySkyWords p { max-width: 34ch; margin: 18px 0 28px; font-size: 1.125rem; line-height: 1.6; }
+.mySkyActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+/* The sky of the other pages is lower and takes a little of the section colour */
+.mySky.isPage { padding: 122px 0 104px; }
+.mySky.isPage .mySkyPicture::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--tone) 24%, transparent)); }
+.mySky.isPage h1 { font-size: clamp(2.25rem, 4vw, 3.25rem); }
+.mySky.isPage .mySkyInner { min-height: 264px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.mySky.isPage p { max-width: 44ch; margin: 14px 0 0; }
+.mySky.isPage .mySkyActions { margin-top: 26px; }
+.mySky.isShort .mySkyInner { min-height: 0; grid-template-columns: minmax(0, 1fr); }
+#hhNavbar:has(.hhNavbar) ~ * .mySky { margin-top: calc(var(--navH) * -1); }
+
+/* A tall page (the quiz, the notifications) floats in one sky that fades out below */
+.mySky.isTall { min-height: 100vh; padding: 128px 0 96px; }
+.isTall .mySkyPicture { height: 100vh; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+
+/* The picture of the section: one island and a few small things that float around it */
+.skyArt { position: relative; height: 280px; }
+.skyArt > * { position: absolute; animation: islandFloat 7s ease-in-out var(--late, 0s) infinite alternate; translate: calc(var(--mx, 0) * var(--depth, 14px)) calc(var(--my, 0) * var(--depth, 14px)); transition: translate .6s ease-out; }
+.skyArt img { filter: drop-shadow(0 20px 20px rgba(80, 45, 20, .25)); }
+html[data-theme='dark'] .skyArt :is(img, .skyIsle) { filter: brightness(.88) drop-shadow(0 20px 20px rgba(0, 0, 0, .4)); }
+.skyIsle { left: 50%; top: -10px; width: 300px; height: 300px; margin-left: -150px; }
+.skySmall { width: 84px; height: 84px; object-fit: contain; --depth: 30px; }
+.skySmall:nth-child(2) { left: 6%; top: 28px; --late: -2s; }
+.skySmall:nth-child(3) { right: 5%; top: 8px; --late: -4s; --depth: 24px; }
+.skySmall:nth-child(4) { right: 9%; bottom: 0; --late: -5.5s; --depth: 36px; }
+@keyframes islandFloat { to { transform: translateY(-14px); } }
+
+/* Page content: the first row reaches into the sky */
+.myBody { position: relative; z-index: 2; margin-top: -56px; padding-bottom: 72px; }
+.myBody.isAfterBar { margin-top: 0; padding-top: 32px; }
+[data-section] :is(h2, h3) { font-family: var(--fontDisplay); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+[data-section] h2 { font-size: 1.5rem; }
+[data-section] h3 { font-size: 1.125rem; }
+[data-section] [hidden] { display: none !important; }
+.myMuted { color: var(--hhMuted); }
+.myPanel { border: 1px solid var(--hhBorder); border-radius: 24px; background: var(--hhSurface); box-shadow: 0 10px 34px rgba(94, 60, 24, .1); }
+html[data-theme='dark'] .myPanel { box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
+.myPanel.isPadded { padding: 28px; }
+.myBack { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 8px; margin-inline-start: -14px; padding: 0 14px; border-radius: 999px; font-weight: 600; color: var(--hhText); }
+.myBack:hover { background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--hhText); }
+.myTag { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 14%, var(--hhSurface)); font-size: .875rem; font-weight: 600; color: var(--tone); }
+.myHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 32px 0 16px; }
+.myHead span { font-size: .875rem; color: var(--hhMuted); }
+
+/* Buttons: one filled button for the main step, the others are outlined */
+:is([data-section], .mySky, .myCard) .hhBtn { min-height: 48px; padding: 0 24px; border-width: 1.5px; font-size: 1rem; font-weight: 600; transition: transform .25s var(--ease), background .25s, box-shadow .25s; }
+:is([data-section], .mySky, .myCard) .hhBtn:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 8px 20px color-mix(in srgb, var(--hhPrimary) 26%, transparent); }
+[data-section] .hhBtn:disabled { transform: none; box-shadow: none; border-color: var(--hhBorder); background: color-mix(in srgb, var(--hhText) 9%, var(--hhSurface)); color: var(--hhMuted); cursor: not-allowed; }
+
+/* Search and filters */
+.myFind { display: grid; gap: 14px; padding: 16px; }
+.mySearch { position: relative; display: flex; align-items: center; margin: 0; }
+.mySearch svg { position: absolute; inset-inline-start: 18px; width: 20px; height: 20px; fill: none; stroke: var(--hhMuted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.mySearch input { width: 100%; height: 48px; padding-inline: 50px 18px; }
+.myChips { display: flex; flex-wrap: wrap; gap: 8px; }
+.myChip { flex: none; min-height: 44px; padding: 0 18px; border: 1px solid var(--hhBorder); border-radius: 999px; background: var(--hhSurface); font-weight: 600; color: var(--hhText); transition: background .25s, border-color .25s, color .25s; }
+.myChip:hover { border-color: var(--tone); }
+.myChip[aria-pressed='true'] { border-color: var(--tone); background: var(--tone); color: var(--hhOnPrimary); }
+
+/* Fields */
+[data-section] :is(input[type='text'], input[type='search'], input[type='number'], select, textarea, .hhHobbyPicker .hhHobbySearch) { border: 1px solid color-mix(in srgb, var(--hhText) 32%, var(--hhSurface)); border-radius: 12px; background: var(--hhSurface); font-size: 1rem; color: var(--hhText); transition: border-color .2s, box-shadow .2s; }
+[data-section] .mySearch input { border-radius: 999px; }
+[data-section] :is(input[type='text'], input[type='number'], .hhHobbyPicker .hhHobbySearch) { width: 100%; min-height: 48px; padding: 0 16px; }
+[data-section] textarea { width: 100%; padding: 12px 16px; line-height: 1.6; resize: vertical; }
+[data-section] :is(input[type='text'], input[type='search'], input[type='number'], textarea, .hhHobbyPicker .hhHobbySearch):focus { outline: 0; border-color: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 28%, transparent); }
+[data-section] :is(label, legend) { font-size: 1rem; font-weight: 600; }
+.hhHobbyOptions { background: var(--hhSurface); }
+[data-section] .hhHobbyPicker::after { content: ''; inset: 17px 20px auto auto; width: 9px; height: 9px; border: solid var(--hhMuted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+[dir='rtl'] [data-section] .hhHobbyPicker::after { inset: 17px auto auto 20px; }
+:is(.hhHobbyOption:hover, .hhHobbyOption.isHighlighted) { background: color-mix(in srgb, var(--tone, var(--hhPrimary)) 14%, var(--hhSurface)); }
+[data-section] .hhHobbyOption[aria-selected='true'] { color: var(--tone); }
+[data-section] .hhDurationChoices span { min-height: 48px; border: 1px solid color-mix(in srgb, var(--hhText) 32%, var(--hhSurface)); background: var(--hhSurface); font-size: 1rem; font-weight: 600; }
+[data-section] .hhDurationChoices input:checked + span { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, var(--hhSurface)); box-shadow: inset 0 0 0 1px var(--tone); color: var(--hhText); }
+[data-section] .hhDurationChoices input:focus-visible + span { outline-color: var(--hhGold); }
+[data-section] :is(.hhDurationHint, small) { font-size: .875rem; color: var(--hhMuted); }
+[data-section] :is(.hhDurationError, [role='alert']) { font-size: 1rem; color: var(--hhError); }
+
+.myEmpty { display: grid; justify-items: center; gap: 8px; padding: 48px 24px; text-align: center; }
+.myEmpty[hidden] { display: none; }
+.myEmpty img { width: 150px; height: 150px; object-fit: contain; opacity: .8; animation: islandFloat 5s ease-in-out infinite alternate; }
+.myEmpty p { max-width: 44ch; color: var(--hhMuted); }
+.myEmpty .hhBtn { margin-top: 12px; }
+.myToast { position: fixed; left: 50%; bottom: calc(24px + var(--memberNavSpace, 0px)); z-index: 1050; width: max-content; max-width: calc(100% - 32px); padding: 14px 24px; transform: translateX(-50%); border-radius: 24px; background: var(--hhText); font-weight: 600; text-align: center; color: var(--hhBg); box-shadow: 0 14px 40px rgba(0, 0, 0, .28); }
+
+/* The plant of a goal, and the tree in the sky of the journey */
+.goalPlant { height: var(--grown); overflow: visible; transform-origin: 50% 100%; fill: color-mix(in srgb, var(--toneJourney) 62%, var(--hhSurface)); transition: height 1s var(--ease); animation: plantGrow 1.3s .5s var(--ease) backwards, plantSway 5s 1.8s ease-in-out infinite alternate; }
+@keyframes plantGrow { from { transform: scale(.3, 0); } }
+@keyframes plantSway { from { transform: rotate(-2deg); } to { transform: rotate(3deg); } }
+.myStem { fill: none; stroke: var(--toneJourney); stroke-width: 2.4; stroke-linecap: round; }
+.myBloom { display: none; fill: var(--toneDiscover); }
+.myBloomHeart { fill: var(--hhGold); }
+.isBloomed .myBloom { display: inline; }
+.isBloomed .myBud { display: none; }
+.skyIsle.journeyTree { width: 344px; height: 301px; margin-left: -172px; background: url(/animation/assets/home/journey-tree.webp) center / contain no-repeat; }
+@media (max-width: 767.98px) { .skyIsle.journeyTree { width: 206px; height: 180px; margin-left: -103px; } }
+
+/* Small round buttons of the goal forms */
+[data-section] .ngAddMilestone { min-height: 48px; margin-top: 12px; padding: 0 20px; border: 1.5px dashed color-mix(in srgb, var(--tone) 60%, transparent); background: transparent; font-size: 1rem; font-weight: 600; color: var(--tone); }
+[data-section] .ngAddMilestone:hover { background: color-mix(in srgb, var(--tone) 12%, transparent); }
+[data-section] .ngRemoveMilestone { flex: none; width: 48px; height: 48px; border: 1px solid var(--hhBorder); border-radius: 12px; background: transparent; font-size: 1.25rem; color: var(--hhMuted); }
+[data-section] .ngRemoveMilestone:hover { border-color: var(--hhError); color: var(--hhError); }
+
+/* Things come in softly, one after the other */
+.isArriving > * { animation: skyWords .6s calc(min(var(--i, 0), 9) * 45ms) var(--ease) backwards; }
+
+@media (max-width: 1099.98px) { .mySky { margin-top: -72px; } }
+/* Tablets: the art keeps to its own half and never covers the words */
+@media (min-width: 768px) and (max-width: 1023.98px) { .mySky.isPage .skyArt { scale: .74; } }
+@media (max-width: 767.98px) {
+  .myWrap { width: calc(100% - 32px); }
+  .mySky { padding: 100px 0 118px; }
+  .mySkyPicture { background-size: 1500px; background-position: 0 30%; }
+  html[data-theme='dark'] .mySky::after, html[data-theme='dark'][dir='rtl'] .mySky::after { background: linear-gradient(to top, var(--hhBg), transparent 30%), linear-gradient(rgba(16, 20, 38, .72), rgba(16, 20, 38, .3)); }
+  .mySkyInner, .mySky.isPage .mySkyInner { grid-template-columns: minmax(0, 1fr); gap: 22px; min-height: 0; }
+  .mySkyWords p { margin: 12px 0 20px; }
+  .mySky.isPage { padding: 96px 0 84px; }
+  .mySky.isTall { padding: 100px 0 56px; }
+  .mySky.isPage p { margin: 10px 0 0; font-size: 1rem; }
+  .mySky.isPage .mySkyActions { margin-top: 18px; }
+  .skyArt { height: 168px; }
+  .skyIsle { width: 180px; height: 180px; margin-left: -90px; }
+  .skySmall { width: 54px; height: 54px; }
+  .myBody { padding-bottom: 40px; }
+  .myPanel.isPadded { padding: 20px; }
+  .myChips { flex-wrap: nowrap; margin-inline: -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mySkyLife { display: none; } .skyArt > * { translate: none; } }

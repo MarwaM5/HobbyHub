@@ -1,0 +1,27 @@
+/* memberNotifications.css | The news of a member, in the same sky as the other pages. */
+.newsSky .mySkyWords { max-width: 860px; }
+.newsSky .hhNotificationsPage { max-width: none; padding: 0; }
+.newsSky .hhNotificationsHeading { margin: 0 0 28px; padding: 0; border-radius: 0; background: none; color: var(--hhText); }
+.newsSky .hhNotificationsHeading > div { flex: 1 1 300px; }
+.newsSky .hhNotificationsHeading h1 { font-size: clamp(2.25rem, 4vw, 3.25rem); letter-spacing: -.02em; color: inherit; }
+.newsSky .hhNotificationsHeading p { margin: 8px 0 0; color: inherit; }
+.newsSky .hhNotificationsHeading .hhBtn { border-color: var(--hhPrimary); background: var(--hhSurface); color: var(--hhPrimary); }
+.newsSky .hhInboxCount { min-height: 32px; padding: 3px 14px; border: 0; border-radius: 999px; background: var(--hhSurface); font-size: .875rem; font-weight: 600; color: var(--hhText); }
+.newsSky .hhNotificationList { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.newsSky .hhNotificationList li { border: 0; }
+.newsSky .hhNotificationList a { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 84px; padding: 18px 24px; border: 1px solid var(--hhBorder); border-radius: 24px; background: color-mix(in srgb, var(--hhSurface) 82%, transparent); color: var(--hhText); transition: transform .3s var(--ease), box-shadow .3s, border-color .3s; }
+.newsSky .hhNotificationList .isUnread a { background: var(--hhSurface); box-shadow: 0 10px 34px rgba(94, 60, 24, .12); }
+.newsSky .hhNotificationList a:is(:hover, :focus-visible) { transform: translateY(-3px); border-color: var(--hhPrimary); }
+.newsSky .hhNotificationList a > div:last-child { flex: none; justify-items: end; }
+.newsSky .hhNotificationList .hhInboxItem { gap: 16px; min-width: 0; }
+.newsSky .hhInboxItem > div { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.newsSky .hhInboxItem strong { font-weight: 600; }
+.newsSky .hhNotificationList :is(time, a span) { font-size: .875rem; }
+.newsSky .hhNotificationList .hhInboxIcon { width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--hhText) 8%, transparent); color: var(--hhMuted); }
+.newsSky .hhNotificationList .isUnread .hhInboxIcon { background: color-mix(in srgb, var(--hhPrimary) 16%, transparent); color: var(--hhPrimary); }
+.newsSky .hhNotificationList a .hhNotificationNew { padding: 1px 12px; border-radius: 999px; background: var(--hhPrimary); font-weight: 600; color: var(--hhOnPrimary); }
+.newsSky .hhNotificationEmpty { padding: 56px 24px; border: 1px solid var(--hhBorder); border-radius: 24px; background: var(--hhSurface); text-align: center; color: var(--hhMuted); }
+@media (max-width: 767.98px) {
+  .newsSky .hhNotificationList a { flex-direction: column; align-items: stretch; gap: 10px; padding: 18px; }
+  .newsSky .hhNotificationList a > div:last-child { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; padding-inline-start: 56px; }
+}

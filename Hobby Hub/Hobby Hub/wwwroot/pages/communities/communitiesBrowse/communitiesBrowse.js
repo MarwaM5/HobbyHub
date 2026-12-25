@@ -7,7 +7,7 @@
     document.querySelector('.hhUserMain')?.classList.remove('hhUserMain');
     document.getElementById('hhUserHeaderSlot')?.remove();
   }
-  mountSharedUi({ userApp: loggedIn, active: 'groups', title: 'Communities', subtitle: 'Find your hobby people.' });
+  mountSharedUi({ userApp: loggedIn, active: 'groups', hideHeading: true });
   const items = JSON.parse(document.getElementById('communityData').textContent);
   const get = id => document.getElementById(id);
   const search = get('communitySearch'), filters = get('communityFilters'), grid = get('communityGrid');
@@ -15,20 +15,17 @@
   const categories = [...new Map(items.map(item => [item.categorySlug, item.category])).entries()];
   const e = escapeHtml;
   let selected = 'all', showOnlyJoined = false;
-  const colors = tint => ({
-    '#E6EEE2': ['#7da477', '#e6eee2'],
-    '#FCE9D9': ['#e69a4b', '#fce9d9'],
-  })[tint?.toUpperCase()] || ['#ed7052', '#fbe3da'];
+  const picture = item => `<img class="featCardCover" src="${e(ActivityMedia.resolveCatalogCover({ hobbyId: item.hobbySlug }))}" alt="" loading="lazy">`;
   const feedLink = item => buildUrl('communityFeed', '?id=' + encodeURIComponent(item.hobbySlug));
 
   function card(item, index) {
-    const [accent, tint] = colors(item.tint);
-    const mark = item.members >= 1000 ? (item.members / 1000).toFixed(1) + 'k' : item.members;
-    return `<article class="communityCard" style="--community-accent:${accent};--community-tint:${tint};animation-delay:${(index % 9) * 35}ms" data-hobby-id="${e(item.hobbySlug)}">
-      <div class="communityCardTop"><span class="communityHobbyIcon" aria-hidden="true">${e(item.icon || '✦')}</span><span class="communityMemberMark"><span>♡</span> ${mark}</span></div>
-      <h5><a class="communityCardTitleLink" href="${feedLink(item)}">${e(item.name)}</a></h5><p>Questions · Tips · Advice</p>
-      <span class="communityCategoryTag">${e(item.category)}</span>
-      <div class="communityCardBottom"><span class="communityMemberCount">${item.members} members</span><button class="communityCardAction ${item.joined ? 'isJoined' : ''}" type="button" data-join-hobby="${e(item.hobbySlug)}" aria-pressed="${item.joined}">${item.joined ? 'Joined' : 'Join'} <span aria-hidden="true">${item.joined ? '✓' : '+'}</span></button></div>
+    return `<article class="groupCard myPanel" style="--i:${index}" data-hobby-id="${e(item.hobbySlug)}">
+      <div class="groupPicture">${picture(item)}</div>
+      <div class="groupWords">
+        <h3><a href="${feedLink(item)}">${e(item.name)}</a></h3>
+        <p><span>${e(item.category)}</span><span>${item.members === 1 ? '1 member' : item.members + ' members'}</span></p>
+        <button class="groupJoin ${item.joined ? 'isJoined' : ''}" type="button" data-join-hobby="${e(item.hobbySlug)}" aria-pressed="${item.joined}">${item.joined ? '✓ Joined' : 'Join'}</button>
+      </div>
     </article>`;
   }
 
@@ -39,23 +36,22 @@
       (!showOnlyJoined || item.joined) &&
       [item.hobby, item.name, item.category, item.hobbySlug].some(value => value.toLowerCase().includes(query)));
     grid.innerHTML = results.map(card).join('');
+    ActivityMedia.bind(grid);
     filters.innerHTML = [['all', 'All hobbies'], ...categories].map(([id, name]) =>
-      `<button class="communityFilter ${selected === id ? 'isActive' : ''}" type="button" data-category="${e(id)}" aria-pressed="${selected === id}">${e(name)}</button>`).join('');
-    get('communityCount').textContent = results.length;
+      `<button class="myChip" type="button" data-category="${e(id)}" aria-pressed="${selected === id}">${e(name)}</button>`).join('');
     get('communityResultsCount').textContent = results.length + (results.length === 1 ? ' community' : ' communities');
-    get('communityResultsTitle').textContent = showOnlyJoined ? 'Your joined hobby spaces' :
-      selected === 'all' ? 'A little something for everyone' :
+    get('communityResultsTitle').textContent = showOnlyJoined ? 'My communities' :
+      selected === 'all' ? 'Explore communities' :
         (categories.find(([slug]) => slug === selected)?.[1] || 'Hobby') + ' communities';
     get('communityEmpty').hidden = results.length > 0;
-    get('showJoined').classList.toggle('isActive', showOnlyJoined);
     get('showJoined').setAttribute('aria-pressed', String(showOnlyJoined));
 
     const joined = items.filter(item => item.joined);
     get('joinedCount').textContent = joined.length;
     get('myCommunityList').innerHTML = joined.length > 0
-      ? joined.slice(0, 4).map(item => `<a class="myCommunityItem" href="${feedLink(item)}" style="--community-tint:${colors(item.tint)[1]}"><span>${e(item.icon || '✦')}</span><span><strong>${e(item.hobby)}</strong><small>${e(item.category)}</small></span></a>`).join('') +
-        (joined.length > 4 ? `<small class="myCommunityMore">+ ${joined.length - 4} more communities</small>` : '')
-      : '<div class="myCommunityNoJoins">Your next favourite corner is waiting.<br>Join a hobby community to see it here.</div>';
+      ? joined.map(item => `<a class="groupMini" href="${feedLink(item)}">${picture(item)}<strong>${e(item.hobby)}</strong></a>`).join('')
+      : '<p class="myMuted">Join a community and it will be here the next time you visit.</p>';
+    ActivityMedia.bind(get('myCommunityList'));
   }
 
   filters.addEventListener('click', event => {

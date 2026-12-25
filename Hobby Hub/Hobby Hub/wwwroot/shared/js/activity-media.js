@@ -12,8 +12,9 @@
     return path.startsWith('/') ? path : getRoot() + path;
   }
   function resolveCatalogCover(activity) {
-    if (!activity?.imageUrl && activity?.hobbyId === 'drawing') {
-      return getRoot() + 'animation/assets/featured-watercolor.webp';
+    // An activity without its own picture shows the picture of its hobby. A hobby without one uses the fallback in bind().
+    if (!activity?.imageUrl && /^[a-z0-9]+$/i.test(activity?.hobbyId || '')) {
+      return getRoot() + 'animation/assets/hobbies/' + activity.hobbyId.toLowerCase() + '.webp';
     }
     return resolve(activity);
   }

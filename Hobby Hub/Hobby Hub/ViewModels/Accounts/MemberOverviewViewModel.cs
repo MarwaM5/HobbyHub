@@ -8,10 +8,14 @@ public record MemberOverviewViewModel(string Name, string Email) : MemberIdentit
     public List<MemberEnrollmentViewModel> Enrollments { get; init; } = [];
     public int CommunityCount { get; init; }
     public int GoalCount { get; init; }
+    public List<MemberGoalViewModel> RecentGoals { get; init; } = [];
     public List<MemberActivityViewModel> RecentActivity { get; init; } = [];
 }
 
-public record MemberHobbyViewModel(string Name, string Category, string? Icon, DateTime SavedAt);
+public record MemberHobbyViewModel(string Name, string Category, string? Icon, DateTime SavedAt,
+    string Slug, string CategorySlug, bool HasCommunity);
 public record MemberEnrollmentViewModel(int ActivityId, string Title, string Type, string Delivery, DateTime BookedAt,
-    DateTime? EndsAt, long PriceFils, bool IsCompleted, string? VenueAddress);
+    DateTime? EndsAt, long PriceFils, bool IsCompleted, string? VenueAddress,
+    DateTime? NextStartsAt, string? Picture);
+public record MemberGoalViewModel(string Title, int StepCount, int CompletedStepCount, string? NextStep);
 public record MemberActivityViewModel(string Title, string Detail, DateTime OccurredAt);

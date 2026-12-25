@@ -2,9 +2,9 @@ document.body.classList.toggle('hasUserSession', isLoggedIn());
 mountSharedUi({
   userApp: true,
   active: 'classesBrowse',
-  title: 'Checkout',
-  subtitle: 'Complete your activity enrollment',
+  hideHeading: true,
 });
+ActivityMedia.bind(document);
 
 const cliqButton = document.getElementById('btnPayEnroll');
 cliqButton?.addEventListener('click', async () => {

@@ -1,0 +1,78 @@
+/* memberDashboard.css | The member's own sky: every saved hobby is a floating island, every goal is a plant.
+   One scale: text 14, 16, 18, 24 and the greeting | buttons 48 | corners 24 and round. */
+/* Islands: the nearer one moves more with the pointer (--mx and --my come from living-sky.js) */
+.myIslands { position: relative; height: 370px; }
+.myIsland { position: absolute; left: var(--left); top: var(--top); display: block; width: var(--size); translate: calc(var(--mx, 0) * var(--depth)) calc(var(--my, 0) * var(--depth)); animation: islandFloat 7s ease-in-out var(--late, 0s) infinite alternate; transition: translate .6s ease-out; }
+.myIsland img { display: block; width: 100%; height: auto; filter: drop-shadow(0 22px 22px rgba(80, 45, 20, .25)); transition: scale .5s var(--ease), rotate .5s var(--ease); }
+html[data-theme='dark'] .myIsland img { filter: brightness(.86) drop-shadow(0 22px 22px rgba(0, 0, 0, .4)); }
+.myIsland:is(:hover, :focus-visible) img { scale: 1.06; rotate: -1.5deg; }
+.myIsland span { position: absolute; left: 50%; bottom: 0; z-index: 2; max-width: 100%; transform: translateX(-50%); padding: 5px 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid color-mix(in srgb, #fff 60%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--hhSurface) 90%, transparent); font-size: .875rem; font-weight: 600; color: var(--hhText); }
+html[data-theme='dark'] .myIsland span { border-color: rgba(255, 255, 255, .16); }
+.myIsland:nth-child(1) { --size: 320px; --left: 27%; --top: 0; --depth: 22px; }
+.myIsland:nth-child(2) { --size: 190px; --left: 0%; --top: 4px; --depth: 10px; --late: -3s; }
+.myIsland:nth-child(3) { --size: 180px; --left: calc(100% - 180px); --top: 180px; --depth: 14px; --late: -5s; }
+.myIslands:is([data-count='0'], [data-count='1']) .myIsland { --size: 360px; --left: 20%; }
+.myIsland.isWaiting img { opacity: .6; filter: grayscale(.7) brightness(1.15); transition: scale .5s var(--ease), opacity .6s, filter .6s; }
+.myIsland.isWaiting:is(:hover, :focus-visible) img { opacity: 1; filter: none; }
+.myIsland.isWaiting span { bottom: 36%; padding: 9px 20px; font-size: 1rem; }
+
+/* Cards: the first row reaches into the sky, so the next class is seen without scrolling */
+.myCards { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; margin-top: -92px; padding-bottom: 72px; }
+.myCard { position: relative; display: grid; grid-column: span 5; overflow: hidden; border: 1px solid var(--hhBorder); border-radius: 24px; background: var(--hhSurface); box-shadow: 0 10px 34px rgba(94, 60, 24, .1); animation: skyWords .8s .25s var(--ease) backwards; }
+html[data-theme='dark'] .myCard { box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
+.myCard:nth-child(2) { animation-delay: .35s; }
+.myCardWide { grid-column: span 7; grid-template-columns: minmax(0, 1fr) 38%; }
+.mySplit { grid-template-columns: minmax(0, 1fr) 40%; }
+.isPlain { grid-template-columns: minmax(0, 1fr); }
+.myCardWords { padding: 28px; }
+.myCardLabel { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: .875rem; font-weight: 600; color: var(--tone); }
+.myCardLabel svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.myCard h2 { margin: 0; font-family: var(--fontDisplay); font-size: 1.5rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.myCard p:not(.myCardLabel) { margin: 8px 0 0; line-height: 1.6; overflow-wrap: anywhere; color: var(--hhMuted); }
+.myCard p strong { font-weight: 600; color: var(--hhText); }
+.myCard .hhBtn { margin-top: 22px; }
+.myCardPicture { width: 100%; height: 100%; min-height: 200px; object-fit: cover; transition: scale .9s var(--ease); }
+.myCard:hover .myCardPicture { scale: 1.05; }
+.myCardWide .myCardPicture, .mySplit .myCardPicture { position: absolute; inset-block: 0; inset-inline-end: 0; width: 38%; }
+.mySplit .myCardPicture { width: 40%; }
+.isDoor { object-position: 78% 50%; }
+
+/* The garden */
+.myGarden { background: linear-gradient(to top, color-mix(in srgb, var(--toneJourney) 15%, var(--hhSurface)), var(--hhSurface) 70%); }
+.myPlants { position: absolute; bottom: 0; inset-inline-end: 20px; display: flex; align-items: flex-end; height: 132px; }
+.myPlants svg { width: 56px; margin-inline: -7px; }
+.myPlants svg:nth-child(2) { animation-delay: .65s, 2.4s; }
+.myPlants svg:nth-child(3) { animation-delay: .8s, 2s; }
+.myPlants svg:nth-child(n + 4) { animation-delay: .95s, 2.7s; }
+
+.myRecent { margin: 10px 0 0; padding: 0; list-style: none; }
+.myRecent li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--hhBorder); }
+.myRecent li:first-child { border-top: 0; }
+.myRecent li > span { display: grid; grid-template-columns: 10px auto; column-gap: 14px; min-width: 0; font-size: .875rem; color: var(--hhMuted); }
+.myRecent li > span::before { content: ''; grid-row: 1 / 3; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
+.myRecent strong { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; color: var(--hhText); }
+.myRecent time { flex: none; font-size: .875rem; color: var(--hhMuted); }
+.myRecent .isEmpty { max-width: 46ch; padding-top: 0; color: var(--hhMuted); }
+
+@media (max-width: 991.98px) {
+  .myCard, .myCardWide { grid-column: 1 / -1; }
+  .myIsland:nth-child(1) { --size: 260px; }
+  .myIsland:nth-child(2), .myIsland:nth-child(3) { --size: 140px; }
+  .myIsland:nth-child(3) { --left: calc(100% - 140px); }
+  .myIslands { height: 300px; }
+  .myIslands:is([data-count='0'], [data-count='1']) .myIsland { --size: 290px; --left: 10%; }
+}
+@media (max-width: 767.98px) {
+  .myIslands { height: 214px; }
+  .myIsland:nth-child(1) { --size: 200px; --left: calc(50% - 90px); }
+  .myIsland:nth-child(2) { --size: 112px; }
+  .myIsland:nth-child(3) { --size: 112px; --left: calc(100% - 112px); --top: 92px; }
+  .myIslands:is([data-count='0'], [data-count='1']) .myIsland { --size: 214px; --left: calc(50% - 107px); }
+  .myCards { gap: 16px; margin-top: -84px; padding-bottom: 32px; }
+  .myCardWide, .mySplit { grid-template-columns: minmax(0, 1fr); }
+  .myCardWide .myCardPicture, .mySplit .myCardPicture { position: static; order: -1; width: 100%; height: 150px; min-height: 0; }
+  .myCardWords { padding: 22px; }
+  .myPlants { height: 104px; inset-inline-end: 12px; }
+  .myPlants svg { width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .myIsland { translate: none; } }
