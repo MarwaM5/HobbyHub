@@ -1,5 +1,5 @@
 (() => {
-  mountSharedUi({ userApp: true, active: "profile", title: "My Profile", subtitle: "Your space, your story." });
+  mountSharedUi({ userApp: true, active: "profile", hideHeading: true });
 
   const form = document.getElementById("profileEditForm");
   const editButton = document.getElementById("btnEditProfile");
@@ -40,6 +40,4 @@
     editButton.hidden = false;
     editButton.focus();
   });
-
-  initReveal();
 })();

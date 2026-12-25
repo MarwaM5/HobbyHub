@@ -1,4 +1,4 @@
-/* language.js | English and Arabic on the public pages.
+/* language.js | English and Arabic on the public pages and the redesigned member pages.
    The pages are written in English. When the visitor chooses Arabic, this file swaps every text that shared/lang/ar.js
    knows, also the texts that other scripts add later. Class titles and names written by people stay as they are. */
 (() => {
@@ -19,6 +19,9 @@
   const spots = (n) => n === 0 ? 'لا توجد مقاعد متبقية' : count(n, 'مقعد واحد متبقٍ', 'مقعدان متبقيان', 'مقاعد متبقية', 'مقعدًا متبقيًا');
   const sessions = (n) => count(n, 'جلسة واحدة', 'جلستان', 'جلسات', 'جلسة');
 
+  const NEXT = { class: 'دورتك القادمة', event: 'فعاليتك القادمة', training: 'تدريبك القادم' };
+  const VIEW = { class: 'عرض الدورة', event: 'عرض الفعالية', training: 'عرض التدريب' };
+
   // Texts with a changing part
   const RULES = [
     [/^(\d+(?:\.\d+)?) JOD$/, (m) => `${m[1]} دينار`],
@@ -26,7 +29,34 @@
     [/^(● )?(\d+) spots left$/, (m) => (m[1] || '') + spots(+m[2])],
     [/^(◷ )?(\d+) sessions?$/, (m) => (m[1] || '') + sessions(+m[2])],
     [/^(\d+) min each$/, (m) => `${m[1]} دقيقة لكل جلسة`],
+    [/^1 spot left$/, () => spots(1)],
+    [/^(\d+) min$/, (m) => `${m[1]} دقيقة`],
+    [/^(\d+) minutes$/, (m) => `${m[1]} دقيقة`],
+    [/^(\d+) min \/ session$/, (m) => `${m[1]} دقيقة لكل جلسة`],
+    [/^(\d+) goals?$/, (m) => count(+m[1], 'هدف واحد', 'هدفان', 'أهداف', 'هدفًا')],
+    [/^(\d+) of (\d+)$/, (m) => `${m[1]} من ${m[2]}`],
+    [/^(\d+) of (\d+) milestones complete(\. Your remaining steps are ready for your next session\.)?$/, (m) => `اكتمل ${m[1]} من ${m[2]} من الخطوات${m[3] ? '. الخطوات الباقية تنتظرك في الجلسة القادمة.' : ''}`],
+    [/^(\d+) recent sessions?$/, (m) => `${sessions(+m[1])} حديثة`],
+    [/^(\d+) min practised$/, (m) => `${m[1]} دقيقة تدريب`],
+    [/^Step (\d+)$/, (m) => `الخطوة ${m[1]}`],
+    [/^Milestone (\d+)$/, (m) => `الخطوة ${m[1]}`],
+    [/^(\d+) members?$/, (m) => count(+m[1], 'عضو واحد', 'عضوان', 'أعضاء', 'عضوًا')],
+    [/^(\d+) communit(?:y|ies)$/, (m) => count(+m[1], 'مجتمع واحد', 'مجتمعان', 'مجتمعات', 'مجتمعًا')],
+    [/^(.+) communities$/, (m) => `مجتمعات ${say(m[1])}`],
+    [/^(\d+) posts?$/, (m) => count(+m[1], 'منشور واحد', 'منشوران', 'منشورات', 'منشورًا')],
+    [/^(\d+) repl(?:y|ies)$/, (m) => count(+m[1], 'رد واحد', 'ردّان', 'ردود', 'ردًا')],
+    [/^(\d+\+?) unread$/, (m) => `${m[1]} غير مقروء`],
+    [/^(\d+)% complete$/, (m) => `اكتمل ${m[1]}%`],
+    [/^(\d+) short prompts, two at a time\.$/, (m) => `${m[1]} سؤالًا قصيرًا، اثنان في كل مرة.`],
+    [/^(\d+) questions about making a start\.$/, (m) => `${m[1]} أسئلة عن بدايتك.`],
+    [/^(\d{1,2} [A-Z][a-z]{2,3} \d{4}), (\d\d:\d\d)$/, (m) => `${say(m[1])}، ${m[2]}`],
+    [/^Share your questions, tips, and small wins with people who enjoy (.+) just as much as you do\.$/, () => 'شارك أسئلتك ونصائحك وإنجازاتك الصغيرة مع أشخاص يحبون هذه الهواية مثلك.'],
+    [/^A place to share what you’re learning, ask questions, and celebrate the little wins in (.+)\.$/, () => 'مكان تشارك فيه ما تتعلّمه، وتسأل، وتحتفل بالإنجازات الصغيرة.'],
     [/^(\d+) experiences?$/, (m) => count(+m[1], 'تجربة واحدة', 'تجربتان', 'تجارب', 'تجربة')],
+    [/^(\d+) goals? growing$/, (m) => count(+m[1], 'هدف واحد ينمو', 'هدفان ينموان', 'أهداف تنمو', 'هدفًا ينمو')],
+    [/^Your next (class|event|training) is on (\w+)\.$/, (m) => `${NEXT[m[1]]} يوم ${say(m[2])}.`],
+    [/^Your (class|event|training) is booked\.$/, (m) => `تم حجز ${NEXT[m[1]]}.`],
+    [/^View your (class|event|training)$/, (m) => VIEW[m[1]]],
     [/^(\d+)% match$/, (m) => `توافق ${m[1]}%`],
     [/^(\d) of 4$/, (m) => `${m[1]} من 4`],
     [/^(\d) of 8 characters$/, (m) => `${m[1]} من 8 أحرف`],

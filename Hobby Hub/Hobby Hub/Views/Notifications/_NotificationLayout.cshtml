@@ -1,25 +1,32 @@
-<!doctype html>
+@* The notifications of a member. The organizer and the administrator have their own layouts. *@
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Notifications | HobbyHub</title>
-    <link href="/shared/css/base.css" rel="stylesheet">
-    <link href="/shared/css/components.css" rel="stylesheet">
-    <link href="/shared/css/layout.css" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notifications — HobbyHub</title>
+  @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+  <link rel="stylesheet" href="/pages/notifications/memberNotifications.css">
 </head>
 <body data-root="/">
-    @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
-    <div class="hhUserApp"><div class="hhUserMain">
-        <div id="hhUserHeaderSlot"></div>
-        <main>@RenderBody()</main>
-        <div id="hhFooter"></div>
-    </div></div>
-    <script src="/shared/js/data.js"></script>
-    <script src="/shared/js/dataService.js"></script>
-    <script src="/shared/js/demo-store.js"></script>
-    <script src="/shared/js/utils.js"></script>
-    <script src="/shared/js/components.js"></script>
-    <script>mountSharedUi({ userApp: true, hideHeading: true });</script>
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+  <div id="hhNavbar"></div>
+  <div class="hhUserApp">
+    <div class="hhUserMain">
+      <div id="hhUserHeaderSlot"></div>
+      <main data-section="news">
+        <div class="mySky isTall newsSky">
+          <div class="mySkyPicture" aria-hidden="true"></div>
+          <div class="myWrap mySkyWords">@RenderBody()</div>
+          <canvas class="mySkyLife" aria-hidden="true"></canvas>
+        </div>
+      </main>
+      <div id="hhFooter"></div>
+    </div>
+  </div>
+  <div id="hhModals"></div>
+  @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
+  <script>mountSharedUi({ userApp: true, hideHeading: true });</script>
+  <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>

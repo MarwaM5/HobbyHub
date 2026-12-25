@@ -45,45 +45,71 @@ html[data-theme] .hhBtnPrimary:hover { background: var(--hhPrimaryDark); color: 
 html[data-theme] :is(.hhBtnOutline, .hhBtnWhite) { background: var(--hhSurface); color: var(--hhText); border-color: var(--hhPrimary); }
 html[data-theme] :is(.hhBtnOutline, .hhBtnWhite):hover { background: var(--hhTintGreen); color: var(--hhText); }
 
-/* Navigation: quiet links with one embroidered stitch, on glass above the artwork */
+/* Navigation: the same floating glass as the member pages (member.css), above the artwork */
+#hhNavbar:has(.hhNavbar) { height: var(--navH); }
+html[data-theme] #hhNavbar { pointer-events: none; }
 html[data-theme] .hhNavbar {
-  min-height: var(--navH);
-  background: color-mix(in srgb, var(--hhBg) 92%, transparent);
-  backdrop-filter: blur(16px) saturate(1.25);
-  border-bottom: 1px solid color-mix(in srgb, var(--hhText) 12%, transparent);
+  position: relative;
+  top: 12px;
+  width: min(1240px, 100% - 48px);
+  min-height: 68px;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 34px;
+  background: none;
+  backdrop-filter: none;
   box-shadow: none;
-  transition: background-color .9s ease;
+  pointer-events: auto;
 }
-html[data-theme] .hhNavbar .hhContainer { gap: .4rem 1rem; }
+html[data-theme] .hhNavbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid color-mix(in srgb, #fff 75%, transparent);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--hhSurface) 74%, transparent);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: 0 8px 30px rgba(60, 40, 20, .14);
+}
+/* The glass is clear over the artwork at the top and nearly solid over text, so the links stay easy to read */
+@supports (animation-timeline: scroll()) {
+  :is(html[data-theme] .hhNavbar, .hhUserHeaderInner)::before { animation: glassFills linear both; animation-timeline: scroll(root); animation-range: 0 220px; }
+}
+@keyframes glassFills { to { background: color-mix(in srgb, var(--hhSurface, #fffdf8) 95%, transparent); } }
+html[data-theme='dark'] .hhNavbar::before { border-color: rgba(255, 255, 255, .14); box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
+html[data-theme] .hhNavbar .hhContainer { gap: .4rem .5rem; padding-inline: 20px 12px; }
 html[data-theme] .hhLogoName { font-size: 1.6rem; color: var(--hhText); }
 html[data-theme='dark'] .hhLogoName b { color: #36d6c4; }
 html[data-theme='dark'] .hhLogoIcon { content: url('../assets/logo/logo-icon-dark.svg'); }
 html[data-theme] .hhLogoIcon { width: 44px; height: 44px; }
 html[data-theme] .hhLogoTag { color: var(--hhMuted); }
+html[data-theme] .hhNavbar .hhLogo { gap: .6rem; }
+html[data-theme] .hhNavbar .hhLogoIcon { width: 38px; height: 38px; }
+html[data-theme] .hhNavbar .hhLogoName { font-size: 1.4rem; }
+html[data-theme] .hhNavbar .hhLogoTag { display: none; }
 html[data-theme] .hhNavbar .hhNavPills .hhPill {
-  position: relative;
-  padding: .6rem .95rem !important;
+  min-height: 44px;
+  padding: 0 16px !important;
   border: 0;
+  border-radius: 999px;
   background: none;
   box-shadow: none;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--hhText) !important;
 }
-html[data-theme] .hhNavbar .hhNavPills .hhPill::after {
-  content: '';
-  position: absolute;
-  inset: auto .95rem .35rem;
-  width: auto;
-  height: 6px;
-  border-radius: 0;
-  transform: none;
-  clip-path: inset(0 100% 0 0);
-  background: var(--hhStitch);
-  -webkit-mask: url('../assets/stitch.svg') 0 0 / 6px 6px repeat-x;
-  mask: url('../assets/stitch.svg') 0 0 / 6px 6px repeat-x;
-  transition: clip-path .4s var(--ease);
-}
-html[data-theme] .hhNavbar .hhNavPills .hhPill:is(:hover, :focus-visible, .isActive)::after { clip-path: inset(0); }
+html[data-theme] .hhNavbar .hhNavPills .hhPill::after { content: none; }
+html[data-theme] .hhNavbar .hhNavPills .hhPill:hover { background: color-mix(in srgb, var(--hhPrimary) 9%, transparent); }
+html[data-theme] .hhNavbar .hhNavPills .hhPill.isActive { background: color-mix(in srgb, var(--hhPrimary) 16%, transparent); color: var(--hhPrimary) !important; }
+html[data-theme] .hhNavbar .hhNavActions { gap: 8px; }
+html[data-theme] .hhNavbar .hhNavActions .hhBtn { min-height: 44px; padding: 0 20px; font-size: 1rem; font-weight: 600; }
+html[data-theme] .hhNavbar :is(.hhThemeToggle, .hhLanguage) { min-height: 44px; height: 44px; border: 0; }
+html[data-theme] .hhNavbar .hhThemeToggle { width: 44px; }
+html[data-theme] .hhNavbar .hhLanguage .isOn { display: none; }
+html[data-theme] .hhNavbar :is(.hhThemeToggle, .hhLanguage):hover { background: color-mix(in srgb, var(--hhText) 9%, transparent); }
+html[data-theme] .hhNavbar .hhLanguage:hover span:not(.isOn) { background: none; }
 html[data-theme] .hhNavActions .hhBtnPrimary { background: var(--hhPrimary); color: var(--hhOnPrimary); }
 html[data-theme] .hhNavActions .hhBtnWhite { background: transparent; border-color: color-mix(in srgb, var(--hhText) 35%, transparent); }
 html[data-theme] .hhNavbar .navbar-toggler { border: 1px solid color-mix(in srgb, var(--hhText) 30%, transparent); color: var(--hhText); }
@@ -115,25 +141,32 @@ html[data-theme] .hhNavbar .navbar-toggler-icon {
 html[data-theme='dark'] .hhThemeToggle .hhMoon { transform: none; opacity: 1; }
 
 @media (min-width: 1100px) {
-  html[data-theme] .hhNavbar > .hhContainer { display: grid !important; grid-template-columns: minmax(170px, 1fr) auto auto minmax(0, auto) auto; column-gap: .5rem; align-items: center; }
+  html[data-theme] .hhNavbar > .hhContainer { display: grid !important; grid-template-columns: 1fr auto auto auto auto auto; align-items: center; min-height: 68px; }
   html[data-theme] .hhNavbar .navbar-toggler { display: none; }
   html[data-theme] .hhNavbar .navbar-collapse:is(.navbar-collapse, :not(.show):not(.collapsing)) { display: contents !important; }
-  html[data-theme] .hhNavbar .hhNavPills { flex-direction: row; gap: .15rem; margin: 0 .5rem !important; }
+  html[data-theme] .hhNavbar .hhNavPills { flex-direction: row; gap: 2px; margin: 0 clamp(0px, 5vw - 50px, 72px) !important; }
   html[data-theme] .hhNavbar .hhNavActions .hhBtn { flex: none; }
-  html[data-theme] .hhNavbar .navbar-brand { grid-area: 1 / 1; }
+  html[data-theme] .hhNavbar .navbar-brand { grid-area: 1 / 1; justify-self: start; }
   html[data-theme] .hhNavbar .hhNavPills { grid-area: 1 / 2; }
-  html[data-theme] .hhNavbar .hhLanguage { grid-area: 1 / 3; }
-  html[data-theme] .hhNavbar .hhThemeToggle { grid-area: 1 / 4; }
+  html[data-theme] .hhNavbar .hhContainer > .hhLanguage { grid-area: 1 / 3; }
+  html[data-theme] .hhNavbar .hhContainer > .hhThemeToggle { grid-area: 1 / 4; }
   html[data-theme] .hhNavbar .hhNavActions { grid-area: 1 / 5; }
+  html[data-theme] .hhNavbar .hhUserAccountMenu { grid-area: 1 / 6; }
 }
 @media (max-width: 1099.98px) {
-  html[data-theme] .hhNavbar .hhThemeToggle { margin-inline-start: auto; }
-  html[data-theme] .hhNavbar .hhLanguage { margin-inline-start: auto; }
-  html[data-theme] .hhNavbar .hhLanguage + .hhThemeToggle { margin-inline-start: .5rem; }
-  html[data-theme] .hhNavbar .navbar-toggler { margin-inline: .5rem 0 !important; min-height: 46px; }
-  html[data-theme] .hhNavbar:has(.navbar-collapse:is(.show, .collapsing)) { background: var(--hhBg); }
-  html[data-theme] .hhNavbar .hhNavPills .hhPill { width: fit-content; margin-inline: auto; }
+  html[data-theme] .hhNavbar { min-height: 60px; border-radius: 30px; }
+  html[data-theme] .hhNavbar::before { background: color-mix(in srgb, var(--hhSurface) 94%, transparent); }
+  html[data-theme] .hhNavbar > .hhContainer { min-height: 60px; padding-inline: 16px 8px; column-gap: 4px; }
+  html[data-theme] .hhNavbar .navbar-brand { margin-inline-end: auto; }
+  html[data-theme] .hhNavbar .navbar-toggler { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 !important; padding: 10px; border: 0; border-radius: 50%; }
+  html[data-theme] .hhNavbar .navbar-toggler:hover { background: color-mix(in srgb, var(--hhText) 9%, transparent); }
+  html[data-theme] .hhNavbar .navbar-collapse { padding: 8px 0 14px; border-top: 1px solid var(--hhBorder); }
+  html[data-theme] .hhNavbar .navbar-nav { gap: 2px; margin-bottom: 12px; }
+  html[data-theme] .hhNavbar .hhNavPills .hhPill { display: flex; width: 100%; min-height: 48px; }
+  /* Signed in: language and light move into the account menu, like the member pages */
+  html[data-theme] .hhNavbar.isSignedIn .hhContainer > :is(.hhThemeToggle, .hhLanguage) { display: none; }
 }
+@media (max-width: 767.98px) { html[data-theme] .hhNavbar { width: calc(100% - 32px); } }
 /* Little room: only the other language is shown */
 @media (max-width: 480px), (min-width: 1100px) and (max-width: 1279.98px) {
   .hhLanguage .isOn { display: none; }
@@ -143,14 +176,11 @@ html[data-theme='dark'] .hhThemeToggle .hhMoon { transform: none; opacity: 1; }
   html[data-theme] .hhLogoTag { display: none; }
   html[data-theme] .hhLogoIcon { width: 32px; height: 32px; }
   html[data-theme] .hhLogoName { font-size: 1.25rem; }
-  html[data-theme] .hhNavbar .hhContainer { column-gap: 4px; }
-  html[data-theme] .hhNavbar .hhLogo { gap: .35rem; margin-inline-end: 0; }
+  html[data-theme] .hhNavbar .hhLogoIcon { width: 34px; height: 34px; }
+  html[data-theme] .hhNavbar .hhLogoName { font-size: 1.25rem; }
+  html[data-theme] .hhNavbar .hhLogo { gap: .4rem; }
   .hhLanguage { font-size: .88rem; }
   .hhLanguage span { padding-inline: .2rem; }
-  .hhNavbar :is(.hhThemeToggle, .hhLanguage) { min-height: 44px; }
-  .hhNavbar .hhThemeToggle { width: 44px; height: 44px; }
-  html[data-theme] .hhNavbar .hhLanguage + .hhThemeToggle { margin-inline-start: 0; }
-  html[data-theme] .hhNavbar .navbar-toggler { margin-inline: 0 !important; padding: .25rem .5rem; }
 }
 
 /* Footer */

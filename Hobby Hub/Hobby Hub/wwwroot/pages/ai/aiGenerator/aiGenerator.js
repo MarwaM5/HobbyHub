@@ -4,7 +4,7 @@
     return;
   }
   document.body.classList.add("hasUserSession");
-  mountSharedUi({userApp:true,active:"aiApp",title:"AI Generator",subtitle:"Turn your hobby into a doable idea."});
+  mountSharedUi({userApp:true,active:"aiApp",hideHeading:true});
 
   const durationPicker=mountSessionDuration(document.getElementById("aiSessionDuration"),"aiDuration");
   const form=document.getElementById("aiGeneratorForm");
@@ -35,12 +35,14 @@
     const tools=inputs.tools||"Everyday materials";
     preview.innerHTML=`
       <div class="aiGenResults">
-        <div class="aiGenResultsHead"><span class="aiGenResultsEmoji" aria-hidden="true">${escapeHtml(inputs.emoji || "✦")}</span><div><small>YOUR GENERATED IDEA</small><h4>${escapeHtml(idea.title)}</h4><p>${escapeHtml(hobbyName)} · ${escapeHtml(inputs.level)}</p></div></div>
+        <h2>${escapeHtml(idea.title)}</h2>
+        <p class="aiGenIdeaMeta"><span class="myTag">${escapeHtml(hobbyName)}</span><span class="myTag">${escapeHtml(inputs.level)}</span><span class="myTag">${escapeHtml(inputs.time)}</span><span class="myTag">${escapeHtml(idea.place)}</span></p>
         <p class="aiGenResultsDescription">${escapeHtml(idea.description)}</p>
-        <div class="aiGenPlan"><p class="aiGenEyebrow">YOUR LITTLE PLAN</p>
-          ${idea.steps.map((step,index)=>`<div class="aiGenIdeaStep"><span>${index+1}</span><div><h5>${escapeHtml(step.title)}</h5><p>${escapeHtml(step.instruction)} · ${step.minutes} min</p></div></div>`).join("")}
-        </div>
-        <p class="aiGenResultsDescription">Your time is a session estimate, not a deadline. If you need longer, keep unfinished milestones for your next session.</p><div class="aiGenIdeaMeta"><span>⏱ ${escapeHtml(inputs.time)}</span><span>⌂ ${escapeHtml(idea.place)}</span><span>🧰 ${escapeHtml(tools)}</span></div>
+        <ol class="aiGenPlan">
+          ${idea.steps.map((step,index)=>`<li style="--i:${index}"><h3>${escapeHtml(step.title)}</h3><p>${escapeHtml(step.instruction)}</p><small>${step.minutes} min</small></li>`).join("")}
+        </ol>
+        <p class="aiGenTools"><strong>What you will use:</strong> <span>${escapeHtml(tools)}</span></p>
+        <p class="aiGenNote">Your time is a session estimate, not a deadline. If you need longer, keep unfinished milestones for your next session.</p>
       </div>`;
   }
   function setBusy(value) {
@@ -71,6 +73,8 @@
         hobbyName:result.hobbyName,emoji:result.emoji,level,time:minutes+" minutes",tools
       });
       showToast("Your little idea is ready. Make it your own!");
+      // On a phone the idea is below the form, so bring it into view.
+      if(matchMedia("(max-width: 991.98px)").matches)preview.scrollIntoView({block:"start"});
     } catch(error) {
       showToast(error.message);
     } finally {

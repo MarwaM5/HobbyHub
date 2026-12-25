@@ -48,11 +48,12 @@ function renderNavbar(active = null) {
           <a class="nav-link hhPill ${active === key ? "isActive" : ""}" id="nav${label}" href="${buildUrl(isMember() ? memberRoutes[key] || key : key)}">${label}</a>
         </li>`).join("");
   return `
-    <nav class="navbar navbar-expand-lg hhNavbar" aria-label="Main navigation">
+    <nav class="navbar navbar-expand-lg hhNavbar ${signedIn ? "isSignedIn" : ""}" aria-label="Main navigation">
       <div class="hhContainer d-flex flex-wrap align-items-center">
         ${renderLogo("navbar-brand")}
         ${renderLanguageToggle()}
         ${renderThemeToggle()}
+        ${signedIn ? renderAccountMenu() : ""}
         <button class="navbar-toggler ms-auto" type="button" id="btnNavToggle"
                 data-bs-toggle="collapse" data-bs-target="#hhNavMenu"
                 aria-controls="hhNavMenu" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,8 +63,7 @@ function renderNavbar(active = null) {
           <ul class="navbar-nav hhNavPills mx-lg-auto">${pills}</ul>
           <div class="d-flex hhNavActions">
             ${signedIn
-              ? `<span class="hhNavAccount">Signed in as <strong>${escapeHtml(signedInMemberName())}</strong> <a data-account-logout href="${buildUrl("home")}">Log out</a></span>
-                 <a class="hhBtn hhBtnPrimary" href="${buildUrl(dashboardRoute)}">Back to Dashboard</a>`
+              ? `<a class="hhBtn hhBtnPrimary" href="${buildUrl(dashboardRoute)}">My dashboard</a>`
               : `<a class="hhBtn hhBtnWhite" id="btnNavLogin" href="${buildUrl("login")}">Log in</a>
                  <a class="hhBtn hhBtnPrimary" id="btnNavSignup" href="${buildUrl("signup")}">Sign up</a>`}
           </div>
@@ -178,37 +178,65 @@ function renderNotificationLink() {
   </a>`;
 }
 
-function renderUserHeader(options = {}) {
-  const links = [
-    ["dashboard", "Dashboard", "dashboard"],
-    ["discover", "Discover", "discoveryFlow"],
-    ["classesBrowse", "Classes", "classesBrowse"],
-    ["groups", "Groups", "groups"],
-    ["journeyApp", "Journey", "journeyApp"],
-    ["aiApp", "AI", "aiApp"]
-  ];
+const memberNavIcons = {
+  dashboard: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1ZM10 20v-6h4v6"/>',
+  discover: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/>',
+  classesBrowse: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/>',
+  groups: '<circle cx="9" cy="9" r="3.2"/><path d="M3 19c.5-3.5 3-5 6-5s5.500 1.500 6 5M15.500 6.200a3 3 0 0 1 0 5.600M17.500 14.500c2 .6 3.200 2.200 3.500 4.500"/>',
+  journeyApp: '<path d="M12 21v-9M12 14c-5 0-7-2.500-7-6.500 4.500 0 7 2 7 6.500ZM12 11c0-4 2.500-6.500 7-6.500 0 4.500-2.500 6.500-7 6.500Z"/>',
+  aiApp: '<path d="M12 4c.8 5 3 7.200 8 8-5 .8-7.200 3-8 8-.8-5-3-7.200-8-8 5-.8 7.200-3 8-8Z"/>'
+};
+
+// رابط واحد بالنافبار. shortLabel = اسم أقصر لشريط الموبايل
+function renderMemberNavLink([key, label, route, tone, shortLabel], active) {
+  const current = active === key;
+  return `<a class="${current ? "isActive" : ""}" id="userTop${key}" href="${buildUrl(route, "?u=1")}" ${current ? 'aria-current="page"' : ""} style="--tone: var(--tone${tone}); --itemName: member-${key}">
+            ${current ? '<i class="hhUserTopNavHere" aria-hidden="true"></i>' : ""}
+            <span class="hhUserTopNavItem">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${memberNavIcons[key]}</svg>
+              <span class="hhNavLong">${label}</span>${shortLabel ? `<span class="hhNavShort">${shortLabel}</span>` : ""}
+            </span>
+          </a>`;
+}
+
+// دائرة الحساب: نفسها بنافبار الموقع برّا وبصفحات العضو جوّا. الملف الشخصي للعضو بس
+function renderAccountMenu(profileActive = false) {
   const name = signedInMemberName();
-  const profileActive = options.active === "profile";
+  return `<details class="hhUserAccountMenu">
+          <summary class="hhUserAvatar ${profileActive ? "isActive" : ""}" aria-label="Account options">
+            <span aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</span>
+          </summary>
+          <div class="hhUserAccountPanel">
+            <p class="hhUserAccountName">${escapeHtml(name)}</p>
+            ${isMember() ? `<a id="userNavProfile" href="${buildUrl("profile", "?u=1")}" ${profileActive ? 'aria-current="page"' : ""}>My profile</a>` : ""}
+            <a id="userNavLogout" data-account-logout href="${buildUrl("home")}">Log out</a>
+            <div class="hhUserAccountSettings">${renderLanguageToggle()}${renderThemeToggle()}</div>
+          </div>
+        </details>`;
+}
+
+function renderUserHeader(options = {}) {
+  const arabic = document.documentElement.lang === "ar";
+  const links = [
+    ["dashboard", "Dashboard", "dashboard", "Dashboard", "Home"],
+    ["discover", "Discover", "discoveryFlow", "Discover"],
+    ["classesBrowse", "Classes", "classesBrowse", "Classes"],
+    ["groups", "Groups", "groups", "Groups"],
+    ["journeyApp", "Journey", "journeyApp", "Journey"],
+    ["aiApp", "AI", "aiApp", "Ai", arabic ? "أفكار" : ""]
+  ];
   return `
     <header class="hhUserHeader">
       <div class="hhUserHeaderInner">
         ${renderLogo("hhUserLogo")}
         <nav class="hhUserTopNav" aria-label="Member navigation">
-          ${links.map(([key, label, route]) => `<a class="hhPill ${options.active === key ? "isActive" : ""}" id="userTop${key}" href="${buildUrl(route, "?u=1")}" ${options.active === key ? 'aria-current="page"' : ""}>${label}</a>`).join("")}
+          ${links.map((link) => renderMemberNavLink(link, options.active)).join("")}
         </nav>
         <div class="hhUserHeaderActions">
+        ${renderLanguageToggle()}
+        ${renderThemeToggle()}
         ${renderNotificationLink()}
-        <details class="hhUserAccountMenu">
-          <summary class="hhUserAvatar ${profileActive ? "isActive" : ""}" aria-label="Account options">
-            <span aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</span>
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </summary>
-          <div class="hhUserAccountPanel">
-            <p class="hhUserAccountName">${escapeHtml(name)}</p>
-            <a id="userNavProfile" href="${buildUrl("profile", "?u=1")}" ${profileActive ? 'aria-current="page"' : ""}>My profile</a>
-            <a id="userNavLogout" data-account-logout href="${buildUrl("home")}">Log out</a>
-          </div>
-        </details>
+        ${renderAccountMenu(options.active === "profile")}
         </div>
       </div>
     </header>
@@ -261,7 +289,10 @@ function mountSharedUi(options = {}) {
     if (footerSlot) footerSlot.innerHTML = renderUserFooter();
     if (navbarSlot) navbarSlot.innerHTML = "";
   } else {
-    if (navbarSlot) navbarSlot.innerHTML = renderNavbar(options.active || null);
+    if (navbarSlot) {
+      navbarSlot.innerHTML = renderNavbar(options.active || null);
+      bindUserAccount(navbarSlot.querySelector(".hhUserAccountMenu"));
+    }
     if (footerSlot) footerSlot.innerHTML = renderFooter();
   }
   if (modalsSlot) modalsSlot.innerHTML = renderLoginModal();

@@ -198,7 +198,12 @@ a data-route=privacy href=../../pages/privacy/privacy.html
 View: Views/Member/Dashboard.cshtml
 
 ~~~text
+a id=btnDashboardClass (next class, or browse classes)
 a id=btnDashboardQuiz href=../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1
+a class=myIsland (one per saved hobby, opens its community or the profile)
+a id=dashboardLearningAction (next class, or browse classes)
+a id=dashboardJourneyAction (My Journey)
+a id=dashboardDiscoverAction (hobby quiz)
 ~~~
 
 ### /pages/hobbyDiscovery/discoveryFlow/discoveryFlow.html
@@ -389,19 +394,16 @@ View: Views/Member/Profile.cshtml
 
 ~~~text
 button id=btnEditProfile type=button
-form id=profileEditForm
+form id=profileEditForm (full name, phone number, profile photo)
 input id=editProfileName
-input id=editProfileEmail type=email
+input id=editProfilePhone type=tel
 input id=editProfilePhoto type=file
 button id=btnCancelEdit type=button
 button type=submit
-a href=../../pages/classes/classesBrowse/classesBrowse.html?u=1
-a href=../../pages/classes/classesDetails/classesDetails.html?id=actAcousticGuitar101&amp;u=1
-a href=../../pages/liveSession/liveSession.html?id=actAcousticGuitar101&amp;u=1
-a href=../../pages/classes/classesDetails/classesDetails.html?id=actPhotographyBasics&amp;u=1
-a href=../../pages/classes/classesDetails/classesDetails.html?id=actPotteryForBeginners&amp;u=1
-a href=../../pages/classes/classesBrowse/classesBrowse.html?u=1
-a href=../../pages/journey/myJourney/myJourney.html?u=1
+nav.pfNumbers: links to my enrollments, communities and My Journey
+a (Explore classes), and for each enrollment: View, Join online (online activities), venue map
+details id=enrollmentHistory (ended activities)
+a (Open community) on each saved hobby that has one
 ~~~
 
 ### /pages/signup/signup.html
@@ -873,7 +875,7 @@ Line 45: form.addEventListener('submit', (event) => {
 ### pages/dashboard/dashboard.js
 
 ~~~text
-a id=${item.id}Action href=${buildUrl(item.route === 
+No controls. Greeting by time of day and the living sky (living-sky.js). Links are in the view.
 ~~~
 
 ### pages/hobbyDiscovery/discoveryFlow/quiz/quiz.js
@@ -1113,7 +1115,22 @@ Line 127: document.addEventListener('click',event=>{
 [data-language-toggle] (navbar): English / Arabic, saved in localStorage.hhLang, then the page reloads.
 shared/lang/ar.js: every Arabic text. Key = the English text on the page. Correct a translation there.
 shared/css/arabic.css: Arabic fonts and right-to-left details.
-Works on the pages that include Views/Shared/_Language.cshtml. Member, organizer and admin pages are English.
+Works on the public and member pages. Organizer and admin pages are English.
+~~~
+
+### Member page look (shared files)
+
+~~~text
+Views/Shared/_MemberHead.cshtml and _MemberScripts.cshtml: the styles and scripts every member page loads.
+shared/css/member.css: glass navigation. shared/css/member-pages.css: sky, panels, chips, fields and one tone per section (main data-section).
+shared/js/living-sky.js: birds, leaves, stars and fireflies in the sky. It stops when the device asks for reduced motion.
+Views/Shared/_GoalPlant.cshtml: the plant that grows with the finished steps of a goal.
+pages/notifications/memberNotifications.css: member notifications only. Admin and organizer notifications keep their own look.
+~~~
+
+### shared/js/language.js: limits
+
+~~~text
 Activity titles, organizer names and text changed by the admin stay as they were written.
 ~~~
 

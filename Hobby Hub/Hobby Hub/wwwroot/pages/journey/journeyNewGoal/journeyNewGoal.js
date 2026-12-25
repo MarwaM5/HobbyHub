@@ -7,7 +7,7 @@ function renumberNewGoalMilestones(){document.querySelectorAll(".ngMilestoneRow"
 function showNewGoalToast(message){const toast=document.getElementById("newGoalToast");toast.textContent=message;toast.hidden=false;}
 function initJourneyNewGoal(){
  if(!isLoggedIn()){window.location.href=buildUrl("login");return;}
- mountSharedUi({userApp:true,active:"journeyApp",title:"Create New Goal",subtitle:"Make your idea grow"});applyRoutes(document);
+ mountSharedUi({userApp:true,active:"journeyApp",hideHeading:true});applyRoutes(document);
  const hobbySelect=document.getElementById('goalHobby');
  enhanceHobbySelect(hobbySelect);
  const durationPicker=mountSessionDuration(document.getElementById("goalSessionDuration"),"goalDuration");
@@ -25,7 +25,7 @@ function initJourneyNewGoal(){
   try {
    const {title}=await postJourney("/journey/ideas/suggest-title",{hobbyId});
    if(hobbySelect.value!==hobbyId)return;
-   suggestion.innerHTML="<b>Suggested goal:</b> " + escapeHtml(title) + ' <button type="button" class="ngUseSuggestion" style="margin-left:.5rem;border:0;background:transparent;color:#a94b34;font-weight:800;text-decoration:underline">Use this</button>';
+   suggestion.innerHTML="<b>Suggested goal:</b> " + escapeHtml(title) + ' <button type="button" class="ngUseSuggestion">Use this</button>';
    suggestion.querySelector("button").addEventListener("click",()=>{
     document.getElementById("goalTitleInput").value=title;
    });
@@ -35,6 +35,8 @@ function initJourneyNewGoal(){
    suggest.disabled=false;
   }
  });
+ // The message goes away as soon as the member continues writing.
+ document.getElementById("newGoalForm").addEventListener("input",()=>document.getElementById("newGoalToast").hidden=true);
  document.getElementById("newGoalForm").addEventListener("submit",async event=>{event.preventDefault();const hobby=document.getElementById("goalHobby").value;const title=document.getElementById("goalTitleInput").value.trim();const milestones=[...document.querySelectorAll(".ngMilestoneRow input")].map(input=>input.value.trim());const time=durationPicker.read();if(time===null)return;
  if(!hobby||!title||!time||milestones.length===0||milestones.some(item=>!item)){showNewGoalToast("Please complete the hobby, goal, session time, and each milestone.");return;}
  const button=document.getElementById("btnCreateGoal");

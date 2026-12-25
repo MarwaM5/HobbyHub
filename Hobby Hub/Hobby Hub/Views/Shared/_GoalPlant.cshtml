@@ -1,0 +1,12 @@
+@* The plant of a goal. It starts small, grows with the completed steps and flowers at the end. *@
+@model (int Done, int Total)
+@{
+    var grown = Model.Total == 0 ? 45 : 45 + 55 * Model.Done / Model.Total;
+    var bloomed = Model.Total > 0 && Model.Done == Model.Total;
+}
+<svg class="goalPlant @(bloomed ? "isBloomed" : null)" viewBox="0 0 60 110" preserveAspectRatio="xMidYMax meet" style="--grown: @grown%" aria-hidden="true">
+  <path class="myStem" d="M30 110C32 82 27 62 30 34"/>
+  <path d="M30 84C15 84 9 75 9 63c13 0 21 8 21 21ZM30 68c0-15 8-23 22-23 0 15-8 23-22 23ZM30 48c-11 0-16-7-16-16 10 0 16 6 16 16Z"/>
+  <path class="myBud" d="M30 38c-6-6-6-14 0-21 6 7 6 15 0 21Z"/>
+  <g class="myBloom"><circle cx="30" cy="16" r="7"/><circle cx="20" cy="23" r="7"/><circle cx="40" cy="23" r="7"/><circle cx="24" cy="34" r="7"/><circle cx="36" cy="34" r="7"/><circle class="myBloomHeart" cx="30" cy="26" r="6"/></g>
+</svg>
