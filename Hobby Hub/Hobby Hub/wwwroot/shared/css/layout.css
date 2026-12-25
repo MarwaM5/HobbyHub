@@ -328,6 +328,7 @@ body[data-page="signup"] .signupBackLink {
   font-weight: 700;
 }
 .hhUserAvatar::-webkit-details-marker { display: none; }
+.hhUserAvatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .hhUserAvatar:is(:hover, .isActive), .hhUserAccountMenu[open] .hhUserAvatar { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hhPrimary) 30%, transparent); }
 .hhUserAccountPanel {
   position: absolute;
