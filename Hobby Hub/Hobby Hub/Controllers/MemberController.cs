@@ -3,6 +3,7 @@ using Hobby_Hub.Data;
 using Microsoft.EntityFrameworkCore;
 using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Communities;
+using Hobby_Hub.Services.Payments;
 using Hobby_Hub.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,6 +49,21 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
 
     [HttpGet("/pages/profile/profile.html")]
     public async Task<IActionResult> Profile(CancellationToken cancellationToken) => View(await overview.GetAsync(User, cancellationToken));
+
+    // The printable receipt of the member's own paid booking.
+    [Authorize(Roles = AccountRoles.User)]
+    [HttpGet("/pages/profile/receipts/{enrollmentId:int}")]
+    public async Task<IActionResult> Receipt(int enrollmentId, [FromServices] InvoicePaperService papers, CancellationToken token)
+    {
+        var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = await database.UserProfiles.Where(profile => profile.IdentityUserId == accountId)
+            .Select(profile => (int?)profile.UserId).SingleOrDefaultAsync(token);
+        if (userId is null) return NotFound();
+        var paper = await papers.BookingReceiptAsync(enrollmentId, userId, token);
+        if (paper is null) return NotFound();
+        ViewData["Back"] = "/pages/profile/profile.html#myEnrollments";
+        return View("InvoicePaper", paper);
+    }
 
     [HttpPost("/pages/profile/profile.html")]
     [ValidateAntiForgeryToken]

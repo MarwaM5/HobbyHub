@@ -1,0 +1,12 @@
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Prices";
+}
+@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Prices", "What organizers pay, what HobbyHub keeps, and where the money arrives."))
+<div class="myWrap myBody grid" id="prices">
+    <section class="myPanel isPadded s12" id="list"><p class="myMuted">Loading the prices…</p></section>
+</div>
+@section Scripts {
+    <script src="/admin/shared/js/records.js"></script>
+    <script src="/admin/prices/prices.js"></script>
+}

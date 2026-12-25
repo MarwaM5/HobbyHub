@@ -17,9 +17,11 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         var bookings = await (from enrollment in ActivitySeats.Reserved(database.Enrollments.AsNoTracking(), DateTime.UtcNow)
             join activity in database.Activities on enrollment.ActivityId equals activity.ActivityId
             join member in database.UserProfiles on enrollment.UserId equals member.UserId
+            join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
             orderby enrollment.EnrollmentId descending
             select new
             {
+                enrollment.EnrollmentId, Hobby = hobby.Slug, enrollment.ConfirmedAt,
                 enrollment.ActivityId, User = member.FullName, Activity = activity.Title,
                 PriceFils = enrollment.BookedPriceFils,
                 Payment = database.PaymentTransactions.Where(payment => payment.EnrollmentId == enrollment.EnrollmentId &&
@@ -33,10 +35,11 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         var activityIds = paid.Select(row => row.ActivityId).Distinct().ToArray();
         var activities = await (from activity in database.Activities
             join organizer in database.Organizers on activity.OrganizerId equals organizer.OrganizerId
+            join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
             where activityIds.Contains(activity.ActivityId)
             select new
             {
-                activity.ActivityId, activity.Title, Organizer = organizer.BusinessName,
+                activity.ActivityId, Hobby = hobby.Slug, activity.Title, Organizer = organizer.BusinessName,
                 LastSession = database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
                     .Max(session => (DateTime?)session.EndsAt),
                 Request = database.ActivityRequests.Where(request => request.ActivityId == activity.ActivityId)
@@ -82,7 +85,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                     (simulated && SandboxPayoutEnabled
                         ? ActivitySubmissionRules.JordanianIban(recipient.Identifier) is not null
                         : !string.IsNullOrWhiteSpace(recipient.Identifier)),
-                Id = activity.ActivityId, activity.Title, activity.Organizer, Recipient = recipient,
+                Id = activity.ActivityId, request?.RequestId, activity.Hobby, Bookings = included.Count(), activity.LastSession, activity.Title, activity.Organizer, Recipient = recipient,
                 Status = settled ? "paidOut" : "pending", Simulated = simulated,
                 SandboxPayout = !settled && simulated && SandboxPayoutEnabled,
                 PayoutProvider = activity.Receipt?.PaymentProvider,
@@ -139,7 +142,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 payout is null ? null : settledBookings[payout.PayoutId]).ToArray();
             var gross = included.Sum(booking => booking.AmountFils);
             var commission = included.Sum(booking => Commission(booking.AmountFils, booking.Percent));
-            return new OrganizerProceeds(activity.Title, included.Length, gross, commission,
+            return new OrganizerProceeds(activity.ActivityId, activity.Title, included.Length, gross, commission,
                 payout?.AmountFils ?? gross - commission, activity.LastSession,
                 activity.LastSession is { } end && end <= (test ? previewClock.UtcNow : now),
                 payout?.PaidAt is { } paidAt ? AmmanDate(paidAt) : null, test, payout is not null,
@@ -361,7 +364,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             Provider = payment.PaymentProvider, RequestKey = payment.PaymentRequestKey
         };
 
-    private static long Commission(long fils, decimal percent) =>
+    internal static long Commission(long fils, decimal percent) =>
         (long)Math.Round(fils * percent / 100m, MidpointRounding.AwayFromZero);
 
     private static DateOnly AmmanDate(DateTime utc) =>
@@ -380,7 +383,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
     }
 }
 
-public record OrganizerProceeds(string Title, int PaidBookings, long GrossFils, long CommissionFils,
+public record OrganizerProceeds(int ActivityId, string Title, int PaidBookings, long GrossFils, long CommissionFils,
     long ShareFils, DateTime? LastSession, bool ActivityFinished, DateOnly? PaidOn, bool Test, bool Recorded,
     string? Reference, string? Provider)
 {

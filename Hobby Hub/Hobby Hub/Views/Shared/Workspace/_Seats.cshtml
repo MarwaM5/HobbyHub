@@ -1,0 +1,7 @@
+@* One square for each seat. A big activity shows 40 squares in the same proportion. *@
+@model WorkspaceActivityRow
+@{
+    var squares = Math.Min(Model.Capacity, 40);
+    var filled = Model.Capacity <= 40 ? Model.Booked : (int)Math.Ceiling(40m * Model.Booked / Model.Capacity);
+}
+<span class="pips" aria-hidden="true">@for (var i = 0; i < squares; i++) { <i class="@(i < filled ? "on" : null)" style="--d:@(i * 25)ms"></i> }</span>

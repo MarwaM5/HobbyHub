@@ -1,14 +1,11 @@
 @using Hobby_Hub.Services.Activities
 @model Hobby_Hub.Controllers.NotificationFeed
 @{
-    var organizer = User.IsInRole(Hobby_Hub.Models.AccountRoles.Organizer) && Model.Back == "/organizer";
-    var admin = User.IsInRole(Hobby_Hub.Models.AccountRoles.Admin) && !organizer;
-    Layout = organizer ? "/Views/Organizer/_OrganizerLayout.cshtml" :
-        admin ? "_AdminNotificationLayout" : "_NotificationLayout";
+    Layout = "_NotificationLayout";
     ViewData["Title"] = "Notifications";
     var unreadLabel = Model.Unread > 30 ? "30+" : Model.Unread.ToString();
 }
-    <section class="hhNotificationsPage @(organizer ? "hhNotificationsInWorkspace" : null)" aria-labelledby="notificationsTitle">
+    <section class="hhNotificationsPage" aria-labelledby="notificationsTitle">
         <header class="hhNotificationsHeading">
             <div><h1 id="notificationsTitle">Notifications</h1><p>Activity and updates from the last 30 days.</p></div>
             <span class="hhInboxCount">@unreadLabel unread</span>

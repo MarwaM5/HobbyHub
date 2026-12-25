@@ -29,6 +29,7 @@ public class CatalogController(ApplicationDbContext database, IWebHostEnvironmen
             .Select(hobby => new
             {
                 id = hobby.HobbyId,
+                hobby.Slug,
                 hobby.Name,
                 emoji = hobby.IconKey,
                 category = hobby.Category.Name,

@@ -1,13 +1,17 @@
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @model Hobby_Hub.ViewModels.Catalog.ActivityDetailsViewModel?
-@using System.Globalization
 @{
     Layout = null;
+    var receipt = ViewData["Receipt"] as InvoicePaper;
     var sandboxEnabled = ViewData["CliqSandboxEnabled"] is true;
     var attemptStatus = ViewData["CliqAttemptStatus"] as string;
     var checkStatus = attemptStatus is "Pending" or "Unknown" or "Succeeded";
     var localDemo = ViewData["CliqLocalDemo"] is true;
     var canPay = sandboxEnabled && (checkStatus || attemptStatus == "Created" || Model is { Seats: > 0 });
+    var total = Model is null ? "" : WorkspaceText.Money((long)(Model.PriceJod * 1000));
+    var fresh = Context.Request.Query["paid"] == "1";
+    var lamp = receipt is not null ? "Paid" : !sandboxEnabled ? "CliQ isn’t available" : checkStatus ? "Your payment is being checked"
+        : Model is { Seats: <= 0 } ? "This activity is full" : "Ready when you are";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -16,6 +20,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Checkout — HobbyHub</title>
     @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+    @await Html.PartialAsync("~/Views/Shared/_LanguageWorkspace.cshtml")
+    <link rel="stylesheet" href="/shared/css/payment.css">
     <link rel="stylesheet" href="checkout.css">
 </head>
 <body data-root="../../../">
@@ -36,56 +42,56 @@
                 }
                 else
                 {
+                    var first = Model.ScheduledSessions.OrderBy(session => session.StartsAt).FirstOrDefault();
                     <a class="myBack" id="checkoutBack" href="../classesDetails/classesDetails.html?id=@Model.Id">← Back to activity</a>
                     <div class="coHeading">
-                        <h1>Secure checkout</h1>
-                        <p class="myMuted">Review your experience and confirm your enrollment.</p>
+                        <h1>@(receipt is null ? "Book your seat" : "Your seat is booked")</h1>
+                        <p class="myMuted">@(receipt is null ? "Your seat is confirmed after the payment." : "Find it any time in your profile, under My enrollments.")</p>
                     </div>
-                    <div class="coLayout">
+                    <div class="payGrid">
                         <section class="myPanel coSummary" id="orderSummary" aria-label="Order summary">
-                            <img class="featCardCover" src="@(Model.ImageUrl ?? $"/animation/assets/hobbies/{Model.HobbyId.ToLowerInvariant()}.webp")" alt="">
+                            <img src="@(Model.ImageUrl ?? $"/animation/assets/hobbies/{Model.HobbyId.ToLowerInvariant()}.webp")" alt="">
                             <div class="coWords">
                                 <h2 id="coActivityTitle">@Model.Title</h2>
-                                <p class="myMuted" id="coActivityMeta"><span>@Model.Type</span> · <span>@(Model.Delivery == "InPerson" ? "In person" : "Online")</span></p>
-                                <div class="coTotal"><span>Total</span><strong id="coTotal">JOD @Model.PriceJod.ToString("0.000", CultureInfo.InvariantCulture)</strong></div>
-                                <p class="myMuted">Your enrollment will appear in My Enrollments after payment.</p>
+                                <p class="myMuted" id="coActivityMeta"><span>@Model.Type</span> · <span>@(Model.Delivery == "InPerson" ? "In person" : "Online")</span> · <span translate="no">@Model.Organizer</span></p>
+                                <dl class="coFacts">
+                                    @if (first is not null)
+                                    {
+                                        <div><dt>First session<small>@WorkspaceText.DayAndTime(first.StartsAt) (<span>Amman time</span>)</small></dt></div>
+                                    }
+                                    <div><dt><span>One seat</span>@if (Model.Delivery == "InPerson" && Model.Location is not null) { <small>@Model.Location</small> }</dt><dd>@total</dd></div>
+                                    <div class="total"><dt>Total</dt><dd id="coTotal">@total</dd></div>
+                                </dl>
                             </div>
                         </section>
-                        <section class="myPanel isPadded coForm" id="checkoutForm" aria-label="Payment details"
+                        <section class="tillBox" id="checkoutForm" aria-label="Payment"
                                  data-local-demo="@(localDemo ? "true" : "false")"
-                                 data-cliq-url="/pages/classes/checkout/@Model.Id/cliq">
-                            <div class="coFormHeading">
-                                <h2>Payment details</h2>
-                                <span class="myTag">@(sandboxEnabled ? (localDemo ? "Payment preview" : "CliQ Sandbox") : "CliQ")</span>
+                                 data-cliq-url="/pages/classes/checkout/@Model.Id/cliq"
+                                 data-paid-url="/pages/classes/checkout/checkout.html?id=@Model.Id&paid=1">
+                            <div class="till @(receipt is not null ? "is-paid" : checkStatus ? "is-slow" : "is-ready")" id="till">
+                                <div class="tillTop"><span class="brass"></span><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div><span class="brass"></span></div>
+                                <div class="tillScreen" role="status" id="cliqMessage"><small>Pay by CliQ</small><b>@total</b><span class="tillLamp">@lamp</span></div>
+                                @if (receipt is null)
+                                {
+                                    if (checkStatus)
+                                    {
+                                        <p class="tillNote">You haven’t been asked to pay again. Check this payment before you try another one.</p>
+                                    }
+                                    <button class="hhBtn hhBtnPrimary tillPay" type="button" id="btnPayEnroll"
+                                            data-action="@(checkStatus ? "status" : "start")" disabled="@(!canPay)">@(checkStatus ? "Check this payment" : $"Pay {total}")</button>
+                                }
+                                <div class="tillSlot"></div>
                             </div>
-                            <div class="coPaymentAction">
-                                <p class="coDemoNote" id="cliqMessage" role="status">
-                                    @if (!sandboxEnabled)
-                                    {
-                                        <text>CliQ checkout is not available.</text>
-                                    }
-                                    else if (checkStatus)
-                                    {
-                                        <text>Your CliQ payment is pending.</text>
-                                    }
-                                    else if (Model.Seats <= 0)
-                                    {
-                                        <text>This activity is sold out.</text>
-                                    }
-                                    else if (localDemo)
-                                    {
-                                        <text>Record a payment in the checkout preview.</text>
-                                    }
-                                    else
-                                    {
-                                        <text>Complete your booking with CliQ.</text>
-                                    }
-                                </p>
-                                <button class="hhBtn hhBtnPrimary coPay" type="button" id="btnPayEnroll"
-                                        data-action="@(checkStatus ? "status" : "start")" disabled="@(!canPay)">
-                                    @(checkStatus ? "Check payment status" : localDemo ? "Continue preview" : "Pay with CliQ") <span>→</span>
-                                </button>
-                            </div>
+                            @if (receipt is not null)
+                            {
+                                @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", receipt, new ViewDataDictionary(ViewData) { ["Fresh"] = fresh })
+                                <div class="coAfter">
+                                    <a class="hhBtn hhBtnPrimary" href="/pages/profile/profile.html#myEnrollments">My enrollments</a>
+                                    <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@ViewData["EnrollmentId"]">Open receipt</a>
+                                </div>
+                            }
+                            else if (localDemo) { <p class="coTest">Practice payment. No real money moves.</p> }
+                            else { <p class="coTest">CliQ Sandbox test payment. No real money moves.</p> }
                         </section>
                     </div>
                 }
@@ -96,6 +102,7 @@
     <div id="hhModals"></div>
     @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
     <script src="/shared/js/activity-media.js"></script>
+    @if (Model is not null && receipt is null) { <script src="/shared/js/till.js"></script> }
     <script src="checkout.js"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ public class CommunityModerationController(ApplicationDbContext database, Commun
         .OrderBy(item => item.Name)
         .Select(item => new
         {
-            id = item.CommunityId, item.Name, hobby = item.Hobby.Name, category = item.Hobby.Category.Name, item.Status, item.Description,
+            id = item.CommunityId, item.Name, slug = item.Hobby.Slug, hobby = item.Hobby.Name, category = item.Hobby.Category.Name, item.Status, item.Description,
             members = database.CommunityMemberships.Count(row => row.CommunityId == item.CommunityId),
             posts = database.CommunityPosts.Count(row => row.CommunityId == item.CommunityId)
         }).ToListAsync(token));

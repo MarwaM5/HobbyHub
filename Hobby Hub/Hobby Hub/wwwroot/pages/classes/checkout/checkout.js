@@ -6,19 +6,19 @@ mountSharedUi({
 });
 ActivityMedia.bind(document);
 
+// The button asks CliQ to start, check or confirm one payment. The server never starts a second one for the same seat.
 const cliqButton = document.getElementById('btnPayEnroll');
 cliqButton?.addEventListener('click', async () => {
-  const message = document.getElementById('cliqMessage');
-  const { cliqUrl: url, localDemo } = document.getElementById('checkoutForm').dataset;
+  const { cliqUrl: url, localDemo, paidUrl } = document.getElementById('checkoutForm').dataset;
   const action = cliqButton.dataset.action;
-  if (action === 'enrollments') {
-    window.location.assign('/pages/profile/profile.html#myEnrollments');
-    return;
-  }
   const starting = action === 'start';
   const simulating = action === 'simulate';
-  cliqButton.disabled = true;
-  message.textContent = starting ? 'Contacting CliQ…' : simulating ? 'Confirming booking…' : 'Checking payment status…';
+  // What the till shows, and what the button does next.
+  const show = (state, lamp, note, buttonText, nextAction) => {
+    Till.show(state, lamp, note, buttonText);
+    cliqButton.dataset.action = nextAction;
+  };
+  Till.wait();
   try {
     const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]').value;
     const request = async (method) => {
@@ -28,48 +28,31 @@ cliqButton?.addEventListener('click', async () => {
         redirect: 'manual',
         signal: AbortSignal.timeout(18000),
       });
-      if (!response.ok) throw Error('Could not reach checkout. Check your payment status and try again.');
+      if (!response.ok) throw Error('We couldn’t reach the checkout. Check this payment before you try again.');
       return await response.json();
     };
 
     let result = await request(starting || simulating ? 'POST' : 'GET');
     if (starting && result.state === 'pending') {
-      message.textContent = 'Checking payment status…';
       if (localDemo === 'true') await new Promise(resolve => setTimeout(resolve, 4500));
       result = await request('GET');
     }
-    message.textContent = result.message;
+    if (result.state === 'confirmed' || result.state === 'simulatedConfirmed') {
+      window.location.replace(paidUrl);
+      return;
+    }
     if (result.state === 'unavailable') {
-      cliqButton.textContent = 'Booking unavailable';
-      return;
+      show('slow', 'Not available', result.message, 'Not available', 'status');
+      cliqButton.disabled = true;
+    } else if (result.state === 'simulationAvailable') {
+      show('ready', 'CliQ Sandbox is ready', 'CliQ accepted the test request. Confirm it to finish your booking.', 'Confirm the Sandbox payment', 'simulate');
+    } else if (result.state === 'retry') {
+      show('slow', 'CliQ hasn’t answered yet', result.message, 'Continue this payment', 'start');
+    } else {
+      show('slow', 'Your payment is being checked', result.message, 'Check this payment', 'status');
     }
-    cliqButton.dataset.action = 'status';
-    cliqButton.textContent = 'Check payment status →';
-    if (result.state === 'retry') {
-      cliqButton.dataset.action = 'start';
-      cliqButton.textContent = 'Resume CliQ payment →';
-    }
-    if (result.state === 'simulationAvailable') {
-      message.textContent = 'CliQ accepted the test request.';
-      cliqButton.dataset.action = 'simulate';
-      cliqButton.textContent = 'Confirm Sandbox payment';
-    }
-    if (result.state === 'simulatedConfirmed') {
-      message.textContent = 'Payment recorded. Booking confirmed.';
-      cliqButton.dataset.action = 'enrollments';
-      cliqButton.textContent = 'View My Enrollments →';
-    }
-    if (result.state === 'confirmed') {
-      window.location.assign('/pages/profile/profile.html#myEnrollments');
-      return;
-    }
-
   } catch (error) {
-    message.textContent = error.name === 'TimeoutError' || error.name === 'AbortError'
-      ? 'Checkout is taking longer than expected. Check the same payment before trying again.'
-      : error.message;
-    cliqButton.dataset.action = 'status';
-    cliqButton.textContent = 'Check payment status →';
+    const late = error.name === 'TimeoutError' || error.name === 'AbortError';
+    show('slow', 'CliQ hasn’t answered yet', late ? 'It’s taking longer than usual. Check this payment before you try again.' : error.message, 'Check this payment', 'status');
   }
-  cliqButton.disabled = false;
 });

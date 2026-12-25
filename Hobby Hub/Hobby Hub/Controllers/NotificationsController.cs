@@ -13,13 +13,15 @@ namespace Hobby_Hub.Controllers;
 public class NotificationsController(ApplicationDbContext database) : Controller
 {
     private const int PageSize = 30;
-    private const string AdminInbox = "/admin/dashboard/dashboard.html?tab=inbox";
+    private const string AdminRequest = "/admin/requests/";
 
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken token)
     {
         var snapshot = await ReadAsync(token);
-        return snapshot is null ? Forbid() : View(snapshot);
+        if (snapshot is null) return Forbid();
+        var isMember = !User.IsInRole(AccountRoles.Admin) && !User.IsInRole(AccountRoles.Organizer);
+        return View(isMember ? "Index" : "Workspace", snapshot);
     }
 
     [HttpGet("count")]
@@ -76,19 +78,19 @@ public class NotificationsController(ApplicationDbContext database) : Controller
             back = "/admin/dashboard/dashboard.html";
             await AddAsync(from message in database.ContactMessages
                 select new NotificationEntry { Id = message.MessageId, At = message.SubmittedAt,
-                    Title = "New contact message", Detail = message.SubjectOrTopic, Url = AdminInbox + "#generalMessages" });
+                    Title = "New contact message", Detail = message.SubjectOrTopic, Url = "/admin/messages" });
             await AddAsync(from request in database.ActivityRequests
                 join activity in database.Activities on request.ActivityId equals activity.ActivityId
                 select new NotificationEntry { Id = request.RequestId, At = request.SubmittedAt,
-                    Title = "New activity request", Detail = activity.Title, Url = AdminInbox + "&request=" + request.RequestId });
+                    Title = "New activity request", Detail = activity.Title, Url = AdminRequest + request.RequestId });
             await AddAsync(from offer in database.ActivityOffers
                 join request in database.ActivityRequests on offer.RequestId equals request.RequestId
                 join activity in database.Activities on request.ActivityId equals activity.ActivityId
                 where offer.ReplyChannel == "Portal" && offer.RepliedAt != null
                 select new NotificationEntry { Id = offer.OfferId, At = offer.RepliedAt!.Value,
                     Title = offer.ReplyDecision == "Accepted" ? "Organizer accepted an offer" :
-                        offer.ReplyDecision == "Declined" ? "Organizer declined an offer" : "Organizer requested changes",
-                    Detail = activity.Title, Url = AdminInbox + "&request=" + request.RequestId });
+                        offer.ReplyDecision == "Declined" ? "Organizer declined an offer" : "Organizer asked for a change",
+                    Detail = activity.Title, Url = AdminRequest + request.RequestId });
             await AddAsync(from payment in database.PaymentTransactions
                 join invoice in database.Invoices on payment.InvoiceId equals invoice.InvoiceId
                 join offer in database.ActivityOffers on invoice.OfferId equals offer.OfferId
@@ -97,8 +99,8 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                 where payment.Purpose == "PublicationPayment" && payment.Status == "Succeeded" &&
                     payment.ConfirmedAt != null && invoice.Status == "Paid"
                 select new NotificationEntry { Id = payment.TransactionId, At = payment.ConfirmedAt!.Value,
-                    Title = payment.ExecutionMode == "Demo" ? "CliQ Sandbox publication payment recorded" : "Publication fees paid",
-                    Detail = activity.Title, Url = AdminInbox + "&request=" + request.RequestId });
+                    Title = "Publishing fee paid",
+                    Detail = activity.Title, Url = AdminRequest + request.RequestId });
         }
         else if (User.IsInRole(AccountRoles.Organizer))
         {
@@ -114,18 +116,18 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                 join offer in database.ActivityOffers on row.request.RequestId equals offer.RequestId
                 where offer.SentAt != null && !database.ActivityOffers.Any(later =>
                     later.RequestId == offer.RequestId && later.VersionNumber > offer.VersionNumber && later.SentAt != null)
-                select new NotificationEntry { Id = offer.OfferId, At = offer.SentAt!.Value, Title = "New publication offer",
+                select new NotificationEntry { Id = offer.OfferId, At = offer.SentAt!.Value, Title = "New offer from HobbyHub",
                     Detail = row.activity.Title, Url = "/organizer/requests/" + row.request.RequestId });
             await AddAsync(from row in requests
                 where row.activity.Status == "Published" && row.activity.PublishedAt != null
                 select new NotificationEntry { Id = row.request.RequestId, At = row.activity.PublishedAt!.Value,
-                    Title = "Activity approved for publication", Detail = row.activity.Title,
+                    Title = "Your activity is approved", Detail = row.activity.Title,
                     Url = "/organizer/requests/" + row.request.RequestId });
             await AddAsync(from row in requests
                 join enrollment in database.Enrollments on row.activity.ActivityId equals enrollment.ActivityId
                 where enrollment.Status == "Confirmed" && enrollment.ConfirmedAt != null
                 select new NotificationEntry { Id = enrollment.EnrollmentId, At = enrollment.ConfirmedAt!.Value,
-                    Title = "New confirmed registration", Detail = row.activity.Title,
+                    Title = "New booking", Detail = row.activity.Title,
                     Url = "/organizer/requests/" + row.request.RequestId });
             await AddAsync(from payout in database.OrganizerPayouts
                 join activity in owned on payout.ActivityId equals activity.ActivityId
@@ -133,8 +135,8 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                 where payout.Status == "Paid" && payment.Purpose == "OrganizerPayout" && payment.Status == "Succeeded" &&
                     payment.ConfirmedAt != null
                 select new NotificationEntry { Id = payout.PayoutId, At = payout.CreatedAt,
-                    Title = payment.ExecutionMode == "Demo" ? "Sandbox payout receipt available" : "Payout receipt available",
-                    Detail = activity.Title, Url = "/organizer/payments#booking-proceeds" });
+                    Title = "Your share was paid", Detail = activity.Title,
+                    Url = "/organizer/statements/" + activity.ActivityId });
         }
         else
         {

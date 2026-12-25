@@ -13,9 +13,9 @@ public record MemberOverviewViewModel(string Name, string Email) : MemberIdentit
 }
 
 public record MemberHobbyViewModel(string Name, string Category, string? Icon, DateTime SavedAt,
-    string Slug, string CategorySlug, bool HasCommunity);
+    string Slug, string CategorySlug, string? CategoryIcon, bool HasCommunity);
 public record MemberEnrollmentViewModel(int ActivityId, string Title, string Type, string Delivery, DateTime BookedAt,
     DateTime? EndsAt, long PriceFils, bool IsCompleted, string? VenueAddress,
-    DateTime? NextStartsAt, string? Picture);
+    DateTime? NextStartsAt, string? Picture, int EnrollmentId);
 public record MemberGoalViewModel(string Title, int StepCount, int CompletedStepCount, string? NextStep);
 public record MemberActivityViewModel(string Title, string Detail, DateTime OccurredAt);

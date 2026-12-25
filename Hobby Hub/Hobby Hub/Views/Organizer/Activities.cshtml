@@ -1,33 +1,37 @@
-@model Hobby_Hub.ViewModels.Activities.OrganizerDashboard
+@model Hobby_Hub.ViewModels.Activities.OrganizerActivitiesPage
 @{
-    Layout = "_OrganizerLayout";
-    ViewData["Title"] = "Your Activities";
-    var filter = ViewData["ActivityFilter"] as string;
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Activities";
+    var rows = Model.Activities.Where(row => OrganizerActivitiesPage.Matches(row, Model.Filter)).ToList();
+    (string Key, string Label)[] filters = [("all", "All"), ("you", "Your turn"), ("wait", "With HobbyHub"), ("live", "Live")];
 }
-<header class="organizerHero">
-    <div><h1>Your Activities</h1><p>Track publication requests and confirmed registrations.</p></div>
-    <a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">New activity →</a>
-</header>
-<nav class="organizerActivityFilters" aria-label="Activity filters">
-    <a href="/organizer/activities" aria-current="@(filter is not ("review" or "booked") ? "page" : null)">All activities</a>
-    <a href="/organizer/activities?view=review" aria-current="@(filter == "review" ? "page" : null)">In review</a>
-    <a href="/organizer/activities?view=booked" aria-current="@(filter == "booked" ? "page" : null)">With bookings</a>
-</nav>
-@if (Model.Activities.Count == 0)
-{
-    <section class="organizerCard organizerProfile"><h2>@(filter is "review" or "booked" ? "No matching activities" : "No activity requests yet")</h2></section>
-}
-else
-{
-    <ul class="organizerTileGrid">
-        @foreach (var activity in Model.Activities)
-        {
-            <li class="organizerCard organizerTile">
-                <span class="organizerStatus">@activity.StatusLabel</span>
-                <h2>@activity.Title</h2>
-                <p><strong>@activity.ConfirmedBookings</strong> of @activity.Capacity places booked</p>
-                <a class="hhBtn hhBtnOutline" href="/organizer/requests/@activity.RequestId">View details <span class="organizerSrOnly">for @activity.Title</span> →</a>
-            </li>
-        }
-    </ul>
-}
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner">
+        <div class="mySkyWords">
+            <h1>Your activities</h1>
+            <p>Every activity, its bookings and what happens next.</p>
+            <div class="mySkyActions onPhone"><a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">New activity</a></div>
+        </div>
+    </div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody">
+    <section class="myPanel">
+        <div class="tools">
+            <label class="mySearch">@Html.Icon("find")<input type="search" data-find placeholder="Search by activity name" aria-label="Search activities"></label>
+            <nav class="myChips" aria-label="Show">
+                @foreach (var (key, label) in filters)
+                {
+                    <a class="myChip" href="/organizer/activities@(key == "all" ? "" : "?view=" + key)" aria-current="@(key == Model.Filter ? "true" : null)"><span>@label</span> · @Model.Activities.Count(row => OrganizerActivitiesPage.Matches(row, key))</a>
+                }
+            </nav>
+        </div>
+        @foreach (var row in rows) { @await Html.PartialAsync("~/Views/Shared/Workspace/_Row.cshtml", row) }
+        <div class="myEmpty" data-none hidden="@(rows.Count > 0)">
+            <h2>@(Model.Activities.Count == 0 ? "No activities yet" : "No activity matches")</h2>
+            <p>@(Model.Activities.Count == 0 ? "Send your first activity. HobbyHub reviews it with you." : "Try another word or show all activities.")</p>
+            <a class="hhBtn isSoft" href="@(Model.Activities.Count == 0 ? "/pages/partner/partner.html" : "/organizer/activities")">@(Model.Activities.Count == 0 ? "New activity" : "Show all")</a>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,12 @@
+@* The short sky at the top of a page. ViewData["Add"] is the text of its button (#add), when there is one. The script of the page turns the button on when the records are ready. *@
+@model (string Title, string Text)
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner">
+        <div class="mySkyWords">
+            <h1>@Model.Title</h1><p>@Model.Text</p>
+            @if (ViewData["Add"] is string add) { <div class="mySkyActions"><button type="button" class="hhBtn hhBtnPrimary" id="add" disabled>@Html.Icon("plus")<span>@add</span></button></div> }
+        </div>
+    </div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>

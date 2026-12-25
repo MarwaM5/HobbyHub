@@ -1,0 +1,30 @@
+@* The road from a request to a live activity. ViewData["Admin"] says who reads it. *@
+@model IReadOnlyList<WorkspaceActivityRow>
+@{
+    var admin = ViewData["Admin"] is true;
+    string[] who = ["HobbyHub reviews", "Organizer replies", "Organizer pays", "HobbyHub schedules", "Open for booking"];
+    var address = admin ? "/admin/requests/" : "/organizer/requests/";
+}
+<ol class="road">
+    @for (var stage = 0; stage < who.Length; stage++)
+    {
+        var name = WorkspaceActivityRow.StageNames[stage];
+        var rows = Model.Where(row => row.Stage == stage && !row.IsFinished)
+            .OrderByDescending(row => admin ? row.NeedsAdmin : row.NeedsOrganizer).ToList();
+        <li>
+            <div class="stop">
+                @foreach (var row in rows.Take(3))
+                {
+                    <a href="@address@row.RequestId" class="@((admin ? row.NeedsAdmin : row.NeedsOrganizer) ? "isYours" : null)" aria-label="@row.Title, @name" data-tip="@row.Title">
+                        <img src="@WorkspaceText.Picture(row.HobbySlug)" alt="">
+                    </a>
+                }
+                @if (rows.Count > 3)
+                {
+                    <a class="more" href="@(admin ? (stage == 4 ? "/admin/activities/activities.html" : "/admin/requests") : "/organizer/activities")" aria-label="@(rows.Count - 3) more: @name">+@(rows.Count - 3)</a>
+                }
+            </div>
+            <span class="dot">@(stage + 1)</span><strong>@name</strong><small><span>@who[stage]</span> · @rows.Count</small>
+        </li>
+    }
+</ol>

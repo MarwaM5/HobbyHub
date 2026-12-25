@@ -23,13 +23,13 @@ function renderCategories() {
       ? ` style="--catalog-category-tint:${tint}"`
       : "";
     const hobbyPreview = category.hobbies.slice(0, 3).map((hobby) => escapeHtml(hobby.name)).join(" • ");  // أول 3 هوايات
-    const picture = realmPictures[category.id];      // تصنيف جديد من الأدمن بدون رسمة: بنعرض الإيموجي تبعه
+    // The picture the administrator chose comes first, then the category's own picture
+    const picture = realmPictures[category.emoji] || realmPictures[category.id] || realmPictures.creative;
     return `
       <div class="realm reveal" style="--delay:${index % 2 * 90}ms">
         <a class="catCard ${tintClass}${customTint ? " catalogCustomTint" : ""}" id="${escapeHtml(category.id)}Card" data-category-id="${escapeHtml(category.id)}"${customTint}
            href="${buildUrl("category", "?c=" + encodeURIComponent(category.id))}">
-          ${picture ? `<img class="catCardPicture" src="${homePicture("realm-" + picture)}" alt="" width="1200" height="800" loading="lazy" decoding="async">`
-            : `<span class="catCardEmoji" aria-hidden="true">${escapeHtml(category.emoji || "✦")}</span>`}
+          <img class="catCardPicture" src="${homePicture("realm-" + picture)}" alt="" width="1200" height="800" loading="lazy" decoding="async">
           <span class="catCardCloth">
             <h3 class="catCardName">${escapeHtml(category.name)}</h3>
             <span class="catCardHobbies">${hobbyPreview}</span>

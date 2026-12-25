@@ -1,0 +1,31 @@
+@model AdminRequestsPage
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Requests";
+    ViewData["Admin"] = true;
+    var rows = Model.Requests.Where(row => AdminRequestsPage.Matches(row, Model.Filter)).OrderByDescending(row => row.NeedsAdmin).ToList();
+    (string Key, string Label)[] filters = [("all", "All"), ("you", "Your turn"), ("wait", "Organizer’s turn"), ("declined", "Declined")];
+}
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>Requests</h1><p>Activities on their way to the site. The ones that need you come first.</p></div></div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody">
+    <section class="myPanel">
+        <div class="tools">
+            <label class="mySearch">@Html.Icon("find")<input type="search" data-find placeholder="Search by activity or organizer" aria-label="Search requests"></label>
+            <nav class="myChips" aria-label="Show">
+                @foreach (var (key, label) in filters)
+                {
+                    <a class="myChip" href="/admin/requests@(key == "all" ? "" : "?view=" + key)" aria-current="@(key == Model.Filter ? "true" : null)"><span>@label</span> · @Model.Requests.Count(row => AdminRequestsPage.Matches(row, key))</a>
+                }
+            </nav>
+        </div>
+        @foreach (var row in rows) { @await Html.PartialAsync("~/Views/Shared/Workspace/_Row.cshtml", row) }
+        <div class="myEmpty" data-none hidden="@(rows.Count > 0)">
+            <h2>No request here</h2><p>New requests appear when an organizer sends an activity.</p>
+            <a class="hhBtn isSoft" href="/admin/requests">Show all</a>
+        </div>
+    </section>
+</div>

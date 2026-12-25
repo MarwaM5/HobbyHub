@@ -1,0 +1,32 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Hobby_Hub.ViewModels.Site.WorkspaceMenuView
+<header class="top">
+  <button class="plain onPhone" type="button" data-drawer aria-label="Open menu" aria-controls="side">
+    <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#menu"></use></svg>
+  </button>
+  <a class="topLogo onPhone" href="@(Model.IsAdmin ? "/admin/dashboard/dashboard.html" : "/organizer")" aria-label="HobbyHub, dashboard">
+    <img src="/shared/assets/logo/logo-icon.svg" alt="">
+  </a>
+  <strong class="topTitle" aria-hidden="true">@ViewData["Title"]</strong>
+  <div class="topActions">
+    <span data-language-slot></span>
+    <button class="plain" type="button" data-theme-toggle aria-label="Dark mode">
+      <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#sun"></use></svg>
+    </button>
+    <a class="plain" href="/notifications" data-notification-link aria-label="Notifications">
+      <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#bell"></use></svg>
+      <b class="count hhNotificationBadge" hidden></b>
+    </a>
+    <details class="hhUserAccountMenu">
+      <summary class="hhUserAvatar" aria-label="Account options">
+        @if (Model.HasPhoto) { <img src="/pages/profile/photo" alt=""> }
+        else { <span aria-hidden="true">@Model.Name[..1].ToUpperInvariant()</span> }
+      </summary>
+      <div class="hhUserAccountPanel">
+        <p class="hhUserAccountName">@Model.Name<small>@(Model.IsAdmin ? "Administrator" : "Organizer")</small></p>
+        <a href="@(Model.IsAdmin ? "/admin/profile" : "/organizer/profile")">My profile</a>
+        <a href="/pages/home/home.html" data-account-logout>Log out</a>
+      </div>
+    </details>
+  </div>
+</header>

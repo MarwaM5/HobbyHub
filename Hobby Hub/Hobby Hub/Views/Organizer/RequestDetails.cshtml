@@ -1,124 +1,132 @@
 @using Hobby_Hub.Services.Activities
 @model Hobby_Hub.ViewModels.Activities.OrganizerRequestDetails
 @{
-    Layout = "_OrganizerLayout";
-    ViewData["Title"] = Model.Title;
-    var offer = Model.Status == "Review" ? null : Model.Offer;
-    var awaitingReply = Model.Status == "AwaitingReply";
-    var expired = offer is not null && ActivityOfferService.HasExpired(offer.PublishAt, DateTime.UtcNow);
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Activity";
+    var row = Model.Row;
+    var activity = Model.Activity;
+    var offer = Model.Offer;
     var fees = (offer?.ListingFeeFils ?? 0) + (offer?.HomepageFeeFils ?? 0);
+    var replying = row is { Stage: 1, IsExpired: false } && offer is not null;
+    var paying = row is { Stage: 2, IsExpired: false } && offer is not null;
     var payoutIban = ActivitySubmissionRules.JordanianIban(Model.PayoutIdentifier);
-    var payoutMessage = TempData["PayoutMessage"] as string;
     var payoutError = TempData["PayoutError"] as string;
-    string Amman(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, ActivitySubmissionRules.Amman).ToString("dd MMM yyyy, HH:mm");
-    string Money(long fils) => $"JOD {fils / 1000m:N3}";
+    var when = row.FirstSession is { } first ? WorkspaceText.DayAndTime(first) : "";
+    var place = activity.Delivery == "Online" ? "Online" : activity.VenueAddress;
+    // What the organizer receives from one ticket, with the percentage of this offer.
+    var percent = offer?.CommissionPercent ?? activity.CommissionPercent;
+    var price = offer?.TicketPriceFils ?? activity.TicketPriceFils;
+    var kept = Hobby_Hub.Services.Payments.OrganizerSettlementService.Commission(price, percent);
 }
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>@activity.Title</h1><p><span>@when</span> · <span>@place</span></p></div></div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody grid isRequest">
+    <section class="myPanel isPadded s12">
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Steps.cshtml", row)
+    </section>
 
-<a href="/organizer/activities">← Back to your activities</a>
-<header class="organizerRequestHeader">
-    <div class="organizerCardHeading">
-        <h1>@Model.Title</h1>
-        <span class="organizerStatus">@Model.Activity.StatusLabel</span>
-    </div>
-    <p class="organizerOfferNotes">@Model.Description</p>
-    <p><strong>@Model.Activity.ConfirmedBookings of @Model.Activity.Capacity</strong> places booked
-        @if (Model.Status == "Published")
-        {
-            <span> · <a href="/organizer/payments#booking-proceeds">View booking proceeds →</a></span>
-        }
-    </p>
-</header>
-
-@if (TempData["OfferMessage"] is string message)
-{
-    <p class="organizerNotice" role="status">@message</p>
-}
-@if (TempData["OfferError"] is string error)
-{
-    <p class="organizerNotice" role="alert">@error</p>
-}
-
-<section class="organizerCard organizerProfile" aria-labelledby="offerTitle">
-    <h2 id="offerTitle">Publication offer</h2>
-    @if (offer is null)
-    {
-        <p>Your offer will appear here after HobbyHub sends it.</p>
-    }
-    else
-    {
-        <p class="organizerOfferSummary"><strong>@Money(fees)</strong> in publication fees · Version @offer.VersionNumber</p>
-        <details class="organizerRequestDisclosure" open="@(awaitingReply && !expired)">
-            <summary>Offer terms</summary>
-            <dl>
-                <div><dt>Listing starts (Amman)</dt><dd>@Amman(offer.PublishAt)</dd></div>
-                <div><dt>Booking closes (Amman)</dt><dd>@Amman(offer.BookingClosesAt)</dd></div>
-                <div><dt>Ticket price</dt><dd>@Money(offer.TicketPriceFils)</dd></div>
-                <div><dt>Booking commission</dt><dd>@offer.CommissionPercent%</dd></div>
-                <div><dt>Listing fee</dt><dd>@Money(offer.ListingFeeFils)</dd></div>
-                <div><dt>Homepage placement</dt><dd>@(offer.IsHomepageFeatured ? Money(offer.HomepageFeeFils) : "Not included")</dd></div>
+    <section class="s7">
+        <div class="myPanel isPadded">
+            <img class="cover" src="@(activity.CoverImage ?? WorkspaceText.Picture(row.HobbySlug))" alt="">
+            <h2>The activity</h2>
+            <p class="asWritten">@activity.Description</p>
+            <dl class="about">
+                <div><dt>Price</dt><dd>@(price > 0 ? WorkspaceText.Money(price) : "Free")</dd></div>
+                <div><dt>Seats</dt><dd>@activity.Capacity</dd></div>
+                <div><dt>Type and level</dt><dd><span>@activity.ActivityType</span>, <span>@(activity.Level == "AllLevels" ? "All levels" : activity.Level)</span></dd></div>
+                <div><dt>Sessions</dt><dd>@(Model.Sessions.Count == 1 ? "1 session" : $"{Model.Sessions.Count} sessions")</dd></div>
+                <div><dt>First session</dt><dd>@when</dd></div>
+                <div><dt>Last session ends</dt><dd>@(row.LastSession is { } last ? WorkspaceText.DayAndTime(last) : "")</dd></div>
+                <div><dt>Place</dt><dd>@place</dd></div>
+                <div><dt>Sent to HobbyHub</dt><dd>@WorkspaceText.Day(row.SubmittedAt)</dd></div>
             </dl>
-            @if (fees > 0 && offer.ReceivingMethod is not null)
-            {
-                <details class="organizerRequestDisclosure">
-                    <summary>HobbyHub receiving details</summary>
-                    <dl>
-                        <div><dt>Account holder</dt><dd>@offer.ReceivingAccountName</dd></div>
-                        <div><dt>Method and provider</dt><dd>@offer.ReceivingMethod · @offer.ReceivingProvider</dd></div>
-                        <div><dt>Receiving identifier</dt><dd>@offer.ReceivingAccountNumber</dd></div>
-                    </dl>
-                </details>
-            }
-        </details>
-        @if (awaitingReply && !expired)
+        </div>
+        @if (Model.CanEditPayout)
         {
-            <form class="organizerOfferReply" action="/organizer/requests/@Model.RequestId/reply" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="offerId" value="@offer.OfferId">
-                <label for="offerNotes">Notes (required when requesting changes)</label>
-                <textarea id="offerNotes" name="notes" rows="2" maxlength="300"></textarea>
-                <div class="organizerOfferActions">
-                    <button class="hhBtn hhBtnPrimary" name="decision" value="Accepted">Accept offer</button>
-                    <button class="hhBtn hhBtnOutline" name="decision" value="ChangesRequested">Request changes</button>
-                    <button class="hhBtn hhBtnOutline" name="decision" value="Declined">Decline offer</button>
-                </div>
-            </form>
+            <div class="myPanel isPadded formBox" id="payout-details">
+                <h2>Where we send your share</h2>
+                <p>We send the share of this activity to this account by CliQ, after the last session.</p>
+                @if (payoutError is not null) { <p class="said isWrong" role="alert">@Html.Icon("warn")<span>@payoutError</span></p> }
+                @if (TempData["PayoutMessage"] is string payoutMessage) { <p class="said" role="status">@Html.Icon("ok")<span>@payoutMessage</span></p> }
+                <form method="post" action="/organizer/requests/@row.RequestId/payout-details" data-checked novalidate>
+                    @Html.AntiForgeryToken()
+                    @await Html.PartialAsync("~/Views/Shared/Workspace/_AccountFields.cshtml", (Model.PayoutHolder, Model.PayoutProvider, payoutIban))
+                    <div class="formEnd"><button class="hhBtn hhBtnPrimary">Save account</button></div>
+                </form>
+            </div>
         }
-        else if (awaitingReply)
-        {
-            <p>This offer expired. Any updated offer will appear here.</p>
-        }
-        else
-        {
-            @if (offer.ReplyChannel == "Portal" && !string.IsNullOrWhiteSpace(offer.ReplyReference))
-            {
-                <div class="organizerRequestMessage">
-                    <h3>@(offer.ReplyDecision == "ChangesRequested" ? "Changes you requested" : "Your reply")</h3>
-                    <p class="organizerOfferNotes">@offer.ReplyReference</p>
-                </div>
-            }
-            @if (offer.ReplyDecision == "Accepted" && fees > 0)
-            {
-                <a class="hhBtn hhBtnOutline" href="/organizer/payments/@Model.RequestId">View invoice →</a>
-            }
-        }
-    }
-</section>
+    </section>
 
-<footer class="organizerRequestFooter">
-    <p>Submitted @Amman(Model.Activity.SubmittedAt) (Amman)</p>
-    @if (Model.CanEditPayout)
-    {
-        <details class="organizerRequestDisclosure" open="@(payoutError is not null)" id="payout-details">
-            <summary>@(payoutIban is null ? "Add payout IBAN" : "Edit payout account")</summary>
-            @if (payoutError is not null) { <p role="alert">@payoutError</p> }
-            <form class="organizerPayoutFields" method="post" action="/organizer/requests/@Model.RequestId/payout-details">
-                @Html.AntiForgeryToken()
-                <label>Account holder<input name="holder" value="@Model.PayoutHolder" required maxlength="120"></label>
-                <label>Bank or wallet provider<input name="provider" value="@Model.PayoutProvider" required maxlength="100"></label>
-                <label>Your payout IBAN<input name="identifier" value="@payoutIban" placeholder="JO…" required maxlength="45"></label>
-                <div><button class="hhBtn hhBtnOutline" type="submit">Save payout account</button></div>
-            </form>
-        </details>
-        @if (payoutMessage is not null) { <p role="status">@payoutMessage</p> }
-    }
-</footer>
+    <section class="s5">
+        <div class="myPanel isPadded next @(row.NeedsOrganizer ? null : "isWait")">
+            @await Html.PartialAsync("~/Views/Shared/Workspace/_Turn.cshtml", row)
+            @if (TempData["OfferMessage"] is string message) { <p class="said" role="status">@Html.Icon("ok")<span>@message</span></p> }
+            @if (TempData["OfferError"] is string error) { <p class="said isWrong" role="alert">@Html.Icon("warn")<span>@error</span></p> }
+
+            @if (row.IsLive)
+            {
+                <h2>@row.Booked of @row.Capacity seats booked</h2>
+                @await Html.PartialAsync("~/Views/Shared/Workspace/_Seats.cshtml", row)
+                <dl class="ledger"><div><dt>Bookings close</dt><dd>@WorkspaceText.DayAndTime(activity.BookingClosesAt)</dd></div></dl>
+                @if (price > 0) { <a class="hhBtn hhBtnPrimary" href="/organizer/payments#booking-proceeds">See your share</a> }
+                @if (fees > 0) { <a class="hhBtn isSoft" href="/organizer/invoices/@row.RequestId">Publishing invoice</a> }
+            }
+            else if (replying)
+            {
+                <h2>Reply to your offer</h2>
+                @if (price > 0)
+                {
+                    <p>For every <b>@WorkspaceText.Money(price)</b> ticket, you receive <strong>@WorkspaceText.Money(price - kept)</strong> and HobbyHub keeps <span>@WorkspaceText.Money(kept)</span> (@percent.ToString("0.##")%).</p>
+                }
+                else { <p>Members join for free, so there is no commission.</p> }
+                @await Html.PartialAsync("~/Views/Organizer/_OfferTerms.cshtml", offer)
+                @if (fees > 0)
+                {
+                    <p class="hint">@Html.Icon("help")<span><span>You pay the publishing fee after you accept, before @WorkspaceText.DayAndTime(offer!.PublishAt).</span> <a href="/organizer/fees">How fees work</a></span></p>
+                }
+                <form action="/organizer/requests/@row.RequestId/reply" method="post" data-checked novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="offerId" value="@offer!.OfferId">
+                    <input type="hidden" name="decision" value="Accepted">
+                    <button class="hhBtn hhBtnPrimary">Accept the offer</button>
+                </form>
+                <button type="button" class="hhBtn isSoft" data-show="askChange" aria-expanded="false" aria-controls="askChange">Ask for a change</button>
+                <form id="askChange" action="/organizer/requests/@row.RequestId/reply" method="post" data-checked novalidate hidden>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="offerId" value="@offer!.OfferId">
+                    <input type="hidden" name="decision" value="ChangesRequested">
+                    <div class="field"><label for="offerNotes">What should we change?</label><textarea id="offerNotes" name="notes" rows="3" maxlength="300" data-check="text" aria-describedby="offerNotesError"></textarea><small class="err" id="offerNotesError"></small></div>
+                    <button class="hhBtn hhBtnPrimary">Send to HobbyHub</button>
+                </form>
+                <form id="decline" action="/organizer/requests/@row.RequestId/reply" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="offerId" value="@offer!.OfferId">
+                    <input type="hidden" name="decision" value="Declined">
+                    <button type="button" class="hhBtn isDanger" data-ask-first="decline" data-title="Decline this offer?" data-text="HobbyHub can prepare a new offer. You can also send another activity any time." data-action="Decline the offer">Decline the offer</button>
+                </form>
+            }
+            else if (paying)
+            {
+                <h2>Pay the publishing fee</h2>
+                <p>Pay before @WorkspaceText.DayAndTime(offer!.PublishAt) (Amman time). HobbyHub schedules your activity after the payment arrives.</p>
+                @await Html.PartialAsync("~/Views/Organizer/_OfferTerms.cshtml", offer)
+                <a class="hhBtn hhBtnPrimary" href="/organizer/payments/@row.RequestId">Go to payment</a>
+            }
+            else
+            {
+                <h2>@WorkspaceText.NextStep(row, false)</h2>
+                @if (row.Stage is null) { <p>Nothing is published and there is nothing to pay. HobbyHub can still send you a new offer.</p> }
+                else { <p>You don’t need to do anything now. We’ll send a notification when it’s your turn.</p> }
+                @if (offer is not null && offer.ReplyChannel == "Portal" && !string.IsNullOrWhiteSpace(offer.ReplyReference))
+                {
+                    <div class="quiet"><span><strong>@(offer.ReplyDecision == "ChangesRequested" ? "You asked for this change" : "Your reply")</strong><br><span class="asWritten">@offer.ReplyReference</span></span></div>
+                }
+                @if (offer is not null && row.Stage is 2 or 3) { @await Html.PartialAsync("~/Views/Organizer/_OfferTerms.cshtml", offer) }
+                @if (Model.Payment is { Status: "Succeeded" }) { <a class="hhBtn isSoft" href="/organizer/invoices/@row.RequestId">Publishing invoice</a> }
+            }
+        </div>
+    </section>
+</div>

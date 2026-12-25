@@ -1,42 +1,100 @@
 @model Hobby_Hub.ViewModels.Activities.OrganizerDashboard
 @{
-    Layout = "_OrganizerLayout";
-    ViewData["Title"] = "Organizer dashboard";
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Dashboard";
+    var yours = Model.Activities.Where(row => row.NeedsOrganizer).OrderBy(row => row.OfferStartsAt).ToList();
+    var waiting = Model.Activities.Count(row => row.NeedsAdmin);
+    var live = Model.Activities.Where(row => row.IsLive && !row.IsFinished).OrderByDescending(row => row.Booked).ToList();
+    var share = Model.PaidFils + Model.ComingFils;
+    var paidPart = share == 0 ? 0 : Math.Round(100m * Model.PaidFils / share, 1);
+    string Width(decimal part) => part.ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+    string Url(WorkspaceActivityRow row) => row.Stage == 2 ? $"/organizer/payments/{row.RequestId}" : $"/organizer/requests/{row.RequestId}";
 }
-<header class="organizerHero organizerDashboardHero" aria-labelledby="organizerTitle">
-    @if (Model.HeroImage is not null)
-    {
-        <img class="organizerDashboardArt" src="@Model.HeroImage" alt="" fetchpriority="high">
-    }
-    <div>
-        <p class="organizerKicker">Your organizer dashboard</p>
-        <h1 id="organizerTitle">@Model.BusinessName</h1>
-        <p>Review your requests and see how your activities are filling up.</p>
-        <a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">New activity <span aria-hidden="true">→</span></a>
+<div class="mySky isPage isDesk">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner">
+        <div class="mySkyWords">
+            <h1>@WorkspaceText.Greeting(),<span>@Model.BusinessName</span></h1>
+            <p>@(yours.Count switch { 0 => "Nothing is waiting for you right now.", 1 => "One activity is waiting for your answer.", _ => $"{yours.Count} activities are waiting for your answer." })</p>
+            <div class="mySkyActions">
+                @if (yours.Count > 0)
+                {
+                    <a class="hhBtn hhBtnPrimary" href="@Url(yours[0])">@WorkspaceText.NextStep(yours[0], false)</a>
+                    <a class="hhBtn isSoft onPhone" href="/pages/partner/partner.html">New activity</a>
+                }
+                else { <a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">New activity</a> }
+            </div>
+        </div>
+        <div class="skyArt" aria-hidden="true"><img class="skyIsle" src="/animation/assets/home/island-creative.webp" alt=""></div>
     </div>
-</header>
-<div class="organizerDashboardStats">
-    <a href="/organizer/activities"><span>Activity requests</span><strong>@Model.Activities.Count</strong><small>View all activities <span aria-hidden="true">↗</span></small></a>
-    <a href="/organizer/activities?view=review"><span>In review</span><strong>@Model.Activities.Count(row => row.Status == "Review" || (row.Status == "AwaitingReply" && !row.OfferAvailable))</strong><small>Track requests <span aria-hidden="true">↗</span></small></a>
-    <a href="/organizer/activities?view=booked"><span>Confirmed bookings</span><strong>@Model.Activities.Sum(row => row.ConfirmedBookings)</strong><small>View booked activities <span aria-hidden="true">↗</span></small></a>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
 </div>
-<section class="organizerCard" aria-labelledby="organizerActivities">
-    <div class="organizerCardHeading"><h2 id="organizerActivities">Recent activities</h2><a href="/organizer/activities">View all →</a></div>
-    @if (Model.Activities.Count == 0)
-    {
-        <p>Your submitted activities will appear here.</p>
-    }
-    else
-    {
-        <ul class="organizerActivities organizerDashboardList">
-            @foreach (var activity in Model.Activities.Take(5))
+<div class="myWrap myBody grid">
+    <section class="myPanel isPadded s7">
+        <div class="panelHead"><h2>Your next steps</h2></div>
+        @if (yours.Count == 0) { <p class="myMuted">You’re up to date.</p> }
+        else
+        {
+            <ul class="todo">
+                @foreach (var row in yours.Take(4))
+                {
+                    <li>
+                        <img class="pic" src="@WorkspaceText.Picture(row.HobbySlug)" alt="">
+                        <div><strong>@WorkspaceText.NextStep(row, false)</strong><span><span>@row.Title</span> · <span>before @WorkspaceText.DayAndTime(row.OfferStartsAt!.Value)</span></span></div>
+                        <a class="hhBtn hhBtnPrimary" href="@Url(row)" aria-label="@WorkspaceText.Button(row, false): @row.Title">@WorkspaceText.Button(row, false)</a>
+                    </li>
+                }
+            </ul>
+        }
+        @if (waiting > 0)
+        {
+            <div class="quiet">@Html.Icon("wait")<span>@(waiting == 1 ? "HobbyHub is working on one of your activities." : $"HobbyHub is working on {waiting} of your activities.") We’ll notify you when it’s your turn.</span></div>
+        }
+    </section>
+    <section class="myPanel isPadded s5">
+        <div class="panelHead"><h2>Your money</h2><a class="hhBtn isSoft" href="/organizer/payments">See payments</a></div>
+        @if (share == 0) { <p class="myMuted">Your share appears here after the first paid booking.</p> }
+        else
+        {
+            <div class="split" role="img" aria-label="@WorkspaceText.Money(Model.PaidFils) paid to you, @WorkspaceText.Money(Model.ComingFils) on the way">
+                @if (Model.PaidFils > 0) { <span style="--w:@Width(paidPart);--c:var(--c1)"></span> }
+                @if (Model.ComingFils > 0) { <span style="--w:@Width(100 - paidPart);--c:var(--c2)"></span> }
+            </div>
+        }
+        <dl class="ledger split0">
+            <div><dt><i class="k" style="--c:var(--c1)"></i>Paid to you</dt><dd>@WorkspaceText.Money(Model.PaidFils)</dd></div>
+            <div><dt><i class="k" style="--c:var(--c2)"></i>On the way, after the last session</dt><dd>@WorkspaceText.Money(Model.ComingFils)</dd></div>
+            <div><dt>Your total share</dt><dd>@WorkspaceText.Money(share)</dd></div>
+        </dl>
+    </section>
+    <section class="myPanel isPadded s12">
+        <div class="panelHead">
+            <div><h2>Where your activities are</h2><p>A ringed picture is waiting for you. Select any picture to open it.</p></div>
+            <a class="hhBtn isSoft" href="/organizer/activities">All activities</a>
+        </div>
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Road.cshtml", Model.Activities)
+    </section>
+    <section class="myPanel isPadded s12">
+        <div class="panelHead"><h2>How you’re doing</h2>@await Html.PartialAsync("~/Views/Shared/Workspace/_PeriodSwitch.cshtml")</div>
+        <dl class="facts" id="facts" data-seats="@live.Sum(row => row.Capacity)" data-booked="@live.Sum(row => row.Booked)"></dl>
+    </section>
+    <section class="myPanel isPadded s7"><div class="panelHead"><h2 id="chartTitle"></h2></div><div id="chart"></div></section>
+    <section class="myPanel isPadded s5">
+        <div class="panelHead"><div><h2>Seats</h2><p>Each square is one seat.</p></div></div>
+        @if (live.Count == 0) { <p class="myMuted">Your live activities and their seats appear here.</p> }
+        <ul class="fill">
+            @foreach (var row in live.Take(5))
             {
-                <li><a href="/organizer/requests/@activity.RequestId">
-                    <span><strong>@activity.Title</strong><small>@activity.ConfirmedBookings of @activity.Capacity seats booked</small></span>
-                    <span class="organizerStatus">@activity.StatusLabel</span>
-                    <span aria-hidden="true">→</span>
+                <li><a href="/organizer/requests/@row.RequestId">
+                    <img class="pic" src="@WorkspaceText.Picture(row.HobbySlug)" alt="">
+                    <div><strong>@row.Title</strong>@await Html.PartialAsync("~/Views/Shared/Workspace/_Seats.cshtml", row)</div>
+                    <b>@(row.Booked >= row.Capacity ? "Full" : $"{row.Booked} / {row.Capacity}")</b>
                 </a></li>
             }
         </ul>
-    }
-</section>
+    </section>
+</div>
+@section Scripts {
+    <script type="application/json" id="statistics">@Json.Serialize(Model.Statistics)</script>
+    <script src="/shared/js/workspace-statistics.js"></script>
+}

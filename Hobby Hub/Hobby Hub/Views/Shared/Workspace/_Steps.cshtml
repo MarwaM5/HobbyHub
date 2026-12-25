@@ -1,0 +1,9 @@
+@* The five steps of one activity, with the current one marked. *@
+@model WorkspaceActivityRow
+@{ string[] who = ["HobbyHub reviews", "Organizer replies", "Organizer pays", "HobbyHub schedules", "Open for booking"]; }
+<ol class="steps">
+    @for (var i = 0; i < who.Length; i++)
+    {
+        <li data-n="@(i + 1)" class="@(i < Model.Stage || Model.IsLive ? "done" : i == Model.Stage ? "now" : null)" aria-current="@(i == Model.Stage ? "step" : null)">@WorkspaceActivityRow.StageNames[i]<small>@who[i]</small></li>
+    }
+</ol>

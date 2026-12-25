@@ -50,8 +50,19 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 | | Who | What they do here |
 |:-:|---|---|
 | 🙋 | **Member** | Takes the quiz, books activities, joins groups, sets goals and practises |
-| 🎨 | **Organizer** | Submits activities, reviews the offer, pays the publication fee, follows bookings and payouts |
-| 🛡️ | **Admin** | Reviews requests, sends offers, publishes, looks after the catalog and groups, settles payouts |
+| 🎨 | **Organizer** | Submits activities, answers the offer, tries prices in the fee calculator, follows bookings and payouts, prints invoices |
+| 🛡️ | **Admin** | Reviews and publishes activities, pays organizers, edits hobbies and quiz questions, changes the site’s texts, colours and prices |
+
+### 🎪 Behind the curtain
+
+<img src="docs/readme/tour-work.svg" alt="Animated tour of the organizer and admin pages: new activity, review, offer, fee, organizer dashboard, admin dashboard, website editor, and Arabic in dark mode" width="100%">
+
+<table>
+<tr>
+<td width="50%" valign="top"><h3>🎨 For organizers</h3>One page says what to do next and where the money is. Fees are explained before anything is sent, and every invoice prints on one clean page.</td>
+<td width="50%" valign="top"><h3>🛡️ For admins</h3>Edit the website beside a preview, reorder the quiz, set prices and pay organizers. No code needed, and unsafe values are refused.</td>
+</tr>
+</table>
 
 Every activity earns its place on the site:
 
@@ -72,7 +83,7 @@ The AI suggests. **The app checks, and you decide.** HobbyHub uses existing AI p
 | | Discovery | Practice ideas |
 |---|---|---|
 | **Job** | Match your answers to hobbies | Plan one small project for one session |
-| **First choice** | NVIDIA · `nemotron-3-ultra-550b-a55b` | Groq · `gpt-oss-20b` |
+| **First choice** | NVIDIA · `nemotron-3.5-super-vl-120b-a12b` | Groq · `gpt-oss-20b` |
 | **If it fails** | Groq · `gpt-oss-20b` | OpenRouter · `ernie-5.5-flash-preview` |
 | **What we check** | Every hobby is in our catalog, no repeats, nothing you said no to | 2 to 5 steps that fit inside your session time |
 | **If both fail** | Your answers stay saved and you can try again | You can try again or write your own goal |
@@ -127,6 +138,7 @@ flowchart LR
 |---|---|
 | [`Controllers`](Hobby%20Hub/Hobby%20Hub/Controllers) | Public, member and organizer pages and endpoints |
 | [`Areas/Admin`](Hobby%20Hub/Hobby%20Hub/Areas/Admin) | Everything only an admin can do |
+| [`Views/Shared/Workspace`](Hobby%20Hub/Hobby%20Hub/Views/Shared/Workspace) | The parts that organizer and admin pages share |
 | [`Services`](Hobby%20Hub/Hobby%20Hub/Services) | The rules: booking, payments, publishing, AI, accounts |
 | [`Data`](Hobby%20Hub/Hobby%20Hub/Data) | Database context, mapping and migrations |
 | [`Tests`](Hobby%20Hub/Tests) | Checks for submissions, payments and practice goals |

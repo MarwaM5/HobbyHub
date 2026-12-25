@@ -443,59 +443,15 @@ a href=#contact
 
 ## Browser-generated controls and event hooks
 
-### admin/activities/activities.js
-
-~~~text
-Line 1: document.addEventListener('DOMContentLoaded', () => {
-~~~
-
 ### admin/catalog/catalog.js
 
 ~~~text
 Line 1: document.addEventListener('DOMContentLoaded', () => {
 ~~~
 
-### admin/catalog/discovery-editor.js
-
-~~~text
-textarea id=discovery-${e(name)} name=${e(name)}
-input id=discovery-${e(name)} name=${e(name)}
-select id=discovery-${e(name)} name=${e(name)}
-form id=discoveryEditorForm
-button type=submit
-button
-button
-button data-discovery-edit=${e(q.id)}
-button data-discovery-move=${e(q.id)} data-direction=-1 aria-label=Move question up
-button data-discovery-move=${e(q.id)} data-direction=1 aria-label=Move question down
-button data-discovery-delete=${e(q.id)}
-input type=checkbox name=linked
-input type=checkbox name=patterns
-summary
-input type=checkbox name=support
-input type=checkbox name=${key}
-Line 17: form.addEventListener('submit', async (event) => {
-Line 248: host.querySelector('[data-discovery-preview]')?.addEventListener('click', () => {
-Line 258: host.querySelector('[data-discovery-add]')?.addEventListener('click', () => editQuestion(null, refresh));
-Line 261: .forEach((b) => (b.onclick = () => editQuestion(b.dataset.discoveryEdit, refresh)));
-Line 264: (b.onclick = () => {
-Line 283: (b.onclick = () => {
-~~~
-
 ### admin/communities/communities.js
 
 ~~~text
-Line 1: document.addEventListener('DOMContentLoaded', () => {
-~~~
-
-### admin/dashboard/dashboard.js
-
-~~~text
-a href=${route('adminPayments', tab)}
-a href=${route(key,tab)}
-a href=${route(key,tab)}
-a href=${route('adminDashboard','inbox')}
-a href=${route('adminPayments','payments')}
 Line 1: document.addEventListener('DOMContentLoaded', () => {
 ~~~
 
@@ -561,152 +517,6 @@ Line 189: dialog.querySelector('#faqForm').addEventListener('submit', async (eve
 Line 206: button.addEventListener('click', () =>
 Line 213: host.querySelector('#editIdeaTemplate')?.addEventListener('click', () => {
 Line 219: dialog.querySelector('#ideaForm').addEventListener('submit', async (event) => {
-~~~
-
-### admin/shared/js/admin-manager.js
-
-~~~text
-button type=button data-command=${command} data-kind=${kind} data-key=${e(id || '')}
-select
-textarea
-input type=${field.type}
-button type=button id=editorAddOption
-input id=editorPreviewFile type=file
-form id=adminEditorForm
-button type=submit
-button type=submit id=editorPublish
-input data-option-label=${i}
-input type=number data-option-value=${i}
-button type=button data-remove-option=${i} aria-label=Remove option ${i + 1}
-Line 391: form.addEventListener('input', period);
-Line 392: form.addEventListener('change', period);
-Line 415: input.addEventListener('input', () => {
-Line 420: input.addEventListener('input', () => {
-Line 425: button.addEventListener('click', () => {
-Line 433: dialog.querySelector('#editorAddOption').addEventListener('click', () => {
-Line 457: form.elements.delivery.addEventListener('change', delivery);
-Line 458: form.elements.onlineProvider.addEventListener('change', delivery);
-Line 475: form.elements.imageUrl.addEventListener('change', preview);
-Line 477: dialog.querySelector('#editorPreviewFile').addEventListener('change', (event) => {
-Line 486: dialog.addEventListener(
-Line 494: form.addEventListener('submit', async (event) => {
-Line 553: button.addEventListener('click', () => {
-~~~
-
-### admin/shared/js/admin-settlement.js
-
-~~~text
-form id=settlementForm
-input id=settleName
-select id=settleMethod
-input id=settleProvider
-input id=settleIdentifier
-input type=checkbox id=settleRecipientChecked
-button type=button id=settleNext
-select id=settleMode
-input id=settleReference
-input id=settleDate type=date
-input type=checkbox id=settleExternalCompleted
-textarea id=settleNotes
-input type=checkbox id=settleReviewChecked
-button type=button id=settleBack
-button type=submit id=settleSubmit
-form id=invoiceReceiptForm
-select id=receiptMethod
-input id=receiptReference
-input id=receiptDate type=date
-textarea id=receiptNotes
-input type=checkbox id=receiptConfirmed
-button type=submit
-Line 48: method.addEventListener('change', updateLabel);
-Line 68: dialog.querySelector('#settleNext').addEventListener('click', () => {
-Line 83: dialog.querySelector('#settleBack').addEventListener('click', () => {
-Line 101: mode.addEventListener('change', modeChanged);
-Line 103: form.addEventListener('submit', async (event) => {
-Line 145: dialog.querySelector('#invoiceReceiptForm').addEventListener('submit', async (event) => {
-~~~
-
-### admin/shared/js/admin-shell.js
-
-~~~text
-button type=button aria-label=Close dialog
-button type=button
-button type=button
-a href=${buildUrl(route)}
-a href=${buildUrl('adminSettings')}
-a href=${buildUrl('login')}
-button id=adminMenuToggle aria-label=Toggle admin navigation
-button id=adminIdentity aria-label=Admin account
-a href=${buildUrl('contact')}
-a href=${buildUrl('about')}
-a href=${buildUrl('privacy')}
-select id=${scope}-filter
-input id=${scope}-search type=search
-button type=button data-view=${key}
-input id=adminDemoClock type=datetime-local
-button type=button id=applyDemoClock
-button type=button id=realDemoClock
-button type=button id=resetDemoData
-button id=adminTab-${index}
-Line 52: .forEach((button) => button.addEventListener('click', () => node.close()));
-Line 54: node.querySelector('[data-confirm]').addEventListener('click', () => {
-Line 58: node.addEventListener(
-Line 66: node.addEventListener('click', (event) => {
-Line 140: menu.addEventListener('click', () => {
-Line 144: document.addEventListener('keydown', (event) => {
-Line 150: document.addEventListener('click', (event) => {
-Line 160: .addEventListener('click', () =>
-Line 212: search?.addEventListener('input', filterRows);
-Line 213: filter?.addEventListener('change', filterRows);
-Line 216: button.addEventListener('click', () => {
-Line 233: controls.querySelector('#applyDemoClock').addEventListener('click', () => {
-Line 241: controls.querySelector('#realDemoClock').addEventListener('click', () => {
-Line 247: .addEventListener('click', () =>
-Line 278: document.addEventListener('hh:demo-data-updated', () => {
-Line 289: button.addEventListener('click', () => {
-Line 294: tabs.addEventListener('keydown', (event) => {
-Line 310: window.addEventListener('pagehide', () => {
-~~~
-
-### admin/shared/js/request-workflow.js
-
-~~~text
-button data-guided-request=${e(r.id)}
-summary
-summary
-summary
-button id=wfPrepare
-button id=wfEdit
-textarea id=wfOffer
-button id=wfCopy
-summary
-input id=wfHolder
-select id=wfMethod
-input id=wfProvider
-input id=wfIdentifier
-button id=wfAccount
-select id=wfReply
-select id=wfChannel
-input id=wfReference
-input id=wfConfirmed type=checkbox
-button id=wfSaveReply
-input id=wfAmount type=number
-input id=wfDate type=date
-input id=wfPaymentRef
-input id=wfFunds type=checkbox
-button id=wfReceipt
-button id=wfPublish
-a href=${buildUrl('adminActivities', '?activity=' + encodeURIComponent(r.activityId))}
-a href=${buildUrl('adminPayments', '?tab=payments&activity=' + encodeURIComponent(r.activityId))}
-Line 22: .forEach((b) => b.addEventListener('click', () => open(b.dataset.guidedRequest, refresh)));
-Line 71: box.addEventListener('close', () => refresh(), { once: true });
-Line 85: get('wfPrepare')?.addEventListener('click', () =>
-Line 91: get('wfEdit')?.addEventListener('click', () => {
-Line 111: get('wfCopy')?.addEventListener('click', async () => {
-Line 120: get('wfAccount')?.addEventListener('click', () =>
-Line 137: get('wfSaveReply')?.addEventListener('click', () =>
-Line 147: get('wfReceipt')?.addEventListener('click', () =>
-Line 157: get('wfPublish')?.addEventListener('click', () =>
 ~~~
 
 ### admin/users/users.js
