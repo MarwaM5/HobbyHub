@@ -54,12 +54,13 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
         var now = DateTime.UtcNow;
         var requests = await (from request in database.ActivityRequests.AsNoTracking()
                               join activity in database.Activities on request.ActivityId equals activity.ActivityId
+                              join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
                               let offer = database.ActivityOffers.Where(offer => offer.RequestId == request.RequestId)
                                   .OrderByDescending(offer => offer.VersionNumber).FirstOrDefault()
                               orderby request.SubmittedAt descending, request.RequestId descending
                               select new
                               {
-                                  id = request.RequestId, activity.Title, request.SubmittedBusinessName,
+                                  id = request.RequestId, activity.Title, hobby = hobby.Slug, request.SubmittedBusinessName,
                                   agreedFeeFils = offer == null ? (long?)null : offer.ListingFeeFils + offer.HomepageFeeFils,
                                  offerExpired = offer != null && offer.PublishAt <= now &&
                                       (request.ReviewStatus == "AwaitingReply" || request.ReviewStatus == "AwaitingFees" ||

@@ -628,5 +628,5 @@ window.HobbyArabic = {
   "Take the quiz and save the hobbies you like.": "أجب عن الاختبار واحفظ الهوايات التي تعجبك.",
   "A personal goal, one milestone at a time.": "هدف شخصي، خطوة بعد خطوة.",
   "My HobbyHub": "صفحتي في HobbyHub",
-  "Open community": "افتح المجتمع"
+  "Open community": "افتح المجتمع", "Receipt": "الإيصال", "Use 10 digits starting with 077, 078 or 079.": "استخدم 10 أرقام تبدأ بـ 077 أو 078 أو 079."
 };

@@ -1,0 +1,47 @@
+@model InvoicePaper?
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Pay an organizer";
+    var id = ViewData["ActivityId"];
+}
+@section Styles { <link rel="stylesheet" href="/shared/css/payment.css"> }
+@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", (Model is null ? "Pay the organizer" : "Organizer paid", Model is null ? "Send the organizer’s share of the paid bookings." : "This payment is complete."))
+<div class="myWrap myBody payGrid" id="payout" data-id="@id" data-paid="@(Model is null ? "false" : "true")">
+    <section class="myPanel isPadded order" id="order">
+        @if (Model is null) { <p class="myMuted">Loading the amounts…</p> }
+        else
+        {
+            <h2>@Model.Title</h2>
+            <p class="myMuted"><span>@Model.Kind</span> @Model.Number</p>
+            <dl class="ledger">
+                @foreach (var line in Model.Lines) { <div><dt>@line.Name<small>@line.Detail</small></dt><dd>@WorkspaceText.Amount(line.AmountFils)</dd></div> }
+                <div class="total"><dt>Total</dt><dd>@WorkspaceText.Money(Model.TotalFils)</dd></div>
+            </dl>
+        }
+    </section>
+    <section class="tillBox" aria-label="Payment">
+        <div class="till @(Model is null ? "is-ready" : "is-paid")" id="till">
+            <div class="tillTop"><span class="brass"></span><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div><span class="brass"></span></div>
+            <div class="tillScreen" role="status"><small>Payout by CliQ</small><b id="tillAmount">@(Model is null ? "JOD" : WorkspaceText.Money(Model.TotalFils))</b><span class="tillLamp">@(Model is null ? "Ready when you are" : "Paid")</span></div>
+            <div id="payoutForm"></div>
+            <div class="tillSlot"></div>
+        </div>
+        @if (Model is not null)
+        {
+            @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", Model)
+            <p class="tillDone" role="status">Paid. The organizer gets a notification.</p>
+            <div class="pair">
+                <a class="hhBtn hhBtnPrimary" href="/admin/invoices/payout/@id">@Html.Icon("print")<span>Open statement</span></a>
+                <a class="hhBtn isSoft" href="/admin/payments/payments.html">Back to payments</a>
+            </div>
+        }
+    </section>
+</div>
+@section Scripts {
+    @if (Model is null)
+    {
+        <script src="/admin/shared/js/records.js"></script>
+        <script src="/shared/js/till.js"></script>
+        <script src="/admin/payments/payout.js"></script>
+    }
+}

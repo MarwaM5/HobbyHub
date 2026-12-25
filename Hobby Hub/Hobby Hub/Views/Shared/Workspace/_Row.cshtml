@@ -1,0 +1,22 @@
+@* One activity in a list. ViewData["Admin"] says who reads it. *@
+@model WorkspaceActivityRow
+@{
+    var admin = ViewData["Admin"] is true;
+    var mine = admin ? Model.NeedsAdmin : Model.NeedsOrganizer;
+    var button = WorkspaceText.Button(Model, admin);
+    var pays = !admin && Model is { Stage: 2, IsExpired: false };
+    var url = pays ? $"/organizer/payments/{Model.RequestId}" : (admin ? "/admin/requests/" : "/organizer/requests/") + Model.RequestId;
+}
+<div class="item" data-row="@Model.Title @Model.Organizer">
+    <img class="pic" src="@WorkspaceText.Picture(Model.HobbySlug)" alt="">
+    <div>
+        <strong>@Model.Title</strong>
+        <small>@if (admin) { <span>@Model.Organizer · </span> }@(Model.FirstSession is { } first ? WorkspaceText.DayAndTime(first) : "No session") · <span>@(Model.PriceFils > 0 ? WorkspaceText.Money(Model.PriceFils) : "Free")</span></small>
+    </div>
+    <div class="info">
+        @if (Model.IsLive) { <span><b>@Model.Booked of @Model.Capacity</b> <span>seats booked</span></span> }
+        else { <span>@WorkspaceText.NextStep(Model, admin)</span> }
+    </div>
+    <div class="pill">@await Html.PartialAsync("~/Views/Shared/Workspace/_Turn.cshtml", Model)</div>
+    <div class="acts"><a class="hhBtn @(mine ? "hhBtnPrimary" : "isSoft")" href="@url" aria-label="@button: @Model.Title">@button</a></div>
+</div>

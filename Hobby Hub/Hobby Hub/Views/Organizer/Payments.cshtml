@@ -1,95 +1,54 @@
 @using Hobby_Hub.Services.Activities
 @model Hobby_Hub.ViewModels.Activities.OrganizerPaymentsPage
 @{
-    Layout = "_OrganizerLayout";
-    ViewData["Title"] = "Payments & Invoices";
-    string Money(long fils) => $"JOD {fils / 1000m:N3}";
-    string Amman(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, ActivitySubmissionRules.Amman).ToString("dd MMM yyyy, HH:mm");
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Payments";
+    var gross = Model.Proceeds.Sum(item => item.GrossFils);
+    var paid = Model.Proceeds.Where(item => item.Recorded).ToList();
+    var coming = Model.Proceeds.Where(item => !item.Recorded).Sum(item => item.ShareFils);
+    var bookings = Model.Proceeds.Sum(item => item.PaidBookings);
 }
-<header class="organizerHero"><div><h1>Payments &amp; Invoices</h1><p>Track publication fees and the proceeds from your bookings.</p></div></header>
-<section class="organizerPaymentSection" aria-labelledby="publicationFees">
-<h2 id="publicationFees">Publication fees</h2>
-@if (Model.Invoices.Count == 0)
-{
-    <section class="organizerCard organizerProfile"><h2>No invoices yet</h2><p>Publication fees appear here after you accept an offer.</p></section>
-}
-else
-{
-    <ul class="organizerTileGrid">
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>Payments</h1><p>What you earn from bookings, and what you pay to publish.</p></div></div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody grid">
+    <section class="myPanel isPadded s12"><dl class="facts">
+        <div><dt>Members paid</dt><dd><b>@WorkspaceText.Money(gross)</b><span>@(bookings == 1 ? "1 paid booking" : $"{bookings} paid bookings")</span></dd></div>
+        <div><dt>HobbyHub commission</dt><dd><b>@WorkspaceText.Money(Model.Proceeds.Sum(item => item.CommissionFils))</b><span>from the paid bookings</span></dd></div>
+        <div><dt>Paid to you</dt><dd><b>@WorkspaceText.Money(paid.Sum(item => item.ShareFils))</b><span>@(paid.Count == 1 ? "1 activity" : $"{paid.Count} activities")</span></dd></div>
+        <div><dt>On the way to you</dt><dd><b>@WorkspaceText.Money(coming)</b><span>after the last session</span></dd></div>
+    </dl></section>
+    <section class="myPanel s12" id="booking-proceeds">
+        <div class="panelHead isTop"><div><h2>Your share</h2><p>Each activity is paid once, after its last session.</p></div></div>
+        @if (Model.Proceeds.Count == 0) { <div class="myEmpty"><h2>No paid bookings yet</h2><p>Your share appears here after the first one.</p></div> }
+        @foreach (var item in Model.Proceeds)
+        {
+            var row = Model.Activities[item.ActivityId];
+            <div class="item">
+                <img class="pic" src="@WorkspaceText.Picture(row.HobbySlug)" alt="">
+                <div><strong>@item.Title</strong><small><span>@(item.PaidBookings == 1 ? "1 booking" : $"{item.PaidBookings} bookings")</span>, <span>members paid @WorkspaceText.Money(item.GrossFils)</span></small></div>
+                <div class="info"><b class="cash">@WorkspaceText.Money(item.ShareFils)</b><small>commission @WorkspaceText.Money(item.CommissionFils)</small></div>
+                <div class="pill">@if (item.Recorded) { <span class="turn isLive">Paid</span> } else { <span class="turn">@(row.IsFinished ? "HobbyHub’s turn" : "After last session")</span> }</div>
+                <div class="acts">@if (item.Recorded) { <a class="hhBtn isSoft" href="/organizer/statements/@item.ActivityId" aria-label="Statement: @item.Title">Statement</a> }
+                    else { <a class="hhBtn isSoft" href="/organizer/requests/@row.RequestId" aria-label="View: @item.Title">View</a> }</div>
+            </div>
+        }
+    </section>
+    <section class="myPanel s12">
+        <div class="panelHead isTop"><div><h2>Publishing fees</h2><p>Paid once for each activity, before it goes live.</p></div><a class="hhBtn isSoft" href="/organizer/fees">How fees work</a></div>
+        @if (Model.Invoices.Count == 0) { <div class="myEmpty"><h2>No publishing fees yet</h2><p>An invoice appears here after you accept an offer that has a fee.</p></div> }
         @foreach (var bill in Model.Invoices)
         {
-            <li class="organizerCard organizerTile">
-                <span class="organizerStatus">@bill.StatusLabel</span>
-                <h2>@bill.Title</h2>
-                <p><strong>JOD @bill.Amount.ToString("N3")</strong> · @bill.Number</p>
-                <a class="hhBtn hhBtnOutline" href="/organizer/payments/@bill.RequestId">View invoice <span class="organizerSrOnly">for @bill.Title</span> →</a>
-            </li>
+            <div class="item">
+                <img class="pic" src="@WorkspaceText.Picture(bill.HobbySlug)" alt="">
+                <div><strong>@bill.Title</strong><small>@bill.Number, <span>@(bill.IsPaid && bill.Payment!.ConfirmedAt is { } at ? $"paid {WorkspaceText.Day(at)}" : $"due {WorkspaceText.DayAndTime(bill.Invoice?.DueAt ?? bill.Offer.PublishAt)}")</span></small></div>
+                <div class="info"><b class="cash">@WorkspaceText.Money(bill.Offer.ListingFeeFils + bill.Offer.HomepageFeeFils)</b></div>
+                <div class="pill"><span class="turn @(bill.IsPaid ? "isLive" : bill.CanStillPay ? "isYou" : null)">@(bill.IsPaid ? "Paid" : bill.CanStillPay ? "Your turn" : bill.StatusLabel)</span></div>
+                <div class="acts">@if (bill.IsPaid) { <a class="hhBtn isSoft" href="/organizer/invoices/@bill.RequestId" aria-label="Invoice: @bill.Title">Invoice</a> }
+                    else { <a class="hhBtn @(bill.CanStillPay ? "hhBtnPrimary" : "isSoft")" href="/organizer/payments/@bill.RequestId" aria-label="@(bill.CanStillPay ? "Pay" : "View"): @bill.Title">@(bill.CanStillPay ? "Pay" : "View")</a> }</div>
+            </div>
         }
-    </ul>
-}
-
-</section>
-<section id="booking-proceeds" class="organizerPaymentSection" aria-labelledby="bookingProceeds">
-    <h2 id="bookingProceeds">Booking proceeds</h2>
-    @if (Model.Proceeds.Count == 0)
-    {
-        <div class="organizerCard"><p>No paid bookings yet. Proceeds from confirmed paid bookings will appear here.</p></div>
-    }
-    else
-    {
-        <ul class="organizerTileGrid">
-            @foreach (var payout in Model.Proceeds)
-            {
-                <li class="organizerCard organizerTile organizerProceeds">
-                    <span class="organizerStatus">@payout.StatusLabel</span>
-                    <h3>@payout.Title</h3>
-                    @if (payout.Test)
-                    {
-                        <small>@(payout.Provider == "JoPACC" || !payout.Recorded ? "CliQ Sandbox" : "Payment preview")</small>
-                    }
-                    <p><strong>@Money(payout.ShareFils)</strong> organizer share</p>
-                    @if (payout.Recorded)
-                    {
-                        <button type="button" class="hhBtn hhBtnOutline" onclick="this.nextElementSibling.showModal()">View settlement receipt</button>
-                    }
-                    <dialog class="organizerReceiptDialog" open="@(!payout.Recorded)">
-                        <header class="organizerCardHeading">
-                            <h3>@(payout.Recorded ? "Settlement receipt" : "Settlement breakdown")</h3>
-                            @if (payout.Recorded)
-                            {
-                                <form method="dialog"><button class="hhBtn hhBtnOutline" type="submit">Close</button></form>
-                            }
-                        </header>
-                        @if (payout.Recorded)
-                        {
-                            <p class="organizerPayAmount">@Money(payout.ShareFils)</p>
-                            <p>@payout.Title</p>
-                            <p>@(payout.Test ? (payout.Provider == "JoPACC" ? "CliQ Sandbox" : "Payment preview") : "Recorded transfer")</p>
-                        }
-                        <dl>
-                            <div><dt>Paid bookings included</dt><dd>@payout.PaidBookings</dd></div>
-                            <div><dt>Booking proceeds</dt><dd>@Money(payout.GrossFils)</dd></div>
-                            <div><dt>HobbyHub commission</dt><dd>@Money(payout.CommissionFils)</dd></div>
-                            @if (!payout.Recorded && payout.LastSession is DateTime lastSession)
-                            {
-                                <div><dt>Last session ends (Amman)</dt><dd>@Amman(lastSession)</dd></div>
-                            }
-                            @if (payout.PaidOn is DateOnly paidOn)
-                            {
-                                <div><dt>Recorded (Amman)</dt><dd>@paidOn.ToString("dd MMM yyyy")</dd></div>
-                            }
-                            @if (payout.Provider is not null)
-                            {
-                                <div><dt>Provider</dt><dd>@payout.Provider</dd></div>
-                            }
-                            @if (payout.Reference is not null)
-                            {
-                                <div><dt>Reference</dt><dd>@payout.Reference</dd></div>
-                            }
-                        </dl>
-                    </dialog>
-                </li>
-            }
-        </ul>
-    }
-</section>
+    </section>
+</div>

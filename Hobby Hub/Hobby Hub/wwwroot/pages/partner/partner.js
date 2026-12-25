@@ -1,483 +1,315 @@
-/* Submit the existing organizer form to HobbyHub. */
-document.addEventListener('DOMContentLoaded', () => {
-  mountSharedUi({ active: 'partner' });
-  const get = (id) => document.getElementById(id),
-    form = get('contactForm'),
-    host = get('contactActivityFields'),
-    feedback = get('contactFeedback');
-  const inputs = [...host.querySelectorAll('[data-request-field]')],
-    featured = get('requestFeatured'),
-    terms = get('requestTerms');
-  let coverUrl = null,
-    coverBlob = null,
-    coverReady = Promise.resolve();
-  const business = () => true;
-  const hobby = get('request-hobbyId');
-  const catalog = JSON.parse(get('partnerCatalog').textContent);
-  hobby.innerHTML =
-    '<option value="">Choose a hobby</option>' +
-    catalog
-      .map(
-        (c) =>
-          `<optgroup label="${escapeHtml(c.name)}">${c.hobbies
-            .map((h) => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`)
-            .join('')}</optgroup>`,
-      )
-      .join('');
+/* partner.js | The four steps of a new activity: checks while typing, live preview, draft, and sending. */
+(() => {
+  'use strict';
+  const { find, findAll, icon, fils, hobbyPicture, put, show, RULES } = Workspace;
+  const form = find('#activityForm');
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const weekday = (date) => new Date(date + 'T00:00:00Z').getUTCDay();
+  let step = 0, reached = 0;
+  let coverUrl = null, coverBlob = null, coverReady = Promise.resolve();
+
+  /* ---------- What is written now ---------- */
+  function read() {
+    const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, String(value).trim()]));
+    values.sessionDays = findAll('[name=sessionDays]:checked', form).map((box) => Number(box.value));
+    values.isFeatured = form.isFeatured.checked;
+    values.acceptedTerms = form.acceptedTerms.checked;
+    return values;
+  }
+  const plan = (now) => ({ price: now.priceJod, featured: now.isFeatured, open: now.publishAt, close: now.bookingClosesAt, last: now.endDate || now.date });
+
+  function schedule(now) {
+    try {
+      const found = calculateRequestSchedule(now.date, now.endDate, now.sessionDays);
+      return `${found.sessions}, ${now.sessionDays.map((day) => DAYS[day].slice(0, 3)).join(' and ')}, ${Fees.day(now.date)}${now.endDate === now.date ? '' : ` to ${Fees.day(now.endDate)}`}`;
+    } catch {
+      return '';
+    }
+  }
+
+  /* ---------- The checks of each step ---------- */
+  // Returns { fieldName: message } for what is still wrong. The server checks everything again.
+  function errors(number, now) {
+    const wrong = {}, today = Fees.ammanNow();
+    const need = (name, text) => { if (text) wrong[name] = text; };
+    if (number === 0) {
+      need('title', now.title.length < 3 || !/\p{L}/u.test(now.title) ? 'Write a name with at least 3 letters.' : '');
+      need('hobbyId', now.hobbyId ? '' : 'Choose a hobby.');
+      need('description', now.description.length < 10 ? `Write a little more. ${10 - now.description.length} more characters.` : '');
+    }
+    if (number === 1) {
+      need('date', !now.date ? 'Choose the first date.' : now.date < today.slice(0, 10) ? 'This date has passed. Choose a later one.'
+        : now.time && `${now.date}T${now.time}` <= today ? 'This session has already started. Choose a later date or time.' : '');
+      need('endDate', !now.endDate ? 'Choose the last date.' : now.date && now.endDate < now.date ? `The last session can’t be before the first, ${Fees.day(now.date)}.`
+        : (new Date(now.endDate) - new Date(now.date)) / 86400000 > 729 ? 'Choose dates within two years.' : '');
+      need('sessionDays', dayError(now, wrong));
+      need('time', now.time ? '' : 'Choose a start time.');
+      need('endTime', !now.endTime ? 'Choose an end time.' : now.endTime <= now.time ? `End after ${now.time}, on the same day.` : '');
+      if (now.delivery === 'online') {
+        need('zoomUrl', !now.zoomUrl ? 'Paste the Zoom link.' : isZoomLink(now.zoomUrl) ? '' : 'Use a link that starts with https://zoom.us/');
+        need('zoomMeetingId', /^\d{9,11}$/.test(now.zoomMeetingId) ? '' : /\D/.test(now.zoomMeetingId) ? 'Use digits only.' : `A meeting ID has 9 to 11 digits. You have ${now.zoomMeetingId.length}.`);
+      } else need('location', now.location.length < 3 ? 'Write the venue, street and city.' : '');
+    }
+    if (number === 2) {
+      const sum = Fees.bill(plan(now)), firstSession = `${now.date}T${now.time}`;
+      need('priceJod', now.priceJod === '' ? 'Enter a price, or 0 if it is free.' : RULES.money(now.priceJod));
+      need('seats', RULES.seats(now.seats));
+      need('publishAt', !now.publishAt ? 'Choose when to show it.' : now.publishAt <= today ? 'This time has passed in Amman. Choose a later one.' : '');
+      need('bookingClosesAt', !now.bookingClosesAt ? 'Choose when bookings close.' : now.publishAt && sum.hours <= 0 ? `Close bookings after ${Fees.when(now.publishAt)}, when the activity is shown.`
+        : now.bookingClosesAt > firstSession ? `Close bookings by ${Fees.when(firstSession)}, when the first session starts.` : '');
+      if (sum.price) {
+        need('payoutName', RULES.name(now.payoutName));
+        need('payoutProvider', RULES.name(now.payoutProvider));
+        need('payoutIdentifier', RULES.iban(now.payoutIdentifier));
+      }
+    }
+    if (number === 3) need('acceptedTerms', now.acceptedTerms ? '' : 'Tick the box to send your activity.');
+    return wrong;
+  }
+
+  // The first and the last date must fall on a selected weekday.
+  function dayError(now, wrong) {
+    if (!now.sessionDays.length) return 'Choose at least one day.';
+    for (const [name, date] of [['first', now.date], ['last', wrong.endDate ? '' : now.endDate]]) {
+      if (date && !now.sessionDays.includes(weekday(date))) {
+        return `The ${name} session, ${Fees.day(date)}, is a ${DAYS[weekday(date)]}. Select ${DAYS[weekday(date)]} too, or change the ${name} date.`;
+      }
+    }
+    return '';
+  }
+  function isZoomLink(text) {
+    try {
+      const url = new URL(text);
+      return url.protocol === 'https:' && /(^|\.)zoom\.(us|com)$/.test(url.hostname);
+    } catch {
+      return false;
+    }
+  }
+
+  // Chosen fields explain a wrong choice at once. Typed fields wait until the first visit ends.
+  const CHOSEN = ['date', 'endDate', 'sessionDays', 'time', 'endTime', 'publishAt', 'bookingClosesAt'];
+  const visited = new Set();
+  function showErrors(all = false) {
+    const now = read(), wrong = errors(step, now);
+    if (all) Object.keys(wrong).forEach((name) => visited.add(name));
+    for (const input of findAll(`[data-step="${step}"] [name]`, form)) {
+      if (['type', 'delivery', 'level', 'message', 'isFeatured', 'zoomPasscode'].includes(input.name)) continue;
+      const chosen = CHOSEN.includes(input.name) && (input.name === 'sessionDays' ? now.sessionDays.length : input.value);
+      const text = chosen || visited.has(input.name) ? wrong[input.name] || '' : '';
+      if (input.name === 'sessionDays') put(find('#daysError'), text);
+      else show(input, text);
+    }
+    const missingDay = [now.date, now.endDate].find((date) => date && !now.sessionDays.includes(weekday(date)));
+    const box = find('#daysError');
+    if (step === 1 && box.textContent && now.sessionDays.length && missingDay && !find('button', box)) {
+      box.insertAdjacentHTML('beforeend', `<button type="button" class="hhBtn isSoft isFix" data-add-day="${weekday(missingDay)}">Select ${DAYS[weekday(missingDay)]}</button>`);
+    }
+    return wrong;
+  }
+
+  /* ---------- Drawing ---------- */
+  function draw() {
+    const now = read(), sum = Fees.bill(plan(now)), sessions = schedule(now);
+    const hobby = form.hobbyId.selectedOptions[0];
+    const place = now.delivery === 'online' ? 'Online' : now.location || 'In person';
+    findAll('[data-place]', form).forEach((box) => { box.hidden = box.dataset.place !== now.delivery; });
+
+    const line = find('#schedule');
+    line.classList.toggle('isWrong', !sessions && Boolean(now.date && now.endDate && now.sessionDays.length));
+    line.innerHTML = sessions ? `${icon('cal')}<span>${sessions}</span>` : `${icon('cal')}<span>Choose the dates and days to see your sessions.</span>`;
+
+    find('#featuredHelp').textContent = `Adds ${fils(Fees.rates.homepageDailyFils)} a day until bookings close.`;
+    find('#rules').innerHTML = Fees.rules(plan(now), sum);
+    find('#ticket').innerHTML = sum.price ? Fees.ticket(sum) : '';
+    find('#publishing').innerHTML = Fees.publishing(plan(now), sum);
+    find('#payoutBox').hidden = !sum.price;
+
+    if (step === 3) {
+      const rows = [['Activity', `${now.title}, ${now.type}, ${now.level}`, 0], ['Sessions', sessions, 1], ['Place', now.delivery === 'online' ? 'Online, on Zoom' : now.location, 1],
+        ['Price and seats', `${sum.price ? fils(sum.price) : 'Free'}, ${now.seats} seats`, 2],
+        ['Publishing fee', sum.total ? `${fils(sum.total)}, ${now.isFeatured ? 'with' : 'without'} the homepage` : 'Nothing to pay', 2]];
+      find('#review').innerHTML = rows.map(([label, text, target]) =>
+        `<div><span><small>${label}</small><strong>${escapeHtml(text)}</strong></span><button type="button" class="hhBtn isSoft" data-go="${target}" aria-label="Edit ${label.toLowerCase()}">Edit</button></div>`).join('');
+      find('#timeline').innerHTML = Fees.timeline(plan(now), sum);
+      find('#termsText').textContent = (sum.price ? `HobbyHub keeps ${Fees.percent}% of each paid booking. ` : 'There is no commission on a free activity. ') +
+        (sum.total ? `The publishing fee is about ${fils(sum.total)}. ` : 'There is no publishing fee. ') + 'HobbyHub reviews the activity with me before it goes live.';
+    }
+
+    const seats = RULES.seats(now.seats) ? 0 : Number(now.seats);
+    const money = !sum.known ? '<div><dt>Ticket price</dt><dd>Step 3</dd></div>'
+      : (sum.price ? `<div><dt>You receive per ticket</dt><dd>${fils(sum.share)}</dd></div>${seats ? `<div><dt>If all ${seats} seats fill</dt><dd>${fils(sum.share * seats)}</dd></div>` : ''}`
+        : '<div><dt>Ticket</dt><dd>Free</dd></div>') + `<div><dt>Publishing fee</dt><dd>${sum.hours > 0 ? fils(sum.total) : 'Choose the dates'}</dd></div>`;
+    find('#live').innerHTML = `<img src="${coverUrl || hobbyPicture(now.hobbyId || 'drawing')}" alt=""><div>
+      <small class="myMuted">Members will see</small><h3>${escapeHtml(now.title || 'Your activity’s name')}</h3>
+      <p class="myMuted"><span>${now.type}</span>, <span>${now.level}</span>${now.hobbyId ? `, <span>${escapeHtml(hobby.textContent)}</span>` : ''}<br><span>${sessions || 'Dates come in step 2'}</span><br><span>${escapeHtml(place)}</span></p>
+      <small class="myMuted liveOwn">Only you see this</small><dl class="ledger">${money}</dl><a class="hhBtn isSoft" href="/organizer/fees">How fees work</a></div>`;
+  }
+
+  function go(number, scroll = true) {
+    step = number;
+    reached = Math.max(reached, number);
+    findAll('[data-step]', form).forEach((box) => { box.hidden = Number(box.dataset.step) !== step; });
+    findAll('.wizSteps button').forEach((button, i) => {
+      button.disabled = i > reached;
+      button.classList.toggle('ok', i < step);
+      find('b', button).textContent = i < step ? '✓' : i + 1;
+      if (i === step) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
+    });
+    find('#back').hidden = step === 0;
+    find('#next').textContent = step < 3 ? 'Continue' : 'Send to HobbyHub';
+    draw();
+    showErrors();
+    if (scroll) find('#wizBox').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  // Moves only when the current step is complete. Otherwise it goes to the first wrong field.
+  function finish(number) {
+    if (step !== number) go(number);
+    const first = Object.keys(showErrors(true))[0];
+    if (!first) return true;
+    const input = find(`[name="${first}"]`, form);
+    input.focus({ preventScroll: true });
+    (input.closest('.field') || input).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return false;
+  }
+
+  /* ---------- Draft of this browser tab ---------- */
   const draftKey = 'hobbyhub.organizer.activity-draft.' + form.dataset.organizerId;
-  const draftFields = [
-    'contactMessage',
-    'request-title', 'request-type', 'request-hobbyId', 'request-level', 'request-description',
-    'request-seats', 'request-priceJod', 'request-date', 'request-endDate', 'request-time',
-    'request-endTime', 'request-delivery', 'request-location', 'request-publishAt',
-    'request-bookingClosesAt', 'requestFeatured', 'requestContactMethod', 'requestTerms', 'payoutMethod',
-  ].map(get);
-  const sessionDays = [...host.querySelectorAll('[data-session-day]')];
-
+  // Meeting and bank details are private, so they are not kept in the browser.
+  const PRIVATE = ['zoomUrl', 'zoomMeetingId', 'zoomPasscode', 'payoutName', 'payoutProvider', 'payoutIdentifier'];
   function saveDraft() {
-    const fields = Object.fromEntries(draftFields.map(field =>
-      [field.id, field.type === 'checkbox' ? field.checked : field.value]));
-    const days = sessionDays.filter(field => field.checked).map(field => field.dataset.sessionDay);
-    try {
-      sessionStorage.setItem(draftKey, JSON.stringify({ fields, days, hadCover: Boolean(coverUrl) }));
-    } catch {
-      // Submission still works when browser storage is unavailable.
-    }
+    const values = read();
+    PRIVATE.forEach((name) => delete values[name]);
+    try { sessionStorage.setItem(draftKey, JSON.stringify({ values, hadCover: Boolean(coverUrl) })); } catch { /* sending still works */ }
   }
-
   function restoreDraft() {
-    try {
-      const draft = JSON.parse(sessionStorage.getItem(draftKey));
-      if (!draft?.fields || !Array.isArray(draft.days)) return null;
-      for (const field of draftFields) {
-        const value = draft.fields[field.id];
-        if (field.type === 'checkbox') field.checked = value === true;
-        else if (typeof value === 'string') field.value = value;
-      }
-      for (const field of sessionDays) field.checked = draft.days.includes(field.dataset.sessionDay);
-      return draft;
-    } catch {
-      return null;
+    let draft;
+    try { draft = JSON.parse(sessionStorage.getItem(draftKey)); } catch { return; }
+    if (!draft?.values?.title && !draft?.values?.description && !draft?.values?.date) return;
+    for (const input of findAll('input:not([type=hidden],[type=file]),select,textarea', form)) {
+      const value = draft.values[input.name];
+      if (value === undefined) continue;
+      if (input.name === 'sessionDays') input.checked = value.includes(Number(input.value));
+      else if (input.type === 'checkbox') input.checked = value === true;
+      else if (input.type === 'radio') input.checked = input.value === value;
+      else input.value = value;
     }
+    const note = find('#draftNote');
+    note.hidden = false;
+    note.innerHTML = `${icon('ok')}<span>We kept what you wrote.${draft.hadCover ? ' Choose the picture again.' : ''}${draft.values.delivery === 'online' ? ' Add the Zoom details again.' : ''}</span>`;
   }
 
-  function clearDraft() {
-    try {
-      sessionStorage.removeItem(draftKey);
-    } catch {
-      // Storage may be blocked by the browser.
-    }
+  /* ---------- Cover picture ---------- */
+  // Makes the picture at most 900 px, so the request stays small.
+  async function prepareCover(url) {
+    const image = new Image();
+    image.src = url;
+    try { await image.decode(); } catch { throw Error('This picture could not be opened. Choose another one.'); }
+    const scale = Math.min(1, 900 / Math.max(image.width, image.height)), canvas = document.createElement('canvas');
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', .75));
+    if (!blob) throw Error('This picture could not be prepared. Choose another one.');
+    if (coverUrl === url) coverBlob = blob;
   }
-
-  const restoredDraft = restoreDraft();
-  enhanceHobbySelect(hobby);
-  get('requestTariffs').innerHTML =
-    `<p><b>Paid activity:</b> ${platformSettings.defaultCommissionPercent}% per paid booking, no daily listing fee.</p><p><b>Free activity:</b> ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.freeListingDailyFils))} per day for listing.</p><p><b>Homepage:</b> add ${escapeHtml(HobbyHubService.money(platformSettings.requestPricing.homepageDailyFils))} per day for the same listing period.</p><small>Estimated rates. A day is 24 hours; partial days are prorated by the actual hours, rounded to the nearest fils. Admin confirms the final offer.</small>`;
-  function requestValue() {
-    const a = Object.fromEntries(
-      inputs
-        .filter((input) => !input.disabled)
-        .map((input) => [input.dataset.requestField, input.value.trim()]),
-    );
-    a.isFeatured = featured.checked;
-    a.acceptedTerms = terms.checked;
-    a.sessionDays = [...host.querySelectorAll('[data-session-day]')]
-      .filter((input) => input.checked)
-      .map((input) => Number(input.dataset.sessionDay));
-    if (a.isFeatured) {
-      a.featuredStartsAt = a.publishAt;
-      a.featuredEndsAt = a.bookingClosesAt;
-    }
-    return a;
-  }
-  function message(text, error = false) {
-    feedback.textContent = text;
-    feedback.hidden = false;
-    feedback.classList.toggle('isError', error);
-    feedback.setAttribute('role', error ? 'alert' : 'status');
-  }
-  function errorFor(id, text) {
-    const input = get(id);
-    input.setCustomValidity(text);
-    input.setAttribute('aria-invalid', String(Boolean(text)));
-    let error = get(id + 'LiveError');
-    if (!error) {
-      error = document.createElement('small');
-      error.id = id + 'LiveError';
-      error.className = 'fieldError';
-      error.setAttribute('aria-live', 'polite');
-      input.parentElement.appendChild(error);
-      input.setAttribute('aria-describedby', error.id);
-    }
-    error.textContent = text;
-  }
-  function updateSchedule() {
-    const start = activityRequestClock(get('request-time').value),
-      end = activityRequestClock(get('request-endTime').value);
-    errorFor('request-endTime', start && end && end <= start
-      ? 'Session end time must be after its start time on the same day.'
-      : '');
-    const first = get('request-date'),
-      last = get('request-endDate');
-    last.setCustomValidity('');
-    last.min = first.value;
-    const days = [...host.querySelectorAll('[data-session-day]')];
-    if (first.value && !days.some((input) => input.checked)) {
-      const d = new Date(first.value + 'T00:00:00Z').getUTCDay();
-      days.find((input) => Number(input.dataset.sessionDay) === d)?.click?.();
-    }
-    const selected = days.filter((input) => input.checked).map((input) => Number(input.dataset.sessionDay));
-    get('request-duration').value = '';
-    get('request-sessions').value = '';
-    get('request-meetingDays').value = '';
-    if (!first.value || !last.value || !selected.length) {
-      get('requestScheduleHelp').textContent =
-        'Choose the first and last dates, then select the session days.';
-      return;
-    }
-    try {
-      const s = calculateRequestSchedule(first.value, last.value, selected);
-      get('request-duration').value = s.duration;
-      get('request-sessions').value = s.sessions;
-      get('request-meetingDays').value = s.meetingDays;
-      get('requestScheduleHelp').textContent = s.sessions + ' · ' + s.meetingDays;
-      errorFor('request-endDate', '');
-    } catch (error) {
-      get('requestScheduleHelp').textContent = error.message;
-      errorFor('request-endDate', error.message);
-    }
-  }
-  const ammanDateTime = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Amman', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  });
-  function updatePeriod() {
-    const first = get('request-date').value,
-      startTime = activityRequestClock(get('request-time').value),
-      close = get('request-bookingClosesAt'),
-      start = get('request-publishAt');
-    const sessionStart = first && startTime ? first + 'T' + startTime : '';
-    const oldLimit = close.max;
-
-    close.max = sessionStart;
-    // Default to the first session, while preserving a deadline the organizer entered.
-    if (sessionStart && (!close.value || close.value === oldLimit)) {
-      close.value = sessionStart;
-    }
-    start.max = close.value;
-    const ammanNow = ammanDateTime.format(new Date()).replace(' ', 'T');
-    const startError = start.value && start.value <= ammanNow
-      ? 'Choose a display start after the current time in Amman.'
-      : '';
-    errorFor('request-publishAt', startError);
-    errorFor('request-bookingClosesAt', '');
-    const raw = get('request-priceJod').value;
-    let amount = null;
-    try {
-      amount = HobbyHubService.toFils(raw);
-      const q = HobbyHubService.split(amount, 15);
-      get('requestFeePreview').textContent =
-        amount === 0
-          ? 'Free for attendees. Your organization pays the publication fee shown below.'
-          : `For each ${HobbyHubService.money(amount)} paid booking: HobbyHub ${HobbyHubService.money(q.commissionFils)} · Your share ${HobbyHubService.money(q.payableFils)}. Publication/homepage charges are shown separately.`;
-    } catch {
-      get('requestFeePreview').textContent =
-        'Enter a ticket price, or 0 for a free activity, to see your fees.';
-    }
-    if (startError) {
-      get('requestPeriod').textContent = startError;
-      get('requestFeeTotal').textContent = 'Check your display dates to calculate the total.';
-      return;
-    }
-    if (!start.value || !close.value || amount === null) {
-      get('requestPeriod').textContent = !start.value || !close.value
-        ? 'Choose the display start and booking deadline. Homepage placement uses the same period.'
-        : 'Enter a ticket price, or 0 for a free activity, to calculate display fees.';
-      get('requestFeeTotal').textContent = 'Your total display fees will appear here.';
-      return;
-    }
-    try {
-      const a = requestValue(),
-        q = quoteActivityPublication({ ...a, time: startTime }, undefined, { checkSession: Boolean(sessionStart) });
-      get('requestPeriod').textContent =
-        'Display period: ' +
-        formatDisplayPeriod(q.publicationHours) +
-        (featured.checked ? ' · Same period on the homepage' : '');
-      get('requestFeeTotal').innerHTML =
-        `<strong>Total display fees: ${escapeHtml(HobbyHubService.money(q.totalFils))}</strong><span>Free-activity listing: ${escapeHtml(HobbyHubService.money(q.listingFeeFils))}</span><span>Homepage placement: ${escapeHtml(HobbyHubService.money(q.featuredFeeFils))}</span><small>Separate from the ${platformSettings.defaultCommissionPercent}% commission on paid bookings. No booking commission on free registrations.</small>`;
-      errorFor('request-bookingClosesAt', '');
-    } catch (error) {
-      get('requestPeriod').textContent = error.message;
-      get('requestFeeTotal').textContent = 'Check your display dates to calculate the total.';
-      errorFor('request-bookingClosesAt', error.message);
-    }
-  }
-  function update() {
-    const active = business();
-    const contactDetails = form.querySelector('.partnerContactDisclosure');
-    if (!get('contactName').value.trim() || !get('contactEmail').value.trim() ||
-        !get('contactBusinessName').value.trim() || !get('contactPhone').value.trim()) contactDetails.open = true;
-    host.hidden = !active;
-    get('contactBusinessFields').hidden = !active;
-    get('contactBusinessName').required = active;
-    get('contactPhone').required = active;
-    get('contactPhone').disabled = !active;
-    get('contactBusinessName').disabled = !active;
-    get('contactMessage').required = !active;
-    inputs.forEach((input) => (input.disabled = !active));
-    featured.disabled = !active;
-    terms.disabled = !active;
-    get('requestCover').disabled = !active;
-    get('requestContactMethod').disabled = !active;
-    get('request-onlineProvider').value = 'zoom';
-    const online = get('request-delivery').value === 'online',
-      zoom = online && get('request-onlineProvider').value === 'zoom';
-    for (const [key, show] of [
-      ['onlineProvider', online],
-      ['location', !online],
-      ['zoomUrl', zoom],
-      ['zoomMeetingId', zoom],
-      ['zoomPasscode', zoom],
-    ]) {
-      const input = get('request-' + key);
-      input.disabled = !active || !show;
-      input.closest('.fieldGroup').hidden = !show;
-      if (['zoomUrl', 'zoomMeetingId', 'location'].includes(key)) input.required = show;
-    }
-    get('requestOnlineInfo').hidden = !online;
-    get('requestZoomFields').hidden = !zoom;
-
-    const paid =
-      active && get('request-priceJod').value.trim() !== '' && Number(get('request-priceJod').value) > 0;
-    get('requestPayout').hidden = !paid;
-    for (const id of ['payoutName', 'payoutMethod', 'payoutProvider', 'payoutIdentifier']) {
-      get(id).disabled = !paid;
-      get(id).required = paid;
-    }
-    host.querySelectorAll('[data-session-day]').forEach((input) => (input.disabled = !active));
-    document.querySelector('.contactSubmit').innerHTML = active
-      ? 'Submit activity request <span>→</span>'
-      : 'Send message <span>→</span>';
-    updateSchedule();
-    updatePeriod();
-  }
-  function phone() {
-    const input = get('contactPhone');
-    const text = input.value && !isJordanianMobile(input.value) ? jordanianMobileError : '';
-    input.setCustomValidity(text);
-    input.setAttribute('aria-invalid', String(Boolean(text)));
-    get('phoneError').textContent = text;
-  }
-  bindJordanianMobile(get('contactPhone'), phone);
-  get('contactPhone').addEventListener('blur', phone);
-  for (const id of ['contactName', 'contactEmail', 'contactBusinessName'])
-    get(id).addEventListener('blur', () => {
-      const value = get(id).value.trim();
-      let text = '';
-      if (value && id === 'contactEmail' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
-        text = 'Enter a valid email, for example name@example.com.';
-      else if (value && id !== 'contactEmail' && (value.length < 2 || !/[\p{L}]/u.test(value)))
-        text = 'Use a name with at least two characters and letters.';
-      errorFor(id, text);
-    });
-  get('request-seats').addEventListener('keydown', (event) => {
-    if (['e', 'E', '+', '-', '.'].includes(event.key)) event.preventDefault();
-  });
-  get('request-seats').addEventListener('input', () => {
-    const input = get('request-seats'),
-      n = Number(input.value);
-    errorFor(
-      input.id,
-      input.value && (!Number.isInteger(n) || n < 1 || n > 100000)
-        ? 'Choose a whole number of seats from 1 to 100000.'
-        : '',
-    );
-  });
-  get('request-priceJod').addEventListener('input', () => {
-    try {
-      if (get('request-priceJod').value) HobbyHubService.toFils(get('request-priceJod').value);
-      errorFor('request-priceJod', '');
-    } catch {
-      errorFor(
-        'request-priceJod',
-        'Use 0 for a free activity, or a positive JOD amount with up to 3 decimals.',
-      );
-    }
-  });
-  get('request-zoomMeetingId').addEventListener('input', () => {
-    const input = get('request-zoomMeetingId');
-    input.value = input.value.replace(/\D/g, '').slice(0, 11);
-    errorFor(
-      input.id,
-      input.value && !/^\d{9,11}$/.test(input.value) ? 'Zoom meeting IDs contain 9–11 digits.' : '',
-    );
-  });
-  get('request-zoomUrl').addEventListener('input', () => {
-    const input = get('request-zoomUrl');
-    let valid = false;
-    try {
-      const url = new URL(input.value);
-      valid = url.protocol === 'https:' && /(^|\.)zoom\.us$|(^|\.)zoom\.com$/.test(url.hostname);
-      const id = url.pathname.match(/\/j\/(\d{9,11})(?:\/|$)/);
-      if (valid && id) {
-        get('request-zoomMeetingId').value = id[1];
-        errorFor('request-zoomMeetingId', '');
-      }
-    } catch {}
-    errorFor(input.id, input.value && !valid ? 'Use a valid HTTPS Zoom meeting link.' : '');
-  });
-  for (const id of ['payoutName', 'payoutProvider'])
-    get(id).addEventListener('blur', () => {
-      if (!get('requestPayout').hidden)
-        errorFor(id, get(id).value.trim().length < 2 ? 'Enter at least two characters.' : '');
-    });
-  function recipientIdentifier() {
-    if (get('requestPayout').hidden) return;
-    try {
-      validateActivityPayout({
-        name: 'Account holder',
-        method: get('payoutMethod').value,
-        provider: 'Provider',
-        identifier: get('payoutIdentifier').value,
-      });
-      errorFor('payoutIdentifier', '');
-    } catch (error) {
-      errorFor('payoutIdentifier', error.message);
-    }
-  }
-  get('payoutIdentifier').addEventListener('blur', recipientIdentifier);
-  get('payoutIdentifier').addEventListener('input', () => {
-    const input = get('payoutIdentifier');
-    if (input.value) recipientIdentifier();
-    else errorFor('payoutIdentifier', '');
-  });
-  get('contactTopic').addEventListener('change', update);
-  host.addEventListener('change', update);
-  host.addEventListener('input', () => {
-    updateSchedule();
-    updatePeriod();
-  });
-  get('request-priceJod').addEventListener('input', update);
-  get('contactMessage').addEventListener(
-    'input',
-    () => (get('messageCount').textContent = get('contactMessage').value.length + ' / 1000'),
-  );
-  get('requestCover').addEventListener('change', (event) => {
-    coverBlob = null;
-    coverReady = Promise.resolve();
-    const file = event.target.files?.[0];
+  find('#coverFile').addEventListener('change', (event) => {
+    const file = event.target.files[0];
     if (coverUrl) URL.revokeObjectURL(coverUrl);
-    coverUrl = null;
-    get('requestImagePreview').hidden = true;
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    coverUrl = coverBlob = null;
+    coverReady = Promise.resolve();
+    put(find('#coverError'), '');
+    if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
       event.target.value = '';
-      message('Choose a JPG, PNG or WebP image up to 5 MB.', true);
-      return;
+      put(find('#coverError'), 'Choose a JPG, PNG or WebP picture up to 5 MB.');
+    } else if (file) {
+      coverUrl = URL.createObjectURL(file);
+      coverReady = prepareCover(coverUrl);
+      coverReady.catch((error) => put(find('#coverError'), error.message));
     }
-    coverUrl = URL.createObjectURL(file);
-    const selectedUrl = coverUrl;
-    coverReady = new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => {
-        try {
-          const canvas = document.createElement('canvas'),
-            scale = Math.min(1, 900 / Math.max(image.width, image.height));
-          canvas.width = Math.round(image.width * scale);
-          canvas.height = Math.round(image.height * scale);
-          canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-          canvas.toBlob(blob => {
-            if (!blob) { reject(Error('The image could not be prepared. Choose another image.')); return; }
-            if (coverUrl === selectedUrl) coverBlob = blob;
-            resolve();
-          }, 'image/jpeg', 0.75);
-        } catch (error) {
-          reject(error);
-        }
-      };
-      image.onerror = () => reject(Error('The image could not be prepared. Choose another image.'));
-      image.src = selectedUrl;
-    });
-    coverReady.catch(() => {});
-    get('requestImagePreview').src = coverUrl;
-    get('requestImagePreview').hidden = false;
+    find('#coverText').textContent = coverUrl ? 'Change the picture' : 'Choose a picture';
+    draw();
   });
+
+  /* ---------- Clicks and typing ---------- */
+  function changed(event) {
+    const input = event.target;
+    if (input.name === 'date' && input.value) {
+      form.endDate.min = input.value;
+      if (!form.endDate.value) form.endDate.value = input.value;
+      if (!find('[name=sessionDays]:checked', form)) find(`[name=sessionDays][value="${weekday(input.value)}"]`, form).checked = true;
+    }
+    if (input.name === 'zoomMeetingId') input.value = input.value.replace(/[\s-]/g, '');
+    if (input.name === 'zoomUrl') {
+      const id = isZoomLink(input.value) && input.value.match(/\/j\/(\d{9,11})(?:\D|$)/);
+      if (id) form.zoomMeetingId.value = id[1];
+    }
+    // Bookings close at the first session, until the organizer chooses another time.
+    if (['date', 'time'].includes(input.name) && form.date.value && form.time.value) {
+      const start = `${form.date.value}T${form.time.value}`, close = form.bookingClosesAt;
+      if (!close.value || close.value === close.dataset.suggested) close.value = start;
+      close.dataset.suggested = start;
+    }
+    draw();
+    showErrors();
+    saveDraft();
+  }
+  form.addEventListener('input', changed);
+  form.addEventListener('focusout', (event) => {
+    if (event.target.name && event.target.value) { visited.add(event.target.name); showErrors(); }
+  });
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-go]'), add = event.target.closest('[data-add-day]');
+    if (add) {
+      find(`[name=sessionDays][value="${add.dataset.addDay}"]`, form).click();
+    } else if (target) {
+      const number = Number(target.dataset.go);
+      if (number < step || finish(step)) go(number);
+    }
+  });
+  find('#back').addEventListener('click', () => go(step - 1));
+
+  /* ---------- Sending ---------- */
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    feedback.hidden = true;
-    phone();
-    updateSchedule();
-    updatePeriod();
-    saveDraft();
-    if (!form.reportValidity()) return;
-    const submit = form.querySelector('.contactSubmit');
-    if (submit.disabled) return;
-    submit.disabled = true;
+    const button = find('#next');
+    if (button.disabled || !finish(step)) return;
+    if (step < 3) { go(step + 1); return; }
+    // Time passes while someone writes, so every step is checked once more.
+    for (const number of [0, 1, 2]) if (Object.keys(errors(number, read())).length) { finish(number); return; }
+
+    button.disabled = true;
+    put(find('#sendError'), '');
     try {
       await coverReady;
-      const activity = validateActivityRequest(requestValue(), catalog.flatMap(category => category.hobbies.map(item => item.id)));
-      const data = new FormData();
-      data.set('__RequestVerificationToken', form.querySelector('[name="__RequestVerificationToken"]').value);
-      for (const [key, value] of Object.entries(activity)) {
-        if (key !== 'sessionDays') data.set(key, value);
-      }
-      for (const day of activity.sessionDays) data.append('sessionDays', day);
-      for (const [name, id] of Object.entries({
-        name: 'contactName', email: 'contactEmail', message: 'contactMessage',
-        businessName: 'contactBusinessName', phone: 'contactPhone', preferredContact: 'requestContactMethod',
-      })) data.set(name, get(id).value.trim());
+      const now = read();
+      const hobbies = findAll('option', form.hobbyId).map((option) => option.value).filter(Boolean);
+      const activity = validateActivityRequest(now, hobbies);
+      // An activity in a venue has no meeting details, and the other way round.
+      for (const name of now.delivery === 'online' ? ['location'] : ['zoomUrl', 'zoomMeetingId', 'zoomPasscode', 'onlineProvider']) delete activity[name];
+      for (const name of ['payoutName', 'payoutProvider', 'payoutIdentifier']) delete activity[name];
       if (activity.priceJod > 0) {
-        const payout = validateActivityPayout({
-          name: get('payoutName').value, method: get('payoutMethod').value,
-          provider: get('payoutProvider').value, identifier: get('payoutIdentifier').value,
-        });
-        data.set('payoutName', payout.name);
-        data.set('payoutMethod', payout.method);
-        data.set('payoutProvider', payout.provider);
-        data.set('payoutIdentifier', payout.identifier);
+        const payout = validateActivityPayout({ name: now.payoutName, method: 'cliq', provider: now.payoutProvider, identifier: now.payoutIdentifier });
+        Object.assign(activity, { payoutName: payout.name, payoutMethod: payout.method, payoutProvider: payout.provider, payoutIdentifier: payout.identifier });
       }
+      const data = new FormData();
+      for (const [key, value] of Object.entries(activity)) if (key !== 'sessionDays') data.set(key, value);
+      activity.sessionDays.forEach((day) => data.append('sessionDays', day));
       if (coverBlob) data.set('cover', coverBlob, 'activity.jpg');
-      let response;
-      try {
-        response = await fetch('/pages/partner/requests', { method: 'POST', body: data });
-      } catch {
-        throw Error('Could not reach HobbyHub. Keep this page open and try again when the site is running.');
-      }
-      if (!response.ok || response.redirected) {
-        const result = await response.json().catch(() => null);
-        throw Error(result?.message || 'Could not submit your activity request. Please try again.');
-      }
-      message('Activity submitted. You can track it on your organizer dashboard.');
-      clearDraft();
-      form.reset();
-      get('messageCount').textContent = '0 / 1000';
-      host.querySelectorAll('[aria-invalid]').forEach((input) => input.setCustomValidity(''));
-      get('request-hobbyIdSearch').value = '';
-      if (coverUrl) URL.revokeObjectURL(coverUrl);
-      coverUrl = null;
-      coverBlob = null;
-      coverReady = Promise.resolve();
-      get('requestImagePreview').hidden = true;
-      update();
+      await Workspace.send('/pages/partner/requests', data);
+
+      try { sessionStorage.removeItem(draftKey); } catch { /* nothing was kept */ }
+      form.hidden = find('#live').hidden = find('.wizSteps').hidden = find('#draftNote').hidden = true;
+      find('#sent').hidden = false;
+      find('#sent').focus();
+      scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
-      message(error.message, true);
+      put(find('#sendError'), error.message);
     } finally {
-      submit.disabled = false;
+      button.disabled = false;
     }
   });
-  window.addEventListener(
-    'pagehide',
-    (event) => {
-      if (!event.persisted && coverUrl) URL.revokeObjectURL(coverUrl);
-    },
-  );
-  update();
-  if (restoredDraft) {
-    get('messageCount').textContent = get('contactMessage').value.length + ' / 1000';
-    message('Draft restored.' + (restoredDraft.hadCover ? ' Choose the activity image again.' : '') +
-      (Number(get('request-priceJod').value) > 0 ? ' Re-enter the payout details.' : '') +
-      (get('request-delivery').value === 'online' ? ' Re-enter your Zoom details.' : ''));
-  }
-  form.addEventListener('input', saveDraft);
-  form.addEventListener('change', saveDraft);
-});
+
+  restoreDraft();
+  go(0, false);
+})();

@@ -1,0 +1,51 @@
+@* The notifications of an organizer or the administrator. Members have Index.cshtml. *@
+@model Hobby_Hub.Controllers.NotificationFeed
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Notifications";
+    var today = WorkspaceText.ToAmman(DateTime.UtcNow).Date;
+    // The picture says what the news is about before anyone reads it.
+    string IconOf(string title) => title.Contains("message") ? "mail" : title.Contains("paid") ? "money"
+        : title.Contains("booking") ? "group" : title.Contains("change") || title.Contains("declined") ? "undo"
+        : title.Contains("accepted") || title.Contains("approved") ? "ok" : "inbox";
+}
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords">
+        <h1>Notifications</h1>
+        <p>@(Model.Unread switch { 0 => "You’ve seen everything from the last 30 days.", 1 => "1 is new.", > 30 => "More than 30 are new.", _ => $"{Model.Unread} are new." })</p>
+        @if (Model.Unread > 0)
+        {
+            <form class="mySkyActions" action="/notifications/read" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="through" value="@Model.Through.ToString("O")">
+                <button class="hhBtn hhBtnPrimary">Mark all as read</button>
+            </form>
+        }
+    </div></div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody">
+    @if (Model.Entries.Count == 0)
+    {
+        <section class="myPanel"><div class="myEmpty"><h2>Nothing new</h2><p>New requests, replies and payments show here.</p></div></section>
+    }
+    @foreach (var day in Model.Entries.GroupBy(entry => WorkspaceText.ToAmman(entry.At).Date))
+    {
+        <section class="myPanel news">
+            <h2>@if (day.Key == today) { <span>Today</span> } else if (day.Key == today.AddDays(-1)) { <span>Yesterday</span> } else { @WorkspaceText.Day(day.First().At) }</h2>
+            <ul>
+                @foreach (var entry in day)
+                {
+                    var isNew = Model.ReadThrough is null || entry.At > Model.ReadThrough.Value;
+                    <li><a href="@entry.Url">
+                        <span class="newsIcon">@Html.Icon(IconOf(entry.Title))</span>
+                        <span><strong>@entry.Title</strong><small>@entry.Detail</small></span>
+                        @if (isNew) { <span class="turn isYou">New</span> }
+                        <time datetime="@DateTime.SpecifyKind(entry.At, DateTimeKind.Utc).ToString("O")">@WorkspaceText.ToAmman(entry.At).ToString("HH:mm")</time>
+                    </a></li>
+                }
+            </ul>
+        </section>
+    }
+</div>

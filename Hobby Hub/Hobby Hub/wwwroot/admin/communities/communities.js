@@ -1,105 +1,75 @@
-document.addEventListener('DOMContentLoaded', async () => {
-  const u = AdminUI, e = u.esc;
-  let records;
-  async function load() {
-    const response = await fetch('/admin/community-records');
-    if (!response.ok || response.redirected) throw Error('Could not load communities.');
-    records = await response.json();
+/* communities.js | Hobby groups: their text, whether members see them, and their posts. */
+(async () => {
+  'use strict';
+  const { find, send, read, sheet, say, put, field, hobbyPicture } = Workspace;
+  const { row, show, load, pill, count, button } = Records;
+  const url = '/admin/community-records';
+  let groups = await load(url);
+  if (!groups) return;
+
+  const isShown = (item) => item.status === 'Active' || item.status === 'Visible';
+  const draw = () => show(groups.map((group) => row({
+    picture: hobbyPicture(group.slug), title: group.name, sub: group.category,
+    info: `${count(group.members, 'member', 'members')}, ${count(group.posts, 'post', 'posts')}`,
+    status: isShown(group) ? pill('Shown', 'isLive') : pill('Hidden'), actions: button('Open', 'open', group.id, `Open ${group.name}`)
+  })));
+  async function saved(message) {
+    groups = await read(url);
+    draw();
+    say(message);
   }
 
-  function edit(id, refresh) {
-    const row = records.find(item => item.id === id);
-    const dialog = u.dialog('Edit community', '<form id="editCommunity" class="adminSettingsForm"><div class="adminFormGrid">' +
-      '<div class="adminField"><label for="editCommunityName">Community name</label><input id="editCommunityName" name="name" maxlength="150" required value="' + e(row.name) + '"></div>' +
-      '<div class="adminField"><label for="editCommunityHobby">Hobby</label><input id="editCommunityHobby" readonly value="' + e(row.hobby) + '"></div>' +
-      '<div class="adminField adminFull"><label for="editCommunityDescription">Description</label><textarea id="editCommunityDescription" name="description" maxlength="2000">' + e(row.description) + '</textarea></div>' +
-      '</div><p class="adminFormError" role="alert" hidden></p><button class="adminBtn" type="submit">Save changes</button></form>');
-    const form = dialog.querySelector('form');
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      const save = form.querySelector('[type="submit"]');
-      save.disabled = true;
-      try {
-        await sendCommunityRequest('/admin/community-records/' + id + '/details', {
-          name: form.elements.name.value, description: form.elements.description.value,
-        });
-        await load();
-        dialog.close();
-        refresh();
-      } catch (error) {
-        const feedback = form.querySelector('[role="alert"]');
-        feedback.textContent = error.message;
-        feedback.hidden = false;
-      } finally {
-        save.disabled = false;
+  // One post or reply with its own button.
+  const line = (item, kind) => `<div class="${kind === 'replies' ? 'isReply' : ''}"><span><strong>${escapeHtml(item.author)}</strong><small class="asWritten">${escapeHtml(item.body)}</small></span>
+    <button type="button" class="hhBtn isSoft" data-kind="${kind}" data-item="${item.id}" data-shown="${isShown(item)}" aria-label="${isShown(item) ? 'Hide' : 'Show'} the ${kind === 'posts' ? 'post' : 'reply'} from ${escapeHtml(item.author)}">${label(kind, isShown(item))}</button></div>`;
+  const label = (kind, shown) => (shown ? 'Hide ' : 'Show ') + (kind === 'posts' ? 'post' : 'reply');
+
+  async function open(group) {
+    const posts = await read(`${url}/${group.id}/posts`);
+    const form = sheet({
+      title: escapeHtml(group.name),
+      body: field('name', 'Name', group.name, { extra: 'maxlength="150"' }) +
+        field('description', 'Description', group.description || '', { area: true, extra: 'maxlength="2000" data-optional' }) +
+        `<h3>Posts</h3><div class="posts">${posts.map((post) => line(post, 'posts') + post.replies.map((reply) => line(reply, 'replies')).join('')).join('') || '<p class="myMuted">No posts yet.</p>'}</div>`,
+      second: `<button type="button" class="hhBtn ${isShown(group) ? 'isDanger' : 'isSoft'}" data-status>${isShown(group) ? 'Hide group' : 'Show group'}</button>`,
+      async save(form) {
+        await send(`${url}/${group.id}/details`, { name: form.elements.name.value, description: form.elements.description.value });
+        await saved('Saved.');
       }
     });
-  }
-
-  async function moderate(id) {
-    const response = await fetch('/admin/community-records/' + id + '/posts');
-    if (!response.ok || response.redirected) throw Error('Could not load discussion.');
-    const posts = await response.json();
-    const community = records.find(row => row.id === id);
-    const action = (item, type) => `<button type="button" class="adminBtn link" data-moderate-url="/admin/community-${type}/${item.id}/visibility" data-visible="${item.status !== 'Visible'}">${item.status === 'Visible' ? 'Hide' : 'Restore'} ${type === 'posts' ? 'post' : 'reply'}</button>`;
-    const reply = item => `<article class="adminModerationPost"><p><strong>${e(item.author)}</strong> ${u.badge(item.status.toLowerCase())}</p><p>${e(item.body)}</p>${action(item, 'replies')}</article>`;
-    const dialog = u.dialog(community.name, posts.length ? posts.map(item =>
-      `<article class="adminModerationPost"><p><strong>${e(item.author)}</strong> ${u.badge(item.status.toLowerCase())}</p><p>${e(item.body)}</p>
-        ${action(item, 'posts')}${item.replies.length ? '<details><summary>Replies</summary>' + item.replies.map(reply).join('') + '</details>' : ''}
-      </article>`).join('') : '<p>No posts in this community.</p>');
-    dialog.addEventListener('click', async event => {
-      const button = event.target.closest('[data-moderate-url]');
+    form.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-item],[data-status]');
       if (!button) return;
       button.disabled = true;
       try {
-        await sendCommunityRequest(button.dataset.moderateUrl, { visible: button.dataset.visible === 'true' });
-        dialog.close();
-        await moderate(id);
+        if ('status' in button.dataset) {
+          await send(`${url}/${group.id}/status`, { visible: !isShown(group) });
+          Workspace.closeSheet();
+          await saved(isShown(group) ? 'Members don’t see this group now.' : 'Members can see this group again.');
+          return;
+        }
+        const { kind, item } = button.dataset, shown = button.dataset.shown === 'true';
+        await send(`/admin/community-${kind}/${item}/visibility`, { visible: !shown });
+        button.dataset.shown = String(!shown);
+        button.textContent = label(kind, !shown);
+        say(shown ? 'Hidden from members.' : 'Members can see it again.');
       } catch (error) {
-        u.toast(error.message);
-        button.disabled = false;
+        put(find('.sheetError', form), error.message);
       }
+      button.disabled = false;
     });
   }
 
-  try { await load(); }
-  catch (error) {
-    document.querySelector('#adminWorkspace').textContent = error.message;
-    return;
-  }
-
-  u.start({
-    page: 'communities',
-    bind(host, state, refresh) {
-      for (const button of host.querySelectorAll('[data-moderate-community], [data-community-status], [data-edit-community]')) {
-        button.addEventListener('click', async () => {
-          button.disabled = true;
-          try {
-            if (button.dataset.moderateCommunity) await moderate(Number(button.dataset.moderateCommunity));
-            else if (button.dataset.editCommunity) edit(Number(button.dataset.editCommunity), refresh);
-            else {
-              await sendCommunityRequest('/admin/community-records/' + button.dataset.communityStatus + '/status',
-                { visible: button.dataset.visible === 'true' });
-              await load();
-              refresh();
-            }
-          } catch (error) { u.toast(error.message); }
-          finally { button.disabled = false; }
-        });
-      }
-    },
-    tabs: [{
-      id: 'communities',
-      label: 'Communities',
-      render: () => u.panel('Community management', u.table(records, [
-        { key: 'name', label: 'Community' },
-        { key: 'category', label: 'Category' },
-        { key: 'members', label: 'Members' },
-        { key: 'posts', label: 'Posts' },
-        { label: 'Status', render: row => u.badge(row.status.toLowerCase()) },
-        { label: 'Actions', render: row =>
-          `<div class="adminRowActions"><button type="button" class="adminBtn link" data-edit-community="${row.id}">Edit</button><button type="button" class="adminBtn link" data-community-status="${row.id}" data-visible="${row.status !== 'Active'}">${row.status === 'Active' ? 'Archive' : 'Activate'}</button><button type="button" class="adminBtn link" data-moderate-community="${row.id}">Moderate</button></div>` },
-      ], { status: true, label: 'communities' })),
-    }],
+  draw();
+  find('#list').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-open]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await open(groups.find((group) => group.id === Number(button.dataset.open)));
+    } catch (error) {
+      say(error.message);
+    }
+    button.disabled = false;
   });
-});
+})();

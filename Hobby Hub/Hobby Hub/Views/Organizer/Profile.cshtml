@@ -1,40 +1,43 @@
+@using Hobby_Hub.Services.Activities
 @model Hobby_Hub.Models.Organizer
 @{
-    Layout = "_OrganizerLayout";
-    ViewData["Title"] = "Organizer profile";
-    var initials = string.Concat(Model.BusinessName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-        .Take(2).Select(word => char.ToUpperInvariant(word[0])));
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Profile";
+    var hasPhoto = ViewData["HasProfilePhoto"] is true;
 }
-<section class="organizerProfileBanner">
-    <div class="organizerProfileMark">
-        @if (ViewData["HasProfilePhoto"] is true)
-        {
-            <img src="/pages/profile/photo" alt="Organizer profile photo">
-        }
-        else
-        {
-            <span aria-hidden="true">@initials</span>
-        }
-    </div>
-    <div><p class="organizerKicker">Organizer profile</p><h1>@Model.BusinessName</h1><p>@Model.Email</p></div>
-</section>
-<section class="organizerCard organizerProfileEditor" aria-labelledby="profileDetails">
-    <div><h2 id="profileDetails">Profile details</h2><p>Update the information HobbyHub uses to contact your organization.</p></div>
-    <form method="post" action="/organizer/profile" enctype="multipart/form-data">
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>Profile</h1><p>What HobbyHub knows about you, and where we send your share.</p></div></div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody grid">
+    <form class="myPanel isPadded s6 formBox" method="post" action="/organizer/profile" enctype="multipart/form-data" data-checked novalidate>
         @Html.AntiForgeryToken()
-        @if (TempData["ProfileError"] is string error) { <p class="organizerNotice" role="alert">@error</p> }
-        @if (TempData["ProfileSaved"] is string saved) { <p class="organizerNotice" role="status">@saved</p> }
-        <div class="organizerProfileFields">
-            <label>Organization name <input name="businessName" value="@Model.BusinessName" required minlength="2" maxlength="150" autocomplete="organization"></label>
-            <label>Contact name <input name="contactName" value="@Model.ContactName" required minlength="2" maxlength="120" autocomplete="name"></label>
-            <label>Mobile number <input name="phone" type="tel" value="@Model.Phone" required inputmode="numeric" maxlength="10" pattern="@Hobby_Hub.Models.JordanianMobile.Pattern" autocomplete="tel-national"></label>
-            <label>Sign-in email <input value="@Model.Email" type="email" readonly></label>
+        <h2>Your details</h2>
+        @if (TempData["ProfileError"] is string error) { <p class="said isWrong" role="alert">@Html.Icon("warn")<span>@error</span></p> }
+        @if (TempData["ProfileSaved"] is string saved) { <p class="said" role="status">@Html.Icon("ok")<span>@saved</span></p> }
+        <div class="field">
+            <span class="label">Photo</span>
+            <label class="drop"><input id="profilePhoto" name="profilePhoto" type="file" accept="image/jpeg,image/png">
+                @if (hasPhoto) { <img class="pic" id="photoPreview" src="/pages/profile/photo" alt="Your photo"> } else { @Html.Icon("up")<img class="pic" id="photoPreview" alt="" hidden> }
+                <span><strong>@(hasPhoto ? "Change the photo" : "Choose a photo")</strong><small id="photoText">JPG or PNG, up to 2 MB.</small></span></label>
+            <small class="err" id="photoError"></small>
         </div>
-        <div class="organizerPhotoField">
-            <label for="organizerProfilePhoto">@(ViewData["HasProfilePhoto"] is true ? "Change profile photo" : "Add profile photo")</label>
-            <input id="organizerProfilePhoto" name="profilePhoto" type="file" accept="image/jpeg,image/png" aria-describedby="organizerPhotoHint">
-            <small id="organizerPhotoHint">JPG or PNG, up to 2 MB.</small>
-        </div>
-        <button class="hhBtn hhBtnPrimary" type="submit">Save profile</button>
+        <div class="field"><label for="businessName">Organization name</label><input id="businessName" name="businessName" value="@Model.BusinessName" maxlength="150" autocomplete="organization" data-check="name" aria-describedby="businessError"><small class="err" id="businessError"></small></div>
+        <div class="field"><label for="contactName">Contact person</label><input id="contactName" name="contactName" value="@Model.ContactName" maxlength="120" autocomplete="name" data-check="name" aria-describedby="contactError"><small class="err" id="contactError"></small></div>
+        <div class="field"><label for="phone">Mobile</label><input id="phone" name="phone" type="tel" value="@Model.Phone" inputmode="numeric" maxlength="10" autocomplete="tel-national" data-check="phone" aria-describedby="phoneHelp phoneError"><small id="phoneHelp">10 digits, starting with 077, 078 or 079.</small><small class="err" id="phoneError"></small></div>
+        <div class="field"><label for="loginEmail">Login email</label><input id="loginEmail" type="email" value="@Model.Email" readonly aria-describedby="emailHelp"><small id="emailHelp">You log in with this email. It can’t be changed here.</small></div>
+        <div class="formEnd"><button class="hhBtn hhBtnPrimary">Save changes</button></div>
     </form>
-</section>
+    @await Html.PartialAsync("~/Views/Shared/Workspace/_PasswordForm.cshtml")
+    <form class="myPanel isPadded s12 formBox" id="payout" method="post" action="/organizer/profile/payout" data-checked novalidate>
+        @Html.AntiForgeryToken()
+        <h2>Where we pay you</h2>
+        <p>New activities start with this account. You can still use another one for a single activity.</p>
+        @if (TempData["PayoutError"] is string payoutError) { <p class="said isWrong" role="alert">@Html.Icon("warn")<span>@payoutError</span></p> }
+        @if (TempData["PayoutMessage"] is string payoutMessage) { <p class="said" role="status">@Html.Icon("ok")<span>@payoutMessage</span></p> }
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_AccountFields.cshtml", (Model.PayoutAccountName, Model.PayoutProvider, ActivitySubmissionRules.JordanianIban(Model.PayoutAccountNumber)))
+        <div class="formEnd"><button class="hhBtn hhBtnPrimary">Save account</button></div>
+    </form>
+</div>
+@section Scripts { <script src="/pages/organizer/profile.js"></script> }

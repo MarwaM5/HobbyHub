@@ -69,7 +69,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
     [Authorize(Roles = AccountRoles.User)]
     [HttpGet("/pages/classes/checkout/checkout.html")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Checkout(int id, [FromServices] CliqCheckoutService payment,
+    public async Task<IActionResult> Checkout(int id, [FromServices] CliqCheckoutService payment, [FromServices] InvoicePaperService papers,
         [FromServices] IWebHostEnvironment environment, [FromServices] IConfiguration configuration,
         CancellationToken cancellationToken)
     {
@@ -77,7 +77,16 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         if (accountId is null) return Forbid();
         var activity = await activities.GetDetailsAsync(id, accountId, cancellationToken);
         if (activity is null || activity.PriceJod <= 0) return View();
-        if (activity.IsEnrolled) return LocalRedirect("/pages/profile/profile.html#myEnrollments");
+        if (activity.IsEnrolled)
+        {
+            // A paid booking shows its receipt. A free booking has nothing to show here.
+            var enrollmentId = await papers.FindEnrollmentAsync(id, accountId, cancellationToken);
+            var receipt = enrollmentId is null ? null : await papers.BookingReceiptAsync(enrollmentId.Value, null, cancellationToken);
+            if (receipt is null) return LocalRedirect("/pages/profile/profile.html#myEnrollments");
+            ViewData["Receipt"] = receipt;
+            ViewData["EnrollmentId"] = enrollmentId;
+            return View(activity);
+        }
         var sandboxEnabled = environment.IsDevelopment() && configuration.GetValue<int>("CliqSandbox:TestHoldMinutes") > 0;
         ViewData["CliqSandboxEnabled"] = sandboxEnabled;
         if (sandboxEnabled)

@@ -73,6 +73,9 @@
     [/^(\d.*) \(Amman time\)$/, (m) => `${m[1].replace(/ ?am\b/g, ' صباحًا').replace(/ ?pm\b/g, ' مساءً')} (بتوقيت عمّان)`]
   ];
 
+  // The administrator and organizer pages have their own changing texts, and those are tried first.
+  if (window.HobbyArabicRules) RULES.unshift(...window.HobbyArabicRules((text) => say(text)));
+
   function say(text) {
     if (Object.hasOwn(arabic, text)) return arabic[text];
     for (const [pattern, write] of RULES) {
@@ -93,7 +96,7 @@
   function sayNode(node) {
     if (written.get(node) === node.data) return;
     const text = node.data.replace(/\s+/g, ' ').trim();
-    if (!text || /^(SCRIPT|STYLE|TEXTAREA)$/.test(node.parentNode?.nodeName) || node.parentNode?.closest?.('[data-language-toggle]')) return;
+    if (!text || /^(SCRIPT|STYLE|TEXTAREA)$/.test(node.parentNode?.nodeName) || node.parentNode?.closest?.('[data-language-toggle], [translate="no"]')) return;
     const said = say(text);
     if (said !== text) node.data = node.data.replace(/^(\s*)[\s\S]*?(\s*)$/, (all, before, after) => before + said + after);
     written.set(node, node.data);
@@ -119,8 +122,9 @@
   sayAll(document.body);
   const observer = new MutationObserver((changes) => changes.forEach((change) => {
     if (change.type === 'characterData') sayNode(change.target);
+    else if (change.type === 'attributes') sayAll(change.target);
     else change.addedNodes.forEach(sayAll);
   }));
-  for (const place of [title, document.body]) observer.observe(place, { childList: true, characterData: true, subtree: true });
+  for (const place of [title, document.body]) observer.observe(place, { childList: true, characterData: true, subtree: true, attributeFilter: ['aria-label', 'placeholder', 'title'] });
   root.classList.remove('isTranslating');
 })();

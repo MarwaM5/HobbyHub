@@ -1,0 +1,32 @@
+@model Hobby_Hub.ViewModels.Activities.OrganizerFeesPage
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "How fees work";
+}
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>How fees work</h1><p>What you pay, what you earn, and when the money moves.</p></div></div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody grid">
+    <section class="myPanel isPadded s12" id="feeRules"></section>
+    <form class="myPanel isPadded s6 formBox" id="feeForm" novalidate>
+        <h2>Try your own numbers</h2>
+        <div class="two">
+            <div class="field"><label for="price">Ticket price, JOD</label><input id="price" name="price" type="number" min="0" step="0.001" value="20" data-check="money" data-seen="1" aria-describedby="priceError"><small class="err" id="priceError"></small></div>
+            <div class="field"><label for="seats">Number of seats</label><input id="seats" name="seats" type="number" min="1" max="100000" value="12" data-check="seats" data-seen="1" aria-describedby="seatsError"><small class="err" id="seatsError"></small></div>
+        </div>
+        <div class="two">
+            <div class="field"><label for="open">Show it from</label><input id="open" name="open" type="datetime-local"></div>
+            <div class="field"><label for="close">Close bookings</label><input id="close" name="close" type="datetime-local" aria-describedby="closeError"><small class="err" id="closeError"></small></div>
+        </div>
+        <label class="tick"><input type="checkbox" id="featured" name="featured"><span><strong>Also show it on the homepage</strong></span></label>
+        <div id="feeAnswer" aria-live="polite"></div>
+    </form>
+    <section class="myPanel isPadded s6"><h2>When money moves</h2><div id="feeTimeline"></div></section>
+</div>
+@section Scripts {
+    <script type="application/json" id="rates">@Json.Serialize(Model.Rates)</script>
+    <script src="/shared/js/workspace-fees.js"></script>
+    <script src="/pages/organizer/fees.js"></script>
+}

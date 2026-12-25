@@ -28,7 +28,7 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
             where saved.UserId == profile.UserId
             orderby saved.SavedAt descending
             select new MemberHobbyViewModel(hobby.Name, category.Name, hobby.IconKey, saved.SavedAt,
-                hobby.Slug, category.Slug, database.Communities.Any(community =>
+                hobby.Slug, category.Slug, category.IconKey, database.Communities.Any(community =>
                     community.HobbyId == hobby.HobbyId && community.Status == "Active" && hobby.IsActive && category.IsActive)))
             .ToListAsync(cancellationToken);
 
@@ -48,7 +48,7 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
             select new MemberEnrollmentViewModel(activity.ActivityId, activity.Title,
                 activity.ActivityType, activity.Delivery, enrollment.ConfirmedAt ?? enrollment.CreatedAt,
                 endsAt, enrollment.BookedPriceFils, endsAt != null && endsAt <= now, activity.VenueAddress,
-                nextStartsAt, activity.CoverImage ?? hobby.HomeImagePath))
+                nextStartsAt, activity.CoverImage ?? hobby.HomeImagePath, enrollment.EnrollmentId))
             .ToListAsync(cancellationToken);
 
         var goals = database.Goals.Where(goal => goal.UserId == profile.UserId);

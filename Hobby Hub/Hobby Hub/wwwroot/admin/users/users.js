@@ -1,155 +1,104 @@
-document.addEventListener('DOMContentLoaded', async () => {
-  const ui = AdminUI;
-  const accountUrl = '/admin/users/accounts';
-  let members = [];
-  let listError = '';
+/* users.js | Members and organizers. */
+(async () => {
+  'use strict';
+  const { find, send, read, sheet, ask, say, put, field } = Workspace;
+  const { row, show, load, pill, count, button } = Records;
+  const line = (label, value) => value ? `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>` : '';
 
-  try {
-    const response = await fetch(accountUrl);
-    if (!response.ok) throw new Error('Could not load members.');
-    members = await response.json();
-  } catch {
-    listError = 'Could not load members. Refresh the page to try again.';
-  }
-
-  const savedMessage = sessionStorage.getItem('hobbyHubAddUserMessage');
-  if (savedMessage) sessionStorage.removeItem('hobbyHubAddUserMessage');
-
-  ui.start({
-    page: 'users',
-    bind: (host) => host.querySelector('[data-add-member]')?.addEventListener('click', addUser),
-    tabs: [{
-      label: 'Users',
-      render: () => ui.panel('Users',
-        '<div class="adminSectionActions"><button type="button" class="adminBtn" data-add-member>＋ Add user</button></div>' +
-        (listError ? '<p class="adminFormError">' + listError + '</p>' : '') +
-        ui.table(members, [
-          { key: 'name', label: 'Name' },
-          { key: 'email', label: 'Email' },
-          { key: 'phoneNumber', label: 'Phone number' },
-          { key: 'joinedAt', label: 'Join date' },
-          { label: 'Status', render: (row) => ui.badge(row.status) }
-        ], { label: 'users', status: true, openDetails: showMember }))
-    }]
-  });
-
-  if (savedMessage) ui.toast(savedMessage);
-
-  async function showMember(member) {
-    const e = ui.esc;
-    const url = accountUrl + '/' + encodeURIComponent(member.id) + '/status';
-    const deactivate = member.status !== 'deactivated';
-    const action = deactivate ? 'Deactivate' : 'Reactivate';
-    const dialog = ui.dialog('User details', `
-      <dl>
-        <dt>Name</dt><dd>${e(member.name)}</dd><dt>Email</dt><dd>${e(member.email)}</dd>
-        <dt>Phone number</dt><dd>${e(member.phoneNumber || '—')}</dd>
-        <dt>Join date</dt><dd>${e(member.joinedAt)}</dd><dt>Status</dt><dd>${ui.badge(member.status)}</dd>
-      </dl>
-      <div class="memberBookingReview" data-status-review aria-live="polite"></div>
-      <p class="adminFormError" role="alert" hidden></p>
-      <button class="adminBtn secondary" type="button" data-member-status hidden>${action}</button>`);
-    const review = dialog.querySelector('[data-status-review]');
-    const button = dialog.querySelector('[data-member-status]');
-    const error = dialog.querySelector('[role="alert"]');
-    try {
-      const response = await fetch(url);
-      if (!response.ok || response.redirected) throw Error('Account status changes are unavailable for this account.');
-      const bookings = await response.json();
-      if (deactivate) {
-        const blocked = bookings.unresolvedCheckoutAttempts.length || bookings.upcomingPaidBookings.length;
-        const checkoutLabels = {
-          inProgress: 'Checkout in progress',
-          unknown: 'Payment needs verification',
-          paidPendingConfirmation: 'Payment recorded · booking unconfirmed',
-        };
-        const rows = [
-          ...bookings.unresolvedCheckoutAttempts.map(item => ({
-            title: item.title, label: checkoutLabels[item.status] + (item.isDemo ? ' · Demo' : ''),
-          })),
-          ...bookings.upcomingPaidBookings.map(item => ({
-            title: item.title, label: item.isDemo ? 'Confirmed demo booking' : 'Confirmed paid booking',
-          })),
-          ...bookings.upcomingFreeBookings.map(title => ({ title, label: 'Confirmed free booking' })),
-        ];
-        if (rows.length) {
-          review.innerHTML = `<div class="adminPanel"><details ${blocked ? 'open' : ''}>
-            <summary>Member bookings &amp; checkout (${rows.length})</summary>
-            <ul>${rows.map(row => `<li><strong>${e(row.title)}</strong><span class="adminMuted">${e(row.label)}</span></li>`).join('')}</ul>
-            ${blocked ? '<p class="adminMuted">Review the checkout attempts or upcoming paid bookings before deactivating this member.</p>' : ''}
-          </details></div>`;
-        }
-        if (blocked) {
-          return;
-        }
-      }
-      button.hidden = false;
-    } catch (failure) {
-      error.textContent = failure.message;
-      error.hidden = false;
-      return;
-    }
-    button.addEventListener('click', () => {
-      ui.dialog(action + ' member?', deactivate
-        ? '<p>This signs the member out and prevents sign-in. Their bookings and account history are kept.</p>'
-        : '<p>This lets the member sign in again with their existing account.</p>', async () => {
-        button.disabled = true;
-        error.hidden = true;
-        try {
-          const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]').value;
-          const body = new URLSearchParams({ deactivate, __RequestVerificationToken: token });
-          const response = await fetch(url, { method: 'POST', body });
-          if (!response.ok || response.redirected) {
-            const result = await response.json().catch(() => null);
-            throw Error(result?.message || 'Could not update account status.');
-          }
-          sessionStorage.setItem('hobbyHubAddUserMessage', deactivate ? 'Member deactivated.' : 'Member reactivated.');
-          location.reload();
-        } catch (failure) {
-          error.textContent = failure.message;
-          error.hidden = false;
-          button.disabled = false;
-        }
+  /* ---------- Organizers: they sign up by themselves, so this list only shows them ---------- */
+  if (find('#people').dataset.tab === 'organizers') {
+    const records = await load('/admin/activities/records');
+    if (!records) return;
+    const hosted = (organizer) => records.activities.filter((activity) => activity.organizerId === organizer.id);
+    show(records.organizers.map((organizer) => row({
+      mark: organizer.name[0], title: organizer.name, sub: organizer.email, info: count(hosted(organizer).length, 'activity', 'activities'),
+      status: organizer.isActive ? pill('Active', 'isLive') : pill('Turned off'), actions: button('Open', 'open', organizer.id, `Open ${organizer.name}`)
+    })), 'No organizers yet');
+    find('#list').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-open]');
+      if (!button) return;
+      const organizer = records.organizers.find((item) => item.id === Number(button.dataset.open));
+      sheet({
+        title: escapeHtml(organizer.name),
+        body: `<dl class="ledger">${line('Contact person', organizer.contactName)}${line('Email', organizer.email)}${line('Mobile', organizer.phone)}</dl>
+          <h3>Their activities</h3><div class="posts">${hosted(organizer).map((activity) => `<div><span><strong>${escapeHtml(activity.title)}</strong><small>${Records.day(activity.firstSession)}</small></span>
+          ${activity.requestId ? `<a class="hhBtn isSoft" href="/admin/requests/${activity.requestId}" aria-label="Open ${escapeHtml(activity.title)}">Open</a>` : ''}</div>`).join('') || '<p class="myMuted">No activities yet.</p>'}</div>`
       });
     });
+    return;
   }
 
-  function addUser() {
-    const dialog = ui.dialog('Add user', `
-      <form id="addMemberForm">
-        <p class="adminNotice">The member will receive a temporary password by email.</p>
-        <div class="adminFormGrid">
-          <label>Full name<input name="name" required minlength="2" maxlength="120"></label>
-          <label>Email address<input name="email" type="email" required maxlength="256"></label>
-          <p class="adminFormError adminFull" role="alert" hidden></p>
-          <div class="adminFormActions adminFull"><button type="submit" class="adminBtn">Create account</button></div>
-        </div>
-      </form>`);
+  /* ---------- Members ---------- */
+  const url = '/admin/users/accounts';
+  const states = { active: pill('Active', 'isLive'), pending: pill('Not logged in yet'), deactivated: pill('Turned off') };
+  let members = await load(url);
+  if (!members) return;
+  const joined = (member) => Records.day(member.joinedAt + 'T00:00:00');
+  const draw = () => show(members.map((member) => row({
+    mark: member.name[0], title: member.name, sub: member.email, info: `<span>Joined</span> ${joined(member)}`,
+    status: states[member.status], actions: button('Open', 'open', member.id, `Open ${member.name}`)
+  })), 'No members yet');
+  async function saved(message) {
+    members = await read(url);
+    draw();
+    say(message);
+  }
 
-    const form = dialog.querySelector('form');
-    const submit = form.querySelector('button[type="submit"]');
-    const error = form.querySelector('[role="alert"]');
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const body = new FormData(form);
-      const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]');
-      body.append('__RequestVerificationToken', token.value);
-      error.hidden = true;
-      submit.disabled = true;
+  // What stops an account from being turned off, and what continues without it.
+  function bookingText(review) {
+    const waiting = { inProgress: 'Payment in progress', unknown: 'Payment needs a check', paidPendingConfirmation: 'Paid, booking not confirmed' };
+    const lines = [
+      ...review.unresolvedCheckoutAttempts.map((item) => [item.title, waiting[item.status]]),
+      ...review.upcomingPaidBookings.map((item) => [item.title, item.isDemo ? 'Paid booking, test payment' : 'Paid booking']),
+      ...review.upcomingFreeBookings.map((title) => [title, 'Free booking'])
+    ];
+    return lines.length ? `<h3>Coming bookings</h3><div class="posts">${lines.map(([title, text]) =>
+      `<div><span><strong>${escapeHtml(title)}</strong><small>${text}</small></span></div>`).join('')}</div>` : '';
+  }
 
-      try {
-        const response = await fetch(accountUrl, { method: 'POST', body });
-        if (response.redirected) throw new Error('Your session changed. Refresh the page and try again.');
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || 'Could not create the account.');
-        sessionStorage.setItem('hobbyHubAddUserMessage', result.message);
-        window.location.reload();
-      } catch (failure) {
-        error.textContent = failure.message;
-        error.hidden = false;
-      } finally {
-        submit.disabled = false;
-      }
+  async function open(member) {
+    const isOn = member.status !== 'deactivated';
+    const review = await read(`${url}/${encodeURIComponent(member.id)}/status`);
+    const blocked = isOn && review.unresolvedCheckoutAttempts.length + review.upcomingPaidBookings.length > 0;
+    const form = sheet({
+      title: escapeHtml(member.name),
+      body: `<dl class="ledger">${line('Email', member.email)}${line('Mobile', member.phoneNumber)}${line('Joined', joined(member))}</dl>${isOn ? bookingText(review) : ''}
+        ${blocked ? Records.hint('help', 'This member has a paid booking or an open payment, so the account can’t be turned off yet.') : ''}`,
+      second: `<button type="button" class="hhBtn ${isOn ? 'isDanger' : 'isSoft'}" data-status ${blocked ? 'disabled' : ''}>${isOn ? 'Turn off account' : 'Turn on account'}</button>`
+    });
+    find('[data-status]', form).addEventListener('click', () => {
+      const change = async () => {
+        const data = new FormData();
+        data.set('deactivate', String(isOn));
+        await send(`${url}/${encodeURIComponent(member.id)}/status`, data);
+        await saved(isOn ? 'The account is off.' : 'The account is on again.');
+      };
+      if (isOn) ask('Turn off this account?', 'The member is logged out and can’t log in. Their bookings and history are kept.', 'Turn off account', change);
+      else change().then(Workspace.closeSheet).catch((error) => put(find('.sheetError', form), error.message));
     });
   }
-});
+
+  draw();
+  find('#add').disabled = false;
+  find('#add').addEventListener('click', () => sheet({
+    title: 'Add a member',
+    body: field('name', 'Full name', '', { check: 'name', extra: 'maxlength="120"' }) +
+      field('email', 'Email', '', { type: 'email', check: 'email', help: 'We send a temporary password. They choose their own at the first login.', extra: 'maxlength="256"' }),
+    action: 'Send invitation',
+    async save(form) {
+      const result = await send(url, new FormData(form));
+      await saved(result?.message || 'The invitation was sent.');
+    }
+  }));
+  find('#list').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-open]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await open(members.find((member) => member.id === button.dataset.open));
+    } catch {
+      say('This account can’t be changed right now.');
+    }
+    button.disabled = false;
+  });
+})();

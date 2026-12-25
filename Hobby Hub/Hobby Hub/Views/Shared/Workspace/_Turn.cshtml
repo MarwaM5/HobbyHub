@@ -1,0 +1,11 @@
+@* Whose turn it is. ViewData["Admin"] says who reads it. *@
+@model WorkspaceActivityRow
+@{
+    var admin = ViewData["Admin"] is true;
+    var mine = admin ? Model.NeedsAdmin : Model.NeedsOrganizer;
+}
+@if (Model.Stage is null) { <span class="turn">Declined</span> }
+else if (Model.IsFinished) { <span class="turn">Finished</span> }
+else if (Model.IsLive) { <span class="turn isLive">@(Model.Booked >= Model.Capacity ? "Live · full" : "Live")</span> }
+else if (mine) { <span class="turn isYou">Your turn</span> }
+else { <span class="turn">@(admin ? "Organizer’s turn" : "HobbyHub’s turn")</span> }

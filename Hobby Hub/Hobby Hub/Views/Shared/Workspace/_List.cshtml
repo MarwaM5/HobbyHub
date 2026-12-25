@@ -1,0 +1,10 @@
+@* A list with a search box. The page's script fills #list. ViewData["Tool"] is an extra button: (id, text). *@
+@model string
+<section class="myPanel">
+    <div class="tools">
+        <label class="mySearch">@Html.Icon("find")<input type="search" data-find placeholder="@Model" aria-label="@Model"></label>
+        @if (ViewData["Tool"] is ValueTuple<string, string> tool) { <button type="button" class="hhBtn isSoft" id="@tool.Item1" disabled>@tool.Item2</button> }
+    </div>
+    <div id="list" aria-live="polite"></div>
+    <div class="myEmpty" data-none hidden><h2>Nothing matches</h2><p>Try another word.</p></div>
+</section>

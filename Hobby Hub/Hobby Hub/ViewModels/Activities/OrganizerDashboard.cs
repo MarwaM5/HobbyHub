@@ -1,36 +1,37 @@
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Payments;
+using Hobby_Hub.ViewModels.Site;
 
 namespace Hobby_Hub.ViewModels.Activities;
 
-public record OrganizerDashboard(string BusinessName, IReadOnlyList<OrganizerActivityRow> Activities, string? HeroImage);
-public record OrganizerActivityRow(int RequestId, bool OfferAvailable, string Title, string Status,
-    int Capacity, int ConfirmedBookings, DateTime SubmittedAt)
+// PaidFils was already transferred to the organizer. ComingFils is paid after the last session.
+public record OrganizerDashboard(string BusinessName, IReadOnlyList<WorkspaceActivityRow> Activities,
+    WorkspaceStatistics Statistics, long PaidFils, long ComingFils);
+
+public record OrganizerActivitiesPage(IReadOnlyList<WorkspaceActivityRow> Activities, string Filter)
 {
-    public string StatusLabel => Status switch
+    public static bool Matches(WorkspaceActivityRow row, string filter) => filter switch
     {
-        "Review" => "In review",
-        "AwaitingReply" => OfferAvailable ? "Offer ready" : "In review",
-        "ChangesRequested" => "Changes requested",
-        "AwaitingFees" => "Publication fees due",
-        "ReadyToPublish" => "Ready to publish",
-        "Published" => "Scheduled / published",
-        _ => Status
+        "you" => row.NeedsOrganizer,
+        "wait" => row.NeedsAdmin,
+        "live" => row.IsLive,
+        _ => true
     };
 }
 
-public record OrganizerRequestDetails(OrganizerActivityRow Activity, string Description, ActivityOffer? Offer, bool CanEditPayout, string? PayoutHolder, string? PayoutProvider, string? PayoutIdentifier)
-{
-    public int RequestId => Activity.RequestId;
-    public string Title => Activity.Title;
-    public string Status => Activity.Status;
-}
+public record OrganizerRequestDetails(WorkspaceActivityRow Row, Activity Activity, IReadOnlyList<ActivitySession> Sessions,
+    ActivityOffer? Offer, PaymentTransaction? Payment, bool CanEditPayout, string? PayoutHolder, string? PayoutProvider,
+    string? PayoutIdentifier);
 
 public record OrganizerInvoiceRow(int RequestId, string Title, ActivityOffer Offer, Invoice? Invoice,
-    PaymentTransaction? Payment)
+    PaymentTransaction? Payment, string HobbySlug)
 {
     public string Number => Invoice?.InvoiceNumber ?? $"HH-PUB-{Offer.OfferId}";
     public decimal Amount => (Offer.ListingFeeFils + Offer.HomepageFeeFils) / 1000m;
+    public bool IsPaid => Payment is { Status: "Succeeded" };
+    public bool CanStillPay => !IsPaid && Payment?.Status is not "Failed" &&
+        !ActivityOfferService.HasExpired(Offer.PublishAt, DateTime.UtcNow);
     public string StatusLabel => Payment switch
     {
         { Status: "Succeeded", ExecutionMode: "Demo" } => "Payment recorded",
@@ -43,6 +44,10 @@ public record OrganizerInvoiceRow(int RequestId, string Title, ActivityOffer Off
     };
 }
 
-public record OrganizerPaymentsPage(IReadOnlyList<OrganizerInvoiceRow> Invoices, IReadOnlyList<OrganizerProceeds> Proceeds);
+public record OrganizerPaymentsPage(IReadOnlyList<OrganizerInvoiceRow> Invoices, IReadOnlyList<OrganizerProceeds> Proceeds,
+    IReadOnlyDictionary<int, WorkspaceActivityRow> Activities);
 
-public record OrganizerInvoicePage(OrganizerInvoiceRow Bill, bool CanStart, bool CanCheck, bool CanSimulate, bool CanResume);
+public record OrganizerInvoicePage(OrganizerInvoiceRow Bill, InvoicePaper Paper, bool CanStart, bool CanCheck, bool CanSimulate, bool CanResume);
+
+// Prices the organizer reads on the fee guide and in the activity form.
+public record OrganizerFeesPage(SiteRates Rates);

@@ -1,0 +1,42 @@
+@* The page frame of the administrator and the organizer: sidebar, header, content. The role decides what the menu shows. *@
+@inject Hobby_Hub.Services.Site.WorkspaceMenuService WorkspaceMenu
+@{
+    Layout = null;
+    var menu = await WorkspaceMenu.ReadAsync(User, Context.RequestAborted);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@ViewData["Title"] — HobbyHub</title>
+  @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+  @await Html.PartialAsync("~/Views/Shared/_LanguageWorkspace.cshtml")
+  <link rel="stylesheet" href="/shared/css/workspace.css">
+  @await RenderSectionAsync("Styles", required: false)
+</head>
+<body data-root="/" data-workspace="@(menu.IsAdmin ? "admin" : "organizer")">
+  <script>
+    // The folded menu is known before the first paint, so the page does not jump.
+    try { if (localStorage.getItem('hhMenuFolded') === '1') document.body.classList.add('isSmall'); } catch { }
+  </script>
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+  <div id="app">
+    @await Html.PartialAsync("~/Views/Shared/_WorkspaceSidebar.cshtml", menu)
+    <div class="work">
+      @await Html.PartialAsync("~/Views/Shared/_WorkspaceHeader.cshtml", menu)
+      <main data-section="desk">
+        @RenderBody()
+        <noscript>Please enable JavaScript to use HobbyHub.</noscript>
+      </main>
+    </div>
+  </div>
+  <div id="tip" role="status" hidden></div>
+  <div id="toast" role="status"></div>
+  <dialog id="sheet"></dialog>
+  @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
+  <script src="/shared/js/workspace.js"></script>
+  @await RenderSectionAsync("Scripts", required: false)
+  <script src="/shared/js/living-sky.js"></script>
+</body>
+</html>

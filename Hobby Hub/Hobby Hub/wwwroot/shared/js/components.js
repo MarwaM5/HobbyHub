@@ -6,7 +6,7 @@ function renderLogo(extraClass = "") {
     <a class="hhLogo ${extraClass}" id="logoLink" href="${buildUrl("home")}" aria-label="HobbyHub home">
       <img class="hhLogoIcon" src="${getRoot()}shared/assets/logo/logo-icon.svg" alt="">
       <span class="hhLogoText">
-        <span class="hhLogoName">${siteInfo.name.replace(/Hub$/, "<b>Hub</b>")}</span>
+        <span class="hhLogoName" translate="no">${siteInfo.name.replace(/Hub$/, "<b>Hub</b>")}</span>
         <span class="hhLogoTag">${siteInfo.tagline}</span>
       </span>
     </a>`;
@@ -272,10 +272,6 @@ function renderUserFooter() {
 // بتركّب الأجزاء المشتركة بأماكنها. صفحات الزوار بتحتفظ بالـ navbar العام.
 function mountSharedUi(options = {}) {
   if (typeof applySiteSettings === "function") applySiteSettings();
-  if (options.adminApp) {
-    if (typeof mountAdminUi !== "function") throw new Error("Admin shell is not loaded.");
-    return mountAdminUi(options);
-  }
   const navbarSlot = document.getElementById("hhNavbar");
   const footerSlot = document.getElementById("hhFooter");
   const modalsSlot = document.getElementById("hhModals");

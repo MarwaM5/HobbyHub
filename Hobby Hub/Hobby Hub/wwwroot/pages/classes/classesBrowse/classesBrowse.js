@@ -29,7 +29,9 @@
  const island=document.getElementById("classesIsland");
  function showIsland(){
   const known=["creative","musicDance","outdoorAdventure","sportsFitness","foodHome","gamesMind"];
-  const path="/animation/assets/home/island-"+(known.includes(selected)?selected:"musicDance")+".webp";
+  const chosen=cats.find(c=>c.id===selected)?.emoji;
+  const name=known.includes(chosen)?chosen:known.includes(selected)?selected:selected==="all"?"musicDance":"creative";
+  const path="/animation/assets/home/island-"+name+".webp";
   if(island.getAttribute("src")===path)return;
   island.src=path;
   island.animate?.([{opacity:0,scale:.8},{opacity:1,scale:1}],{duration:matchMedia("(prefers-reduced-motion: reduce)").matches?0:500,easing:"cubic-bezier(.22,.8,.3,1)"});

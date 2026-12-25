@@ -1,0 +1,5 @@
+@* Parts of one page, opened with ?tab=. *@
+@model WorkspaceTabs
+<nav class="tabs" aria-label="Parts of this page">
+    @foreach (var tab in Model.Tabs) { <a href="@Model.Url?tab=@tab.Key" aria-current="@(tab.Key == Model.Open ? "page" : null)">@tab.Label</a> }
+</nav>

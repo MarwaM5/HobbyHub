@@ -13,6 +13,9 @@ public class ActivityPreviewClock(IWebHostEnvironment environment, IHttpContextA
     public bool CanPreview => environment.IsDevelopment() && accessor.HttpContext?.Request.Host.Host
         is "localhost" or "127.0.0.1" or "[::1]";
 
+    // True while a chosen demo time replaces the real one.
+    public bool IsPreviewing => CanPreview && accessor.HttpContext!.Request.Cookies.ContainsKey(CookieName);
+
     public DateTime UtcNow
     {
         get

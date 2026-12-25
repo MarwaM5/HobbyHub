@@ -1,0 +1,31 @@
+@model WorkspaceActivityRow
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Request";
+    ViewData["Admin"] = true;
+    var when = Model.FirstSession is { } first ? WorkspaceText.DayAndTime(first) : "No session";
+}
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>@Model.Title</h1><p><span>@Model.Organizer</span> · <span>@when</span></p></div></div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody grid isRequest" id="request" data-id="@Model.RequestId" data-picture="@WorkspaceText.Picture(Model.HobbySlug)">
+    <section class="myPanel isPadded s12">@await Html.PartialAsync("~/Views/Shared/Workspace/_Steps.cshtml", Model)</section>
+    <section class="s7" id="details"><div class="myPanel isPadded"><p class="myMuted">Loading the request…</p></div></section>
+    <section class="s5">
+        <div class="myPanel isPadded next @(Model.NeedsAdmin ? null : "isWait")">
+            @await Html.PartialAsync("~/Views/Shared/Workspace/_Turn.cshtml", Model)
+            @if (Model.IsLive)
+            {
+                <h2>@Model.Booked of @Model.Capacity seats booked</h2>
+                @await Html.PartialAsync("~/Views/Shared/Workspace/_Seats.cshtml", Model)
+            }
+            <div id="next"></div>
+        </div>
+    </section>
+</div>
+@section Scripts {
+    <script src="/admin/shared/js/records.js"></script>
+    <script src="/admin/requests/request.js"></script>
+}

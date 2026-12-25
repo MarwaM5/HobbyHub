@@ -1,0 +1,37 @@
+@model AdminProfilePage
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Profile";
+}
+@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Profile", "Your administrator account."))
+<div class="myWrap myBody grid">
+    <form class="myPanel isPadded s6 formBox" method="post" action="/admin/profile" data-checked novalidate>
+        @Html.AntiForgeryToken()
+        <h2>Your details</h2>
+        @if (TempData["ProfileError"] is string error) { <p class="said isWrong" role="alert">@Html.Icon("warn")<span>@error</span></p> }
+        @if (TempData["ProfileSaved"] is string saved) { <p class="said" role="status">@Html.Icon("ok")<span>@saved</span></p> }
+        <div class="field"><label for="fullName">Name</label><input id="fullName" name="fullName" value="@Model.Name" maxlength="120" autocomplete="name" data-check="name" aria-describedby="nameError"><small class="err" id="nameError"></small></div>
+        <div class="field"><label for="loginEmail">Login email</label><input id="loginEmail" type="email" value="@Model.Email" readonly aria-describedby="emailHelp"><small id="emailHelp">You log in with this email. It can’t be changed here.</small></div>
+        <div class="formEnd"><button class="hhBtn hhBtnPrimary">Save changes</button></div>
+    </form>
+    @await Html.PartialAsync("~/Views/Shared/Workspace/_PasswordForm.cshtml")
+    @if (Model.PreviewTime is { } time)
+    {
+        <form class="myPanel isPadded s12 formBox" id="clock" novalidate>
+            <h2>Demo clock</h2>
+            <p>Only on your own computer. Use it to show what happens on another day.</p>
+            <p class="said">@Html.Icon("wait")<span>@(Model.IsPreviewing ? "The site uses the demo time" : "The site uses the real time") <b>@time.ToString("d MMM yyyy, HH:mm")</b></span></p>
+            <div class="two">
+                <div class="field"><label for="demoTime">Demo date and time</label><input id="demoTime" type="datetime-local" value="@time.ToString("yyyy-MM-ddTHH:mm")" data-check="date" aria-describedby="demoHelp demoError"><small id="demoHelp">Amman time</small><small class="err" id="demoError"></small></div>
+            </div>
+            <div class="formEnd pair">
+                <button type="button" class="hhBtn isSoft" id="realTime" disabled="@(!Model.IsPreviewing)">Use the real time</button>
+                <button class="hhBtn hhBtnPrimary">Set the demo time</button>
+            </div>
+        </form>
+    }
+</div>
+@section Scripts {
+    <script src="/pages/organizer/profile.js"></script>
+    @if (Model.PreviewTime is not null) { <script src="/admin/profile/demo-clock.js"></script> }
+}

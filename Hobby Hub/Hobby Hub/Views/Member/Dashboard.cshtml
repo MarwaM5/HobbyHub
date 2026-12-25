@@ -15,9 +15,9 @@
     var hobbies = Model.Hobbies.Take(3).ToList();
     var goal = Model.RecentGoals.FirstOrDefault(item => item.NextStep is not null);
 
-    // Each category has its own floating island. A category added later by the administrator uses the first one.
+    // Each category has a floating island. The administrator can choose another one for it.
     string[] islands = ["creative", "musicDance", "outdoorAdventure", "sportsFitness", "foodHome", "gamesMind"];
-    string Island(string category) => islands.Contains(category) ? category : islands[0];
+    string Island(string? chosen, string category) => islands.Contains(chosen) ? chosen! : islands.Contains(category) ? category : islands[0];
 }<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -70,7 +70,7 @@
               @foreach (var hobby in hobbies)
               {
                   <a class="myIsland" href="@(hobby.HasCommunity ? $"../community/communityFeed/communityFeed.html?id={Uri.EscapeDataString(hobby.Slug)}" : "../profile/profile.html?u=1")">
-                    <img src="/animation/assets/home/island-@(Island(hobby.CategorySlug)).webp" alt="" width="512" height="512">
+                    <img src="/animation/assets/home/island-@(Island(hobby.CategoryIcon, hobby.CategorySlug)).webp" alt="" width="512" height="512">
                     <span>@hobby.Name</span>
                   </a>
               }

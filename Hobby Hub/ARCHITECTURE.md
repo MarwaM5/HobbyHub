@@ -11,6 +11,7 @@ HobbyHub began as HTML, CSS, JavaScript and static assets. The migration added a
 | Controllers | Routing, authorization, validation, calling services and returning Razor or JSON |
 | Views | Razor screens, partials and layouts for public, member and organizer experiences |
 | Areas/Admin | Admin controllers, admin views and admin-specific view models |
+| Views/Shared/Workspace, _WorkspaceLayout | The frame and the small parts that the administrator and organizer pages share |
 | Services | Account, publication, enrollment, payment, notification-adjacent, AI and other feature logic |
 | Data | EF Core context, entity mapping, migrations and seed data |
 | wwwroot | Existing CSS, JavaScript, illustrations and browser assets |

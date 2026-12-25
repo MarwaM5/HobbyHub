@@ -5,7 +5,9 @@ using Hobby_Hub.Services.Catalog;
 using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Payments;
+using Hobby_Hub.Services.Site;
 using Hobby_Hub.ViewModels.Activities;
+using Hobby_Hub.ViewModels.Site;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,63 +17,65 @@ namespace Hobby_Hub.Controllers;
 [Authorize(Roles = AccountRoles.Organizer)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class OrganizerController(ApplicationDbContext database, CatalogReadService catalog,
-    ActivityOfferService offers, PublicationCheckoutService checkout, OrganizerSettlementService settlements) : Controller
+    ActivityOfferService offers, PublicationCheckoutService checkout, OrganizerSettlementService settlements,
+    WorkspaceActivityService activities, WorkspaceStatisticsService statistics, InvoicePaperService papers) : Controller
 {
     [HttpGet("/organizer")]
-    [HttpGet("/organizer/activities")]
-    public async Task<IActionResult> Dashboard(string? view, CancellationToken token)
+    public async Task<IActionResult> Dashboard(CancellationToken token)
     {
         var organizer = await FindOrganizerAsync(token);
         if (organizer is null) return Forbid();
 
-        var activities = await (from activity in database.Activities.AsNoTracking()
-            join request in database.ActivityRequests.AsNoTracking() on activity.ActivityId equals request.ActivityId
-            where activity.OrganizerId == organizer.OrganizerId
-            orderby request.SubmittedAt descending
-            select new OrganizerActivityRow(request.RequestId,
-                database.ActivityOffers.Where(offer => offer.RequestId == request.RequestId)
-                    .OrderByDescending(offer => offer.VersionNumber).Select(offer => offer.SentAt != null).FirstOrDefault(),
-                activity.Title, request.ReviewStatus,
-                activity.Capacity, database.Enrollments.Count(enrollment =>
-                    enrollment.ActivityId == activity.ActivityId && enrollment.Status == "Confirmed"), request.SubmittedAt))
-            .ToListAsync(token);
-
-        var isList = Request.Path == "/organizer/activities";
-        if (isList)
-        {
-            ViewData["ActivityFilter"] = view;
-            activities = view switch
-            {
-                "review" => activities.Where(row => row.Status == "Review" ||
-                    row.Status == "AwaitingReply" && !row.OfferAvailable).ToList(),
-                "booked" => activities.Where(row => row.ConfirmedBookings > 0).ToList(),
-                _ => activities
-            };
-        }
-        string? heroImage = null;
-        if (!isList)
-        {
-            heroImage = await (from activity in database.Activities.AsNoTracking()
-                join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
-                where activity.OrganizerId == organizer.OrganizerId && hobby.HomeImagePath != null &&
-                    activity.Status != "Cancelled"
-                group activity by new { hobby.HobbyId, hobby.HomeImagePath } into groupByHobby
-                orderby groupByHobby.Count(activity => activity.Status == "Published") descending,
-                    groupByHobby.Count() descending, groupByHobby.Max(activity => activity.CreatedAt) descending,
-                    groupByHobby.Key.HobbyId
-                select groupByHobby.Key.HomeImagePath).FirstOrDefaultAsync(token);
-            if (heroImage is not null) heroImage = "/" + heroImage.TrimStart('/');
-        }
-        return View(isList ? "Activities" : "Dashboard", new OrganizerDashboard(organizer.BusinessName, activities, heroImage));
+        var rows = await activities.ReadAsync(organizer.OrganizerId, token);
+        var numbers = await statistics.ReadAsync(organizer.OrganizerId, token);
+        var proceeds = await settlements.ReadOrganizerProceedsAsync(organizer.OrganizerId, token);
+        return View(new OrganizerDashboard(organizer.BusinessName, rows, numbers,
+            proceeds.Where(item => item.Recorded).Sum(item => item.ShareFils),
+            proceeds.Where(item => !item.Recorded).Sum(item => item.ShareFils)));
     }
+
+    [HttpGet("/organizer/activities")]
+    public async Task<IActionResult> Activities(string? view, CancellationToken token)
+    {
+        var organizer = await FindOrganizerAsync(token);
+        if (organizer is null) return Forbid();
+
+        // "review" and "booked" are the names in older links.
+        var filter = view switch
+        {
+            "you" => "you",
+            "wait" or "review" => "wait",
+            "live" or "booked" => "live",
+            _ => "all"
+        };
+        return View(new OrganizerActivitiesPage(await activities.ReadAsync(organizer.OrganizerId, token), filter));
+    }
+
+    [HttpGet("/organizer/fees")]
+    public async Task<IActionResult> Fees(CancellationToken token) =>
+        View(new OrganizerFeesPage(await SiteSettingsService.ReadRatesAsync(database, token)));
 
     [HttpGet("/organizer/requests/{id:int}")]
     public async Task<IActionResult> RequestDetails(int id, CancellationToken token)
     {
         var organizer = await FindOrganizerAsync(token);
         if (organizer is null) return Forbid();
-        var details = await ReadRequestAsync(id, organizer.OrganizerId, token);
-        return details is null ? NotFound() : View(details);
+
+        var row = (await activities.ReadAsync(organizer.OrganizerId, token)).SingleOrDefault(item => item.RequestId == id);
+        if (row is null) return NotFound();
+        var request = await database.ActivityRequests.AsNoTracking().SingleAsync(item => item.RequestId == id, token);
+        var activity = await database.Activities.AsNoTracking().SingleAsync(item => item.ActivityId == row.ActivityId, token);
+        var sessions = await database.ActivitySessions.AsNoTracking().Where(item => item.ActivityId == row.ActivityId)
+            .OrderBy(item => item.StartsAt).ToListAsync(token);
+        // The organizer sees an offer only after HobbyHub sends it.
+        var offer = await database.ActivityOffers.AsNoTracking().Where(item => item.RequestId == id)
+            .OrderByDescending(item => item.VersionNumber).FirstOrDefaultAsync(token);
+        if (offer?.SentAt is null) offer = null;
+        var bill = await Bills(organizer.OrganizerId, id).SingleOrDefaultAsync(token);
+        var canEditPayout = activity.TicketPriceFils > 0 &&
+            !await database.OrganizerPayouts.AnyAsync(payout => payout.ActivityId == activity.ActivityId, token);
+        return View(new OrganizerRequestDetails(row, activity, sessions, offer, bill?.Payment, canEditPayout,
+            request.PayoutAccountName, request.PayoutProvider, request.PayoutAccountNumber));
     }
 
     [HttpPost("/organizer/requests/{id:int}/reply")]
@@ -81,27 +85,15 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
     {
         var organizer = await FindOrganizerAsync(token);
         if (organizer is null) return Forbid();
-        var details = await ReadRequestAsync(id, organizer.OrganizerId, token);
-        if (details is null) return NotFound();
+        var owned = await database.ActivityRequests.AnyAsync(request => request.RequestId == id && database.Activities.Any(
+            activity => activity.ActivityId == request.ActivityId && activity.OrganizerId == organizer.OrganizerId), token);
+        if (!owned) return NotFound();
 
         var error = await offers.ReplyFromPortalAsync(id, offerId, decision, notes, organizer.OrganizerId, token);
         if (error is null) TempData["OfferMessage"] = "Your reply was sent to HobbyHub.";
         else TempData["OfferError"] = error;
         return RedirectToAction(nameof(RequestDetails), new { id });
     }
-
-    private Task<OrganizerRequestDetails?> ReadRequestAsync(int id, int organizerId, CancellationToken token) =>
-        (from request in database.ActivityRequests.AsNoTracking()
-         join activity in database.Activities on request.ActivityId equals activity.ActivityId
-         where request.RequestId == id && activity.OrganizerId == organizerId
-         let latest = database.ActivityOffers.Where(offer => offer.RequestId == id)
-             .OrderByDescending(offer => offer.VersionNumber).FirstOrDefault()
-         select new OrganizerRequestDetails(new OrganizerActivityRow(id, latest != null && latest.SentAt != null,
-             activity.Title, request.ReviewStatus, activity.Capacity, database.Enrollments.Count(enrollment =>
-                 enrollment.ActivityId == activity.ActivityId && enrollment.Status == "Confirmed"), request.SubmittedAt),
-             activity.Description, latest != null && latest.SentAt != null ? latest : null,
-             activity.TicketPriceFils > 0 && !database.OrganizerPayouts.Any(payout => payout.ActivityId == activity.ActivityId),
-             request.PayoutAccountName, request.PayoutProvider, request.PayoutAccountNumber)).SingleOrDefaultAsync(token);
 
     [HttpPost("/organizer/requests/{id:int}/payout-details")]
     [ValidateAntiForgeryToken]
@@ -116,10 +108,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
             select (int?)owned.ActivityId).SingleOrDefaultAsync(token);
         if (activityId is null) return NotFound();
 
-        holder = holder?.Trim();
-        provider = provider?.Trim();
-        var iban = ActivitySubmissionRules.JordanianIban(identifier);
-        if (holder is not { Length: >= 2 and <= 120 } || !holder.Any(char.IsLetter) || provider is not { Length: >= 2 and <= 100 } || iban is null)
+        if (ReadPayoutAccount(holder, provider, identifier) is not { } account)
         {
             TempData["PayoutError"] = "Enter the account holder, provider and the organizer’s Jordanian IBAN.";
             return RedirectToAction(nameof(RequestDetails), null, new { id }, "payout-details");
@@ -131,21 +120,56 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
             await database.OrganizerPayouts.AnyAsync(payout => payout.ActivityId == activityId, token))
             return Conflict("Payout details can only be updated before settlement.");
 
-        if (await settlements.IsPlatformIbanAsync(iban, id, token))
+        if (await settlements.IsPlatformIbanAsync(account.Iban, id, token))
         {
             TempData["PayoutError"] = "Enter your payout IBAN. This IBAN is used by HobbyHub to collect publication fees.";
             return RedirectToAction(nameof(RequestDetails), null, new { id }, "payout-details");
         }
 
         var request = await database.ActivityRequests.SingleAsync(row => row.RequestId == id, token);
-        request.PayoutAccountName = holder;
-        request.PayoutProvider = provider;
+        request.PayoutAccountName = account.Holder;
+        request.PayoutProvider = account.Provider;
         request.PayoutMethod = "CliQ";
-        request.PayoutAccountNumber = iban;
+        request.PayoutAccountNumber = account.Iban;
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         TempData["PayoutMessage"] = "Your receiving account was saved for this activity.";
         return RedirectToAction(nameof(RequestDetails), null, new { id }, "payout-details");
+    }
+
+    // The account in the profile only fills the form of the next activity. Each activity keeps its own confirmed account.
+    [HttpPost("/organizer/profile/payout")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SavePayoutAccount(string? holder, string? provider, string? identifier, CancellationToken token)
+    {
+        var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var organizer = await database.Organizers.SingleOrDefaultAsync(
+            row => row.IdentityUserId != null && row.IdentityUserId == accountId && row.IsActive, token);
+        if (organizer is null) return Forbid();
+
+        if (ReadPayoutAccount(holder, provider, identifier) is not { } account)
+            TempData["PayoutError"] = "Enter the account holder, the bank or wallet, and your Jordanian IBAN.";
+        else if (await settlements.IsPlatformIbanAsync(account.Iban, null, token))
+            TempData["PayoutError"] = "Enter your own IBAN. This one belongs to HobbyHub.";
+        else
+        {
+            organizer.PayoutAccountName = account.Holder;
+            organizer.PayoutProvider = account.Provider;
+            organizer.PayoutMethod = "CliQ";
+            organizer.PayoutAccountNumber = account.Iban;
+            await database.SaveChangesAsync(token);
+            TempData["PayoutMessage"] = "Your account was saved. New activities start with it.";
+        }
+        return RedirectToAction(nameof(Profile), null, null, "payout");
+    }
+
+    private static (string Holder, string Provider, string Iban)? ReadPayoutAccount(string? holder, string? provider, string? identifier)
+    {
+        holder = holder?.Trim();
+        provider = provider?.Trim();
+        var iban = ActivitySubmissionRules.JordanianIban(identifier);
+        return holder is { Length: >= 2 and <= 120 } && holder.Any(char.IsLetter) &&
+            provider is { Length: >= 2 and <= 100 } && iban is not null ? (holder, provider, iban) : null;
     }
 
     [HttpGet("/organizer/payments")]
@@ -155,7 +179,8 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         if (organizer is null) return Forbid();
         var invoices = await Bills(organizer.OrganizerId).ToListAsync(token);
         var proceeds = await settlements.ReadOrganizerProceedsAsync(organizer.OrganizerId, token);
-        return View(new OrganizerPaymentsPage(invoices, proceeds));
+        var rows = await activities.ReadAsync(organizer.OrganizerId, token);
+        return View(new OrganizerPaymentsPage(invoices, proceeds, rows.ToDictionary(row => row.ActivityId)));
     }
 
     [HttpGet("/organizer/payments/{id:int}")]
@@ -165,12 +190,37 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         if (organizer is null) return Forbid();
         var bill = await Bills(organizer.OrganizerId, id).SingleOrDefaultAsync(token);
         if (bill is null) return NotFound();
+        var paper = await papers.PublishingInvoiceAsync(id, organizer.OrganizerId, token);
+        if (paper is null) return NotFound();
         var payable = bill.Invoice?.Status is null or "Issued" &&
             !ActivityOfferService.HasExpired(bill.Offer.PublishAt, DateTime.UtcNow);
         var canCheck = payable && checkout.Enabled && PublicationCheckoutService.HasStatusReference(bill.Payment);
-        return View(new OrganizerInvoicePage(bill, payable && bill.Payment is null && checkout.CanStart(bill.Offer),
+        return View(new OrganizerInvoicePage(bill, paper, payable && bill.Payment is null && checkout.CanStart(bill.Offer),
             canCheck, canCheck && TempData["PublicationSimulationOffer"] is int approvedId && approvedId == bill.Offer.OfferId,
             payable && checkout.CanResumePayment(bill.Offer, bill.Payment)));
+    }
+
+    [HttpGet("/organizer/invoices/{id:int}")]
+    public async Task<IActionResult> Invoice(int id, CancellationToken token)
+    {
+        var organizer = await FindOrganizerAsync(token);
+        if (organizer is null) return Forbid();
+        return Paper(await papers.PublishingInvoiceAsync(id, organizer.OrganizerId, token));
+    }
+
+    [HttpGet("/organizer/statements/{activityId:int}")]
+    public async Task<IActionResult> Statement(int activityId, CancellationToken token)
+    {
+        var organizer = await FindOrganizerAsync(token);
+        if (organizer is null) return Forbid();
+        return Paper(await papers.PayoutStatementAsync(activityId, organizer.OrganizerId, token));
+    }
+
+    private IActionResult Paper(InvoicePaper? paper)
+    {
+        if (paper is null) return NotFound();
+        ViewData["Back"] = "/organizer/payments";
+        return View("~/Views/Shared/InvoicePaper.cshtml", paper);
     }
 
     [HttpPost("/organizer/payments/{id:int}")]
@@ -211,6 +261,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
     private IQueryable<OrganizerInvoiceRow> Bills(int organizerId, int? requestId = null) =>
         from request in database.ActivityRequests.AsNoTracking()
         join activity in database.Activities on request.ActivityId equals activity.ActivityId
+        join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
         where activity.OrganizerId == organizerId && (requestId == null || request.RequestId == requestId) &&
             (request.ReviewStatus == "AwaitingFees" ||
             request.ReviewStatus == "ReadyToPublish" || request.ReviewStatus == "Published")
@@ -221,7 +272,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         let payment = database.PaymentTransactions.Where(payment => invoice != null && payment.InvoiceId == invoice.InvoiceId &&
             payment.Purpose == "PublicationPayment").OrderByDescending(payment => payment.TransactionId).FirstOrDefault()
         orderby offer.RepliedAt descending
-        select new OrganizerInvoiceRow(request.RequestId, activity.Title, offer, invoice, payment);
+        select new OrganizerInvoiceRow(request.RequestId, activity.Title, offer, invoice, payment, hobby.Slug);
 
     [HttpGet("/organizer/profile")]
     public async Task<IActionResult> Profile(CancellationToken token)
@@ -281,6 +332,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         var organizer = await FindOrganizerAsync(token);
         if (organizer is null) return Forbid();
         ViewData["Organizer"] = organizer;
+        ViewData["Rates"] = await SiteSettingsService.ReadRatesAsync(database, token);
         return View("~/Views/Public/Partner.cshtml", await catalog.GetCategoriesAsync(token));
     }
 

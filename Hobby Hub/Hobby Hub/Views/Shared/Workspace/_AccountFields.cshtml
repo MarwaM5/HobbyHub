@@ -1,0 +1,7 @@
+@* The CliQ account of an organizer: holder, bank, IBAN. *@
+@model (string? Holder, string? Provider, string? Iban)
+<div class="three">
+    <div class="field"><label for="holder">Account holder</label><input id="holder" name="holder" value="@Model.Holder" maxlength="120" data-check="name" aria-describedby="holderError"><small class="err" id="holderError"></small></div>
+    <div class="field"><label for="provider">Bank or wallet</label><input id="provider" name="provider" value="@Model.Provider" maxlength="100" data-check="name" aria-describedby="providerError"><small class="err" id="providerError"></small></div>
+    <div class="field"><label for="identifier">IBAN for CliQ</label><input id="identifier" name="identifier" value="@Model.Iban" maxlength="45" placeholder="JO…" data-check="iban" autocomplete="off" aria-describedby="identifierError"><small class="err" id="identifierError"></small></div>
+</div>

@@ -72,7 +72,7 @@ The AI suggests. **The app checks, and you decide.** HobbyHub uses existing AI p
 | | Discovery | Practice ideas |
 |---|---|---|
 | **Job** | Match your answers to hobbies | Plan one small project for one session |
-| **First choice** | NVIDIA · `nemotron-3-ultra-550b-a55b` | Groq · `gpt-oss-20b` |
+| **First choice** | NVIDIA · `nemotron-3.5-super-vl-120b-a12b` | Groq · `gpt-oss-20b` |
 | **If it fails** | Groq · `gpt-oss-20b` | OpenRouter · `ernie-5.5-flash-preview` |
 | **What we check** | Every hobby is in our catalog, no repeats, nothing you said no to | 2 to 5 steps that fit inside your session time |
 | **If both fail** | Your answers stay saved and you can try again | You can try again or write your own goal |

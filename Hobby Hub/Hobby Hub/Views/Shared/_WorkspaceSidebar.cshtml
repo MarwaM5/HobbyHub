@@ -1,0 +1,72 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Hobby_Hub.ViewModels.Site.WorkspaceMenuView
+@{
+    var path = Context.Request.Path.Value ?? "";
+    // Key, label, address, icon, number waiting, other addresses that belong to the same item
+    (string Label, string Url, string Icon, int Count, string[] Also)[] Items(params (string, string, string, int, string[])[] items) => items;
+    var groups = Model.IsAdmin
+        ? new[]
+        {
+            ("Today", Items(
+                ("Dashboard", "/admin/dashboard/dashboard.html", "home", 0, []),
+                ("Requests", "/admin/requests", "inbox", Model.Waiting, []),
+                ("Messages", "/admin/messages", "mail", Model.Messages, []),
+                ("Activities", "/admin/activities/activities.html", "cal", 0, []),
+                ("Payments", "/admin/payments/payments.html", "money", 0, ["/admin/payments", "/admin/invoices"]))),
+            ("Community", Items(
+                ("Hobbies", "/admin/catalog/catalog.html", "star", 0, []),
+                ("Groups", "/admin/communities/communities.html", "group", 0, []),
+                ("People", "/admin/users/users.html", "user", 0, []))),
+            ("Website", Items(
+                ("Pages and colours", "/admin/settings/settings.html", "brush", 0, []),
+                ("Prices", "/admin/prices", "tag", 0, [])))
+        }
+        : new[]
+        {
+            ("Work", Items(
+                ("Dashboard", "/organizer", "home", 0, []),
+                ("Activities", "/organizer/activities", "cal", Model.Waiting, ["/organizer/requests"]),
+                ("Payments", "/organizer/payments", "money", 0, ["/organizer/payments", "/organizer/invoices", "/organizer/statements"]))),
+            ("Good to know", Items(("How fees work", "/organizer/fees", "help", 0, [])))
+        };
+    var home = Model.IsAdmin ? "/admin/dashboard/dashboard.html" : "/organizer";
+    // A detail page such as /organizer/requests/7 keeps its menu item selected.
+    bool IsHere(string url, string[] also) => path == url || (url != "/organizer" && path.StartsWith(url + "/")) ||
+        also.Any(start => path.StartsWith(start + "/"));
+}
+<div id="sideSlot">
+  <div class="scene" aria-hidden="true"></div>
+  <aside class="side" id="side" aria-label="Main menu">
+    <div class="sideTop">
+      <a class="sideLogo" href="@home" aria-label="HobbyHub, dashboard">
+        <img src="/shared/assets/logo/logo-icon.svg" alt=""><span translate="no">Hobby<b>Hub</b></span>
+      </a>
+      <button class="fold" type="button" data-small aria-expanded="true" aria-label="Fold the menu" title="Fold the menu">
+        <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#fold"></use></svg>
+      </button>
+    </div>
+    @if (!Model.IsAdmin)
+    {
+      <a class="hhBtn hhBtnPrimary sideNew" href="/pages/partner/partner.html" aria-current="@(path == "/pages/partner/partner.html" ? "page" : null)">
+        <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#plus"></use></svg><span>New activity</span>
+      </a>
+    }
+    <nav>
+      <i class="lens" aria-hidden="true"></i>
+      @foreach (var (title, items) in groups)
+      {
+        <section>
+          <h2>@title</h2>
+          @foreach (var item in items)
+          {
+            <a href="@item.Url" data-label="@item.Label" aria-current="@(IsHere(item.Url, item.Also) ? "page" : null)">
+              <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#@item.Icon"></use></svg><span>@item.Label</span>
+              @if (item.Count > 0) { <b class="count" aria-label="@item.Count waiting">@item.Count</b> }
+            </a>
+          }
+        </section>
+      }
+    </nav>
+  </aside>
+  <div class="shade" data-close></div>
+</div>

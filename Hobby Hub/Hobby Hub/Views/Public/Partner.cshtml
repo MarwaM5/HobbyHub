@@ -1,444 +1,129 @@
-@model System.Collections.Generic.List<Hobby_Hub.ViewModels.Catalog.CatalogCategoryViewModel>
-@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-@{ Layout = null; var organizer = (Hobby_Hub.Models.Organizer)ViewData["Organizer"]!; }<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#FFF8F1" />
-    <title>Submit an activity | HobbyHub</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="../../shared/css/base.css" rel="stylesheet" />
-    <link href="../../shared/css/components.css" rel="stylesheet" />
-    <link href="../../shared/css/layout.css" rel="stylesheet" />
-    <link href="../contact/contact.css" rel="stylesheet" />
-    <link href="partner.css" rel="stylesheet" />
-    <link href="/pages/organizer/organizer.css" rel="stylesheet" />
-  </head>
-  <body class="organizerPage" data-page="partner" data-root="../../">
-  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
-    <div class="organizerShell">
-    @await Html.PartialAsync("~/Views/Organizer/_OrganizerSidebar.cshtml")
-    <div class="organizerContent">
-    @await Html.PartialAsync("~/Views/Organizer/_OrganizerHeader.cshtml")
-    <main class="contactPage partnerWorkspace">
-      <header class="organizerHero partnerPageHeading">
-        <div><h1>New activity</h1><p>Share the activity you’d like to host.</p></div>
-      </header>
-      <ol class="partnerSubmissionSteps" aria-label="What happens after you submit">
-        <li aria-current="step"><span>1</span> Submit details</li>
-        <li><span>2</span> HobbyHub reviews</li>
-        <li><span>3</span> Get your offer</li>
-      </ol>
-      <section class="contactContent partnerFormContent">
-        <div class="contactFormCard">
-          <div class="formHeading">
-            <span class="formHeadingIcon">↗</span>
-            <div>
-              <h2>Activity request</h2>
+@* The organizer's activity form. partner.js shows one step at a time and sends the form to /pages/partner/requests. *@
+@using Hobby_Hub.Services.Activities
+@model List<Hobby_Hub.ViewModels.Catalog.CatalogCategoryViewModel>
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "New activity";
+    var organizer = (Hobby_Hub.Models.Organizer)ViewData["Organizer"]!;
+    string[] steps = ["Activity", "Dates and place", "Price and fees", "Review"];
+    string[] days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+}
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>New activity</h1><p>Four steps. You can go back and change anything before you send.</p></div></div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody wiz">
+    <section class="myPanel isPadded" id="wizBox">
+        <ol class="wizSteps">
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                <li><button type="button" data-go="@i"><b>@(i + 1)</b><span>@steps[i]</span></button></li>
+            }
+        </ol>
+        <p class="said" id="draftNote" role="status" hidden></p>
+        <form id="activityForm" data-organizer-id="@organizer.OrganizerId" novalidate>
+            <input type="hidden" name="onlineProvider" value="zoom">
+            <input type="hidden" name="name" value="@organizer.ContactName">
+            <input type="hidden" name="email" value="@organizer.Email">
+            <input type="hidden" name="businessName" value="@organizer.BusinessName">
+            <input type="hidden" name="phone" value="@organizer.Phone">
+            <input type="hidden" name="preferredContact" value="email">
+
+            <div data-step="0">
+                <fieldset class="field"><legend>What are you hosting?</legend><div class="pick">
+                    @foreach (var type in new[] { "Class", "Event", "Training" }) { <label><input type="radio" name="type" value="@type" checked="@(type == "Class")"><span>@type</span></label> }
+                </div></fieldset>
+                <div class="field"><label for="title">Name of the activity</label><input id="title" name="title" maxlength="150" placeholder="For example, Hand-built Pottery Weekend" aria-describedby="titleError"><small class="err" id="titleError"></small></div>
+                <div class="two">
+                    <div class="field"><label for="hobbyId">Hobby</label><select id="hobbyId" name="hobbyId" aria-describedby="hobbyError">
+                        <option value="">Choose a hobby</option>
+                        @foreach (var category in Model)
+                        {
+                            <optgroup label="@category.Name">@foreach (var hobby in category.Hobbies) { <option value="@hobby.Id">@hobby.Name</option> }</optgroup>
+                        }
+                    </select><small class="err" id="hobbyError"></small></div>
+                    <div class="field"><label for="level">Level</label><select id="level" name="level">@foreach (var level in new[] { "Beginner", "All levels", "Intermediate", "Advanced" }) { <option>@level</option> }</select></div>
+                </div>
+                <div class="field"><label for="description">What will people do?</label><textarea id="description" name="description" rows="4" maxlength="3000" placeholder="What they will make or try, and what to bring" aria-describedby="descriptionError"></textarea><small class="err" id="descriptionError"></small></div>
+                <div class="field"><span class="label">Cover picture, optional</span>
+                    <label class="drop"><input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp">@Html.Icon("up")<span><strong id="coverText">Choose a picture</strong><small>JPG, PNG or WebP, up to 5 MB. Without one, we use a picture of the hobby.</small></span></label>
+                    <small class="err" id="coverError"></small></div>
             </div>
-          </div>
-          <form id="contactForm" data-organizer-id="@organizer.OrganizerId" novalidate>
-            @Html.AntiForgeryToken()
-            <details class="partnerContactDisclosure">
-              <summary><span>Organizer contact details</span><span>@organizer.BusinessName</span></summary>
-            <div class="formRow">
-              <div class="fieldGroup">
-                <label for="contactName">Your name <span>*</span></label
-                ><input
-                  id="contactName" value="@organizer.ContactName" readonly
-                  name="name"
-                  type="text"
-                  placeholder="e.g. Alex Morgan"
-                  autocomplete="name"
-                  maxlength="100"
-                  required
-                /><small class="fieldError" id="nameError"></small>
-              </div>
-              <div class="fieldGroup">
-                <label for="contactEmail">Email address <span>*</span></label
-                ><input
-                  id="contactEmail" value="@organizer.Email" readonly
-                  name="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  autocomplete="email"
-                  maxlength="254"
-                  required
-                /><small class="fieldError" id="emailError"></small>
-              </div>
-            </div>
-            <input type="hidden" id="contactTopic" name="topic" value="list-activity" />
-            <fieldset id="contactBusinessFields" class="contactBusinessFields" hidden>
-              <legend class="organizerSrOnly">Organization details</legend>
-              <div class="formRow">
-                <div class="fieldGroup">
-                  <label for="contactBusinessName">Organization / business name <span>*</span></label
-                  ><input
-                    id="contactBusinessName" value="@organizer.BusinessName" readonly
-                    name="businessName"
-                    maxlength="150"
-                    autocomplete="organization"
-                  /><small class="fieldError" id="businessNameError"></small>
+
+            <div data-step="1" hidden>
+                <div class="two">
+                    <div class="field"><label for="date">First session</label><input id="date" name="date" type="date" aria-describedby="dateError"><small class="err" id="dateError"></small></div>
+                    <div class="field"><label for="endDate">Last session</label><input id="endDate" name="endDate" type="date" aria-describedby="endDateError"><small class="err" id="endDateError"></small></div>
                 </div>
-                <div class="fieldGroup">
-                  <label for="contactPhone">Contact phone <span>*</span></label
-                  ><input
-                    id="contactPhone" value="@organizer.Phone" readonly
-                    name="phone"
-                    maxlength="10"
-                    type="tel"
-                    inputmode="numeric"
-                    placeholder="0791234567"
-                    pattern="07[789][0-9]{7}"
-                    autocomplete="tel-national"
-                    aria-describedby="contactPhoneHint phoneError"
-                  />
-                  <small id="contactPhoneHint">Jordanian mobile · 10 digits · starts with 077, 078 or 079.</small>
-                  <small class="fieldError" id="phoneError" aria-live="polite"></small>
+                <fieldset class="field"><legend>On which days?</legend><div class="pick isDays">
+                    @for (var i = 0; i < days.Length; i++) { <label><input type="checkbox" name="sessionDays" value="@i"><span>@days[i]</span></label> }
+                </div><small class="err" id="daysError"></small></fieldset>
+                <div class="two">
+                    <div class="field"><label for="time">Starts at</label><input id="time" name="time" type="time" aria-describedby="timeHelp timeError"><small id="timeHelp">Amman time</small><small class="err" id="timeError"></small></div>
+                    <div class="field"><label for="endTime">Ends at</label><input id="endTime" name="endTime" type="time" aria-describedby="endTimeHelp endTimeError"><small id="endTimeHelp">Amman time</small><small class="err" id="endTimeError"></small></div>
                 </div>
-              </div>
-              <p><a href="/organizer/profile">Edit contact details in Profile →</a></p>
-            </fieldset>
-            </details>
-            <fieldset id="contactActivityFields" class="contactBusinessFields contactActivityFields" hidden>
-              <legend>Activity details</legend>
-              <div class="formRow">
-                <div class="fieldGroup">
-                  <label for="request-title">Activity title *</label
-                  ><input
-                    id="request-title"
-                    data-request-field="title"
-                    type="text"
-                    required
-                    maxlength="150"
-                  />
+                <p class="said" id="schedule" aria-live="polite"></p>
+                <fieldset class="field"><legend>Where is it?</legend><div class="pick">
+                    <label><input type="radio" name="delivery" value="inperson" checked><span>In person</span></label>
+                    <label><input type="radio" name="delivery" value="online"><span>Online</span></label>
+                </div></fieldset>
+                <div data-place="inperson">
+                    <div class="field"><label for="location">Address</label><input id="location" name="location" maxlength="300" placeholder="Venue, street and city" aria-describedby="locationHelp locationError"><small id="locationHelp">People who booked can open it in Google Maps.</small><small class="err" id="locationError"></small></div>
                 </div>
-                <div class="fieldGroup">
-                  <label for="request-type">Activity type *</label
-                  ><select id="request-type" data-request-field="type" required>
-                    <option value="Class">Class</option>
-                    <option value="Event">Event</option>
-                    <option value="Training">Training</option>
-                  </select>
-                </div>
-              </div>
-              <div class="formRow">
-                <div class="fieldGroup">
-                  <label for="request-hobbyId">Hobby *</label
-                  ><select id="request-hobbyId" data-request-field="hobbyId" required>
-                    <option value="">Choose a hobby</option>
-                  </select>
-                </div>
-                <div class="fieldGroup">
-                  <label for="request-level">Level *</label
-                  ><select id="request-level" data-request-field="level" required>
-                    <option>Beginner</option>
-                    <option>All levels</option>
-                    <option>Intermediate</option>
-                    <option>Advanced</option>
-                  </select>
-                </div>
-              </div>
-              <div class="fieldGroup">
-                <label for="request-description">Activity description *</label
-                ><textarea
-                  id="request-description"
-                  data-request-field="description"
-                  required
-                  minlength="10"
-                  maxlength="3000"
-                  rows="3"
-                ></textarea>
-              </div>
-              <div class="formRow">
-                <div class="fieldGroup">
-                  <label for="request-seats">Number of seats *</label
-                  ><input
-                    id="request-seats"
-                    data-request-field="seats"
-                    type="number"
-                    required
-                    min="1"
-                    max="100000"
-                    step="1"
-                  />
-                </div>
-                <div class="fieldGroup">
-                  <label for="request-priceJod">Price per participant (JOD) *</label
-                  ><input
-                    id="request-priceJod"
-                    data-request-field="priceJod"
-                    type="number"
-                    required
-                    min="0"
-                    step="0.001"
-                    aria-describedby="request-price-help"
-                  />
-                  <small id="request-price-help">Enter 0 for a free activity.</small>
-                </div>
-              </div>
-              <div class="formRow">
-                <div class="fieldGroup">
-                  <label for="request-duration">Activity date range (calculated)</label
-                  ><input
-                    id="request-duration"
-                    data-request-field="duration"
-                    type="text"
-                    readonly
-                    placeholder="Calculated from your dates"
-                    aria-describedby="request-duration-help"
-                  /><small id="request-duration-help"
-                    >From the first session date to the last, including days without sessions. This is
-                    separate from the publication period.</small
-                  >
-                </div>
-                <div class="fieldGroup">
-                  <label for="request-sessions">Number of sessions (calculated)</label
-                  ><input
-                    id="request-sessions"
-                    data-request-field="sessions"
-                    type="text"
-                    readonly
-                    placeholder="Calculated from dates and days"
-                    aria-describedby="request-sessions-help"
-                  /><small id="request-sessions-help"
-                    >The actual number of sessions, based on your dates and selected weekdays.</small
-                  >
-                </div>
-              </div>
-              <div class="formRow">
-                <div class="fieldGroup">
-                  <label for="request-date">First session date *</label
-                  ><input id="request-date" data-request-field="date" type="date" required />
-                </div>
-                <div class="fieldGroup">
-                  <label for="request-endDate">Last session date *</label
-                  ><input id="request-endDate" data-request-field="endDate" type="date" required />
-                </div>
-              </div>
-              <div class="formRow">
-                <div class="fieldGroup">
-                  <label for="request-time">Session start time *</label
-                  ><input id="request-time" data-request-field="time" type="time" required />
-                </div>
-                <div class="fieldGroup">
-                  <label for="request-endTime">Session end time *</label
-                  ><input id="request-endTime" data-request-field="endTime" type="time" required />
-                </div>
-              </div>
-              <fieldset class="requestDays">
-                <legend>Which days do sessions take place?</legend>
-                <div>
-                  <label><input type="checkbox" data-session-day="1" /><span>Mon</span></label
-                  ><label><input type="checkbox" data-session-day="2" /><span>Tue</span></label
-                  ><label><input type="checkbox" data-session-day="3" /><span>Wed</span></label
-                  ><label><input type="checkbox" data-session-day="4" /><span>Thu</span></label
-                  ><label><input type="checkbox" data-session-day="5" /><span>Fri</span></label
-                  ><label><input type="checkbox" data-session-day="6" /><span>Sat</span></label
-                  ><label><input type="checkbox" data-session-day="0" /><span>Sun</span></label>
-                </div>
-                <input id="request-meetingDays" data-request-field="meetingDays" type="hidden" /><small
-                  id="requestScheduleHelp"
-                  aria-live="polite"
-                  >Choose your first date, last date and session days. We’ll calculate the rest.</small
-                >
-              </fieldset>
-              <p class="requestTimeZone">All activity and publication times are Amman time (UTC+03:00).</p>
-              <div class="formRow">
-                <div class="fieldGroup">
-                  <label for="request-delivery">Delivery *</label
-                  ><select id="request-delivery" data-request-field="delivery" required>
-                    <option value="inperson">In person</option>
-                    <option value="online">Online</option>
-                  </select>
-                </div>
-                <div class="fieldGroup">
-                  <label for="request-onlineProvider">Online platform *</label
-                  ><select id="request-onlineProvider" data-request-field="onlineProvider" required>
-                    <option value="zoom" selected>Zoom</option>
-                  </select>
-                </div>
-              </div>
-              <div class="fieldGroup">
-                <label for="request-location">Venue address *</label
-                ><input
-                  id="request-location"
-                  data-request-field="location"
-                  aria-describedby="request-location-help"
-                  type="text"
-                  required
-                  maxlength="300"
-                /><small id="request-location-help">Include the venue, street and city. Enrolled participants can open it in Google Maps.</small>
-              </div>
-              <div id="requestOnlineInfo" class="requestOnlineInfo" hidden>
-                <div id="requestZoomFields" hidden>
-                  <p>
-                    Create the meeting in your Zoom account, then share its details with the admin. These
-                    details are for enrolled members.
-                  </p>
-                  <div class="fieldGroup">
-                    <label for="request-zoomUrl">Zoom meeting link *</label
-                    ><input
-                      id="request-zoomUrl"
-                      data-request-field="zoomUrl"
-                      type="url"
-                      placeholder="https://…zoom.us/j/…"
-                    />
-                  </div>
-                  <div class="formRow">
-                    <div class="fieldGroup">
-                      <label for="request-zoomMeetingId">Meeting ID *</label
-                      ><input
-                        id="request-zoomMeetingId"
-                        data-request-field="zoomMeetingId"
-                        type="text"
-                        inputmode="numeric"
-                        maxlength="11"
-                        placeholder="9–11 digits"
-                      />
+                <div data-place="online" hidden>
+                    <div class="field"><label for="zoomUrl">Zoom link</label><input id="zoomUrl" name="zoomUrl" type="url" placeholder="https://zoom.us/j/12345678901" aria-describedby="zoomUrlHelp zoomUrlError"><small id="zoomUrlHelp">Create the meeting in your Zoom account. Only people who booked can see it.</small><small class="err" id="zoomUrlError"></small></div>
+                    <div class="two">
+                        <div class="field"><label for="zoomMeetingId">Meeting ID</label><input id="zoomMeetingId" name="zoomMeetingId" inputmode="numeric" maxlength="11" placeholder="9 to 11 digits" aria-describedby="zoomIdHelp zoomIdError"><small id="zoomIdHelp">Filled in from the link when it is there.</small><small class="err" id="zoomIdError"></small></div>
+                        <div class="field"><label for="zoomPasscode">Passcode, optional</label><input id="zoomPasscode" name="zoomPasscode" maxlength="100" aria-describedby="zoomPassHelp"><small id="zoomPassHelp">Only if your meeting has one.</small></div>
                     </div>
-                    <div class="fieldGroup">
-                      <label for="request-zoomPasscode">Meeting passcode (optional)</label
-                      ><input id="request-zoomPasscode" data-request-field="zoomPasscode" maxlength="100" />
-                    </div>
-                  </div>
                 </div>
-              </div>
-              <h3>Proposed publication period</h3>
-              <p>
-                The booking deadline must be at or before the first session. Admin confirms these times with
-                you.
-              </p>
-              <div class="formRow">
-                <div class="fieldGroup">
-                  <label for="request-publishAt">Start listing *</label
-                  ><input
-                    id="request-publishAt"
-                    data-request-field="publishAt"
-                    type="datetime-local"
-                    required
-                  />
-                </div>
-                <div class="fieldGroup">
-                  <label for="request-bookingClosesAt">Close bookings *</label
-                  ><input
-                    id="request-bookingClosesAt"
-                    data-request-field="bookingClosesAt"
-                    type="datetime-local"
-                    required
-                  />
-                </div>
-              </div>
-              <label class="requestCheck"
-                ><input type="checkbox" id="requestFeatured" /> Also feature this activity on the homepage for
-                the same display period</label
-              >
-              <div id="requestFeeTotal" class="requestFeeTotal" aria-live="polite"></div>
-              <p class="requestPeriod" id="requestPeriod" aria-live="polite">
-                Choose the dates to see the calculated display period.
-              </p>
-              <div class="fieldGroup">
-                <label for="requestCover">Cover image (optional for initial review)</label
-                ><input id="requestCover" type="file" accept="image/jpeg,image/png,image/webp" /><small
-                  >JPG, PNG or WebP, up to 5 MB. The image is sent with your request for admin review.</small
-                ><img
-                  id="requestImagePreview"
-                  class="requestImagePreview"
-                  alt="Your proposed activity cover"
-                  hidden
-                />
-              </div>
-              <input type="hidden" id="requestContactMethod" value="email">
-              <fieldset id="requestPayout" class="requestFollowUp" hidden>
-                <legend>Where should your booking proceeds be paid?</legend>
-                <p>
-                  For paid activities, HobbyHub deducts the <span data-booking-commission>15%</span> booking commission and pays the remaining
-                  share to this recipient. The admin must verify the details with you first.
-                </p>
-                <div class="formRow">
-                  <div class="fieldGroup">
-                    <label for="payoutName">Account holder’s name *</label
-                    ><input id="payoutName" maxlength="120" />
-                  </div>
-                  <div class="fieldGroup">
-                    <span class="partnerFieldLabel">Receiving method</span>
-                    <p class="partnerFixedMethod">CliQ</p>
-                    <input id="payoutMethod" type="hidden" value="cliq">
-                  </div>
-                </div>
-                <div class="formRow">
-                  <div class="fieldGroup">
-                    <label for="payoutProvider">Bank or wallet provider *</label
-                    ><input id="payoutProvider" maxlength="100" placeholder="Your bank or wallet provider" />
-                  </div>
-                  <div class="fieldGroup">
-                    <label id="payoutIdentifierLabel" for="payoutIdentifier">Payout IBAN *</label
-                    ><input id="payoutIdentifier" maxlength="45" placeholder="JO…" aria-describedby="payoutHint" />
-                  </div>
-                </div>
-                <small id="payoutHint" aria-live="polite"
-                  >Enter the Jordanian IBAN where you want to receive your booking proceeds.</small
-                >
-              </fieldset>
-              <div class="requestPricing">
-                <strong>Estimated fees</strong>
-                <div id="requestTariffs" class="requestTariffs"></div>
-                <p id="requestFeePreview" aria-live="polite">Enter the ticket price to see the booking split.</p>
-              </div>
-              <label class="requestCheck partnerAgreement">
-                <input type="checkbox" id="requestTerms" required />
-                <span><strong>I understand the fees and review process.</strong>
-                <span>Paid bookings include a <span data-booking-commission>15%</span> commission. Listing and homepage fees apply where indicated. HobbyHub reviews the request with you before publication.</span></span>
-              </label>
-            </fieldset>
-            <div class="fieldGroup">
-              <label for="contactMessage">Your message / additional notes</label
-              ><textarea
-                id="contactMessage"
-                name="message"
-                maxlength="1000"
-                rows="5"
-                placeholder="Tell us a little about what you need…"
-                required
-              ></textarea>
-              <div class="messageMeta">
-                <small class="fieldError" id="messageError"></small><small id="messageCount">0 / 1000</small>
-              </div>
             </div>
-            <button class="contactSubmit" type="submit">
-              Submit activity request <span aria-hidden="true">→</span>
-            </button>
-            <p class="formPrivacy">
-              We use your contact details to respond to your enquiry.
-              <a data-route="privacy" href="../../pages/privacy/privacy.html">Privacy Policy</a>
-            </p>
-            <div
-              class="contactFormFeedback"
-              id="contactFeedback"
-              role="status"
-              aria-live="polite"
-              hidden
-            ></div>
-          </form>
+
+            <div data-step="2" hidden>
+                <div class="two">
+                    <div class="field"><label for="priceJod">Ticket price, JOD</label><input id="priceJod" name="priceJod" type="number" min="0" step="0.001" placeholder="0 for a free activity" aria-describedby="priceError"><small class="err" id="priceError"></small></div>
+                    <div class="field"><label for="seats">Number of seats</label><input id="seats" name="seats" type="number" min="1" max="100000" step="1" aria-describedby="seatsError"><small class="err" id="seatsError"></small></div>
+                </div>
+                <div class="two">
+                    <div class="field"><label for="publishAt">Show it from</label><input id="publishAt" name="publishAt" type="datetime-local" aria-describedby="publishHelp publishError"><small id="publishHelp">Amman time</small><small class="err" id="publishError"></small></div>
+                    <div class="field"><label for="bookingClosesAt">Close bookings</label><input id="bookingClosesAt" name="bookingClosesAt" type="datetime-local" aria-describedby="closeHelp closeError"><small id="closeHelp">At the first session or earlier.</small><small class="err" id="closeError"></small></div>
+                </div>
+                <label class="tick"><input type="checkbox" id="isFeatured" name="isFeatured"><span><strong>Also show it on the homepage</strong><small id="featuredHelp"></small></span></label>
+                <section class="money"><h2>What you pay and what you earn</h2><div id="rules"></div><div id="ticket"></div><h3>Your publishing fee</h3><div id="publishing"></div></section>
+                <section class="money" id="payoutBox" hidden>
+                    <h2>Where should we send your share?</h2><p>We check this account with you before the first payout.</p>
+                    <div class="two">
+                        <div class="field"><label for="payoutName">Account holder</label><input id="payoutName" name="payoutName" maxlength="120" value="@organizer.PayoutAccountName" aria-describedby="payoutNameError"><small class="err" id="payoutNameError"></small></div>
+                        <div class="field"><label for="payoutProvider">Bank or wallet</label><input id="payoutProvider" name="payoutProvider" maxlength="100" value="@organizer.PayoutProvider" aria-describedby="payoutProviderError"><small class="err" id="payoutProviderError"></small></div>
+                    </div>
+                    <div class="field"><label for="payoutIdentifier">IBAN for CliQ</label><input id="payoutIdentifier" name="payoutIdentifier" maxlength="45" placeholder="JO…" autocomplete="off" value="@ActivitySubmissionRules.JordanianIban(organizer.PayoutAccountNumber)" aria-describedby="ibanHelp ibanError"><small id="ibanHelp">JO and 28 more characters. Spaces are fine.</small><small class="err" id="ibanError"></small></div>
+                </section>
+            </div>
+
+            <div data-step="3" hidden>
+                <div class="review" id="review"></div>
+                <section class="money"><h2>What happens next, and when money moves</h2><div id="timeline"></div></section>
+                <div class="field"><label for="message">Anything HobbyHub should know? Optional</label><textarea id="message" name="message" rows="3" maxlength="1000"></textarea></div>
+                <div class="field">
+                    <label class="tick"><input type="checkbox" id="acceptedTerms" name="acceptedTerms" aria-describedby="termsError"><span><strong>I understand the fees and the review</strong><small id="termsText"></small></span></label>
+                    <small class="err" id="termsError"></small>
+                </div>
+                <p class="hint">@Html.Icon("mail")<span><span>HobbyHub answers you at</span> <b>@organizer.Email</b>. <a href="/organizer/profile">Change your details</a></span></p>
+            </div>
+
+            <p class="err" id="sendError"></p>
+            <div class="wizEnd"><button type="button" class="hhBtn isSoft" id="back">Back</button><button class="hhBtn hhBtnPrimary" id="next">Continue</button></div>
+        </form>
+        <div class="myEmpty" id="sent" tabindex="-1" hidden>
+            <h2>Sent to HobbyHub</h2><p>We review it and send you an offer. You’ll get a notification when it’s your turn.</p>
+            <div class="pair"><a class="hhBtn hhBtnPrimary" href="/organizer/activities">See your activities</a><a class="hhBtn isSoft" href="/pages/partner/partner.html">Send another one</a></div>
         </div>
-      </section>
-
-
-    </main>
-    @await Html.PartialAsync("~/Views/Organizer/_OrganizerFooter.cshtml")
-    </div>
-    </div>
-    <div id="hhModals"></div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="../../shared/js/data.js"></script>
-    <script src="../../shared/js/dataService.js"></script>
-    <script src="../../shared/js/demo-store.js"></script>
-    <script src="../../shared/js/utils.js"></script>
-    <script src="../../shared/js/components.js"></script>
-    <script type="application/json" id="partnerCatalog">@Json.Serialize(Model)</script>
-    <script src="partner.js"></script>
-  </body>
-</html>
+    </section>
+    <aside class="myPanel live" id="live" aria-label="Preview"></aside>
+</div>
+@section Scripts {
+    <script type="application/json" id="rates">@Json.Serialize(ViewData["Rates"])</script>
+    <script src="/shared/js/workspace-fees.js"></script>
+    <script src="/pages/partner/partner.js"></script>
+}
