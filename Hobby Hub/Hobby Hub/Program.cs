@@ -54,6 +54,7 @@ builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<JourneyService>();
 builder.Services.AddScoped<SiteSettingsService>();
 builder.Services.AddScoped<WorkspaceActivityService>();
+builder.Services.AddScoped<OrganizerConversationService>();
 builder.Services.AddScoped<WorkspaceStatisticsService>();
 builder.Services.AddScoped<WorkspaceMenuService>();
 builder.Services.Configure<JourneyAiOptions>(builder.Configuration.GetSection("JourneyAi"));

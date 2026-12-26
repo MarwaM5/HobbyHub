@@ -303,24 +303,31 @@ const Workspace = (() => {
 
   /* ---------- Write to HobbyHub ---------- */
   // <a data-write="subject"> opens a window. The administrator reads the message on the Messages page.
+  // With data-reply="what HobbyHub wrote" it is a reply, so the subject stays the same.
   document.addEventListener('click', (event) => {
     const writer = event.target.closest('[data-write]');
     if (!writer) return;
     event.preventDefault();
     openDrawer(false);
-    const topic = writer.dataset.write;
+    const { write: subject, reply: quote } = writer.dataset;
+    const isReply = quote !== undefined, shortest = isReply ? 2 : 10;
+    const showsMessages = /^\/organizer\/(messages|requests)/.test(location.pathname);
     sheet({
-      title: 'Write to HobbyHub',
-      body: '<p>HobbyHub reads your message on the site and answers by email.</p>' +
-        field('topic', 'About', topic, { extra: 'maxlength="150"' }) +
+      title: isReply ? 'Reply to HobbyHub' : 'Write to HobbyHub',
+      body: (isReply
+        ? quote && `<div class="quiet"><span><strong>HobbyHub</strong><br><span class="asWritten">${escapeHtml(quote)}</span></span></div>`
+        : '<p>HobbyHub answers on your Messages page and by email.</p>' + field('topic', 'About', subject, { extra: 'maxlength="150"' })) +
         field('message', 'Your message', '', { area: true, extra: 'maxlength="1000"' }),
       action: 'Send',
       async save(form) {
         const { topic, message } = form.elements;
-        if (message.value.trim().length < 10) { show(message, 'Write at least 10 letters.'); return false; }
-        await send('/pages/contact/contact.html?from=member', { topic: topic.value.trim(), message: message.value.trim() });
+        if (message.value.trim().length < shortest) { show(message, `Write at least ${shortest} letters.`); return false; }
+        await send('/pages/contact/contact.html?from=member',
+          { topic: isReply ? subject : topic.value.trim(), message: message.value.trim() });
+        const sent = isReply ? 'Your reply was sent.' : 'Sent. The answer shows on your Messages page.';
+        if (showsMessages) { reload(sent); return false; }
         closeSheet();
-        say('Sent. HobbyHub answers by email.');
+        say(sent);
         return false;
       }
     });

@@ -209,45 +209,40 @@
     form.elements.title.focus();
   }
 
-  function sendMessage(text) {
+  // One window keeps one submission ID, so sending it twice is saved once.
+  function writeForm(form, submissionId) {
     const data = new FormData();
-    data.set('text', text);
-    return send(`${url}/message`, data);
+    data.set('text', form.elements.text.value.trim());
+    data.set('submissionId', submissionId);
+    return data;
   }
 
   const windows = {
     edit: editWindow,
-    write: () => sheet({
+    write: (submissionId = crypto.randomUUID()) => sheet({
       title: 'Write to the organizer',
-      body: `<p>It is sent to ${escapeHtml(item.submitterEmail)} from HobbyHub.</p>` +
+      body: (item.portalOrganizer ? '<p>The organizer reads it on the activity’s page and gets it by email.</p>'
+        : `<p>It is sent to ${escapeHtml(item.submitterEmail)} from HobbyHub.</p>`) +
         field('text', 'Your message', `About “${item.title}”: `, { area: true, extra: 'maxlength="2000"' }),
       action: 'Send the message',
       async save(form) {
-        await sendMessage(form.elements.text.value.trim());
+        const result = await send(`${url}/message`, writeForm(form, submissionId));
         Workspace.closeSheet();
-        say('Your message was sent by email.');
+        say(result.message);
         return false;
       }
     }),
-    close: () => sheet({
+    close: (submissionId = crypto.randomUUID()) => sheet({
       title: 'Close this request?',
       body: '<p>Nothing is published and nothing has to be paid. An organizer with an account sees this on the activity’s page.</p>' +
         field('text', 'Message to the organizer', `The dates of “${item.title}” have passed, so we closed this request. You are welcome to send it again with new dates.`,
-          { area: true, help: 'It is sent by email. Leave it empty to send nothing.', extra: 'maxlength="2000" data-optional' }),
+          { area: true, help: item.portalOrganizer ? 'The organizer reads it on HobbyHub and by email. You can leave it empty.' : 'It is sent by email. Leave it empty to send nothing.', extra: 'maxlength="2000" data-optional' }),
       action: 'Close the request',
       async save(form) {
-        const text = form.elements.text.value.trim();
-        const data = new FormData();
+        const data = writeForm(form, submissionId);
         data.set('offerId', offer?.offerId ?? 0);
-        await send(`${url}/close`, data);
-        let result = 'The request is closed.';
-        if (text) {
-          // The request is already closed here, so a failed email is only mentioned.
-          try { await sendMessage(text); } catch { result = item.portalOrganizer
-            ? 'The request is closed, but the email could not be sent. The organizer still sees it on HobbyHub.'
-            : 'The request is closed, but the email could not be sent.'; }
-        }
-        reload(result);
+        const result = await send(`${url}/close`, data);
+        reload(result.message);
         return false;
       }
     }),

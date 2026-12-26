@@ -118,6 +118,19 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                     later.RequestId == offer.RequestId && later.VersionNumber > offer.VersionNumber && later.SentAt != null)
                 select new NotificationEntry { Id = offer.OfferId, At = offer.SentAt!.Value, Title = "New offer from HobbyHub",
                     Detail = row.activity.Title, Url = "/organizer/requests/" + row.request.RequestId });
+            await AddAsync(from row in requests
+                join update in database.OrganizerUpdates on row.request.RequestId equals update.RequestId
+                where update.OrganizerId == row.activity.OrganizerId
+                select new NotificationEntry { Id = update.UpdateId, At = update.CreatedAt,
+                    Title = update.Kind == OrganizerUpdate.Closed ? "Your request was closed" : "New message from HobbyHub",
+                    Detail = row.activity.Title, Url = "/organizer/requests/" + row.request.RequestId + "#updates" });
+            await AddAsync(from update in database.OrganizerUpdates
+                join organizer in database.Organizers on update.OrganizerId equals organizer.OrganizerId
+                join message in database.ContactMessages on update.ContactMessageId equals message.MessageId
+                where organizer.IdentityUserId == accountId && organizer.IsActive
+                select new NotificationEntry { Id = update.UpdateId, At = update.CreatedAt, Title = "HobbyHub answered your message",
+                    Detail = message.SubjectOrTopic == "General" ? "Contact page" : message.SubjectOrTopic,
+                    Url = "/organizer/messages#update-" + update.UpdateId });
             // The newest offer reached its last day without a published activity.
             await AddAsync(from row in requests
                 join offer in database.ActivityOffers on row.request.RequestId equals offer.RequestId
@@ -134,7 +147,10 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                 select new NotificationEntry { Id = row.request.RequestId,
                     At = database.ActivitySessions.Where(session => session.ActivityId == row.activity.ActivityId)
                         .Min(session => session.StartsAt),
-                    Title = row.request.ReviewStatus == "Declined" ? "Your request was closed" : "The dates passed before publishing",
+                    // Requests closed before OrganizerUpdates existed have no saved closing time.
+                    Title = row.request.ReviewStatus == "Declined" && !database.OrganizerUpdates.Any(update =>
+                        update.RequestId == row.request.RequestId && update.Kind == OrganizerUpdate.Closed)
+                        ? "Your request was closed" : "The dates passed before publishing",
                     Detail = row.activity.Title, Url = "/organizer/requests/" + row.request.RequestId });
             await AddAsync(from row in requests
                 join offer in database.ActivityOffers on row.request.RequestId equals offer.RequestId

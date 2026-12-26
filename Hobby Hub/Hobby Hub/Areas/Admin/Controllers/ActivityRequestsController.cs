@@ -202,13 +202,23 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     // The dates passed and nothing was paid, so the administrator closes the request.
     [HttpPost("/admin/activity-requests/{id:int}/close")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Close(int id, [FromForm] int offerId, CancellationToken cancellationToken)
-        => Result(await offers.CloseAsync(id, offerId, cancellationToken));
+    public async Task<IActionResult> Close(int id, [FromForm] int offerId, [FromForm] string? text,
+        [FromForm] Guid submissionId, CancellationToken cancellationToken)
+    {
+        text = text?.Trim() ?? "";
+        if (text != "" && ContactAnswerService.CheckText(text) is { } wrong) return Result(wrong);
+        var error = await offers.CloseAsync(id, offerId, text, submissionId, cancellationToken);
+        return error is null ? Ok(new { message = await answers.EmailClosingAsync(id, text, Request) }) : Result(error);
+    }
 
     [HttpPost("/admin/activity-requests/{id:int}/message")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Message(int id, [FromForm] string? text, CancellationToken cancellationToken)
-        => Result(await answers.WriteToOrganizerAsync(id, text, HttpContext.Request, cancellationToken));
+    public async Task<IActionResult> Message(int id, [FromForm] string? text, [FromForm] Guid submissionId,
+        CancellationToken cancellationToken)
+    {
+        var result = await answers.WriteToOrganizerAsync(id, text?.Trim() ?? "", submissionId, Request, cancellationToken);
+        return result.Succeeded ? Ok(new { message = result.Message }) : Result(result.Message);
+    }
 
     [HttpPost("/admin/activity-requests/preview-clock")]
     [ValidateAntiForgeryToken]

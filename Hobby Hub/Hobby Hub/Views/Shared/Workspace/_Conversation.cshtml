@@ -1,0 +1,13 @@
+@* The messages about one subject, oldest first, with a reply button. *@
+@model OrganizerConversation
+<div class="talk">
+    @foreach (var line in Model.Lines)
+    {
+        <div class="talkLine @(line.Update is null ? "isMine" : null)" id="@(line.Update is null ? null : $"update-{line.Update.UpdateId}")">
+            <p class="talkHead"><strong>@(line.Update is null ? "You" : line.Update.Kind == OrganizerUpdate.Closed ? "HobbyHub closed this request" : "HobbyHub")</strong>
+                <time datetime="@DateTime.SpecifyKind(line.At, DateTimeKind.Utc).ToString("O")">@WorkspaceText.DayAndTime(line.At)</time></p>
+            @if (line.Text != "") { <p class="asWritten">@line.Text</p> }
+        </div>
+    }
+</div>
+<button type="button" class="hhBtn isSoft" data-write="@Model.Subject" data-reply="@Model.LastFromHobbyHub">@Html.Icon("undo")<span>Reply</span></button>

@@ -1,0 +1,28 @@
+@* What HobbyHub and this organizer wrote to each other. *@
+@model IReadOnlyList<Hobby_Hub.ViewModels.Activities.OrganizerConversation>
+@{
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Messages";
+}
+<div class="mySky isPage isShort">
+    <div class="mySkyPicture"></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords">
+        <h1>Messages</h1><p>Your messages with HobbyHub.</p>
+        <div class="mySkyActions"><a class="hhBtn hhBtnPrimary" href="/pages/contact/contact.html" data-write="">Write to HobbyHub</a></div>
+    </div></div>
+    <canvas class="mySkyLife" aria-hidden="true"></canvas>
+</div>
+<div class="myWrap myBody">
+    @if (Model.Count == 0)
+    {
+        <section class="myPanel"><div class="myEmpty"><h2>No messages yet</h2><p>Answers and messages from HobbyHub show here.</p></div></section>
+    }
+    @foreach (var conversation in Model)
+    {
+        <article class="myPanel isPadded note">
+            <header class="noteHead"><h2>@(conversation.Subject == "General" ? "Contact page" : conversation.Subject)</h2>
+                @if (conversation.RequestId is { } requestId) { <a class="hhBtn isSoft" href="/organizer/requests/@requestId">Open the activity</a> }</header>
+            @await Html.PartialAsync("~/Views/Shared/Workspace/_Conversation.cshtml", conversation)
+        </article>
+    }
+</div>

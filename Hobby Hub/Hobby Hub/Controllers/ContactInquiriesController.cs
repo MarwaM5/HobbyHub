@@ -14,8 +14,10 @@ public class ContactInquiriesController(ApplicationDbContext database, TimeProvi
     public async Task<IActionResult> Submit([FromBody] ContactInquiryForm? form, [FromQuery] string? from,
         CancellationToken token)
     {
-        if (form is null || !ModelState.IsValid || string.IsNullOrWhiteSpace(form.Message) || form.Message.Trim().Length < 10)
-            return BadRequest(new { message = "Enter a message of at least 10 characters." });
+        // A reply from an account can be short, such as "Yes".
+        var shortest = from == "member" ? 2 : 10;
+        if (form is null || !ModelState.IsValid || string.IsNullOrWhiteSpace(form.Message) || form.Message.Trim().Length < shortest)
+            return BadRequest(new { message = $"Enter a message of at least {shortest} characters." });
 
         var body = form.Message.Trim();
         var topic = string.IsNullOrWhiteSpace(form.Topic) ? "General" : form.Topic.Trim();

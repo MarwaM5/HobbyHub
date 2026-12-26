@@ -238,9 +238,10 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         return null;
     }
 
-    // Closes a request whose first session has passed. A paid request stays open, because its money needs a decision.
-    public async Task<string?> CloseAsync(int id, int offerId, CancellationToken token)
+    // Closes a request whose first session has passed, and saves when and why for the organizer. A paid request stays open, because its money needs a decision.
+    public async Task<string?> CloseAsync(int id, int offerId, string text, Guid submissionId, CancellationToken token)
     {
+        if (submissionId == Guid.Empty) return "Refresh the page and try again.";
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
         var request = await LockRequestAsync(id, token);
         if (request is null) return "This request is no longer available.";
@@ -250,6 +251,7 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
 
         var firstSession = await database.ActivitySessions.Where(item => item.ActivityId == request.ActivityId)
             .MinAsync(item => (DateTime?)item.StartsAt, token);
+        if (firstSession is null) return "This request has no sessions, so it can’t be closed. Write to the organizer instead.";
         if (firstSession > DateTime.UtcNow) return "The first session hasn’t started. Choose new dates instead.";
 
         var invoice = await database.Invoices.SingleOrDefaultAsync(item => item.OfferId == offerId, token);
@@ -259,6 +261,14 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
 
         if (invoice?.Status == "Issued") invoice.Status = "Void";
         request.ReviewStatus = "Declined";
+        var organizerId = await database.Activities.Where(activity => activity.ActivityId == request.ActivityId)
+            .Select(activity => activity.OrganizerId).SingleAsync(token);
+        if (organizerId is not null)
+            database.OrganizerUpdates.Add(new OrganizerUpdate
+            {
+                OrganizerId = organizerId.Value, RequestId = id, Kind = OrganizerUpdate.Closed,
+                Text = text, SubmissionId = submissionId, CreatedAt = DateTime.UtcNow
+            });
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return null;

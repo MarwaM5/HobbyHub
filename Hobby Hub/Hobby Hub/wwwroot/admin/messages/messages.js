@@ -21,17 +21,19 @@
     const button = event.target.closest('[data-read]');
     if (!button) return;
     const message = messages.find((item) => String(item.id) === button.dataset.read);
+    // One window keeps one submission ID, so sending it twice is saved once.
+    const submissionId = crypto.randomUUID();
     const form = sheet({
       title: escapeHtml(message.name),
       body: `<dl class="ledger"><div><dt>Email</dt><dd>${escapeHtml(message.email)}</dd></div><div><dt>About</dt><dd>${escapeHtml(topicOf(message))}</dd></div>
-        <div><dt>Sent</dt><dd>${time(message.sentAt)}</dd></div></dl><p class="asWritten letter">${escapeHtml(message.message)}</p>` +
-        field('text', 'Your answer', '', { area: true, help: 'It is sent to their email from HobbyHub.', extra: 'maxlength="2000"' }),
+        <div><dt>Sent</dt><dd>${time(message.sentAt)}</dd></div></dl>${message.before ? `<div class="quiet"><span><strong>You wrote before</strong><br><span class="asWritten">${escapeHtml(message.before)}</span></span></div>` : ''}<p class="asWritten letter">${escapeHtml(message.message)}</p>` +
+        field('text', 'Your answer', '', { area: true, help: 'It is sent to their email. An organizer who wrote while logged in also reads it on HobbyHub.', extra: 'maxlength="2000"' }),
       action: 'Send the answer',
       second: `<button type="button" class="hhBtn isSoft" data-archive>${icon('ok')}<span>Remove from the list</span></button>`,
       async save(form) {
-        await send(`/admin/messages/${message.id}/reply`, { text: form.elements.text.value.trim() });
+        const result = await send(`/admin/messages/${message.id}/reply`, { text: form.elements.text.value.trim(), submissionId });
         Workspace.closeSheet();
-        say('Your answer was sent by email.');
+        say(result.message);
         return false;
       }
     });

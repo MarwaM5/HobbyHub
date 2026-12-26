@@ -18,7 +18,8 @@ namespace Hobby_Hub.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class OrganizerController(ApplicationDbContext database, CatalogReadService catalog,
     ActivityOfferService offers, PublicationCheckoutService checkout, OrganizerSettlementService settlements,
-    WorkspaceActivityService activities, WorkspaceStatisticsService statistics, InvoicePaperService papers) : Controller
+    WorkspaceActivityService activities, WorkspaceStatisticsService statistics, InvoicePaperService papers,
+    OrganizerConversationService conversations) : Controller
 {
     [HttpGet("/organizer")]
     public async Task<IActionResult> Dashboard(CancellationToken token)
@@ -74,8 +75,21 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         var bill = await Bills(organizer.OrganizerId, id).SingleOrDefaultAsync(token);
         var canEditPayout = activity.TicketPriceFils > 0 &&
             !await database.OrganizerPayouts.AnyAsync(payout => payout.ActivityId == activity.ActivityId, token);
+        // Another request can have the same title, so its updates stay on its own page.
+        var lines = (await conversations.ReadAsync(organizer, token))
+            .Where(item => item.Subject.Equals(activity.Title, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(item => item.Lines).Where(line => line.Update?.RequestId is null || line.Update.RequestId == id).ToList();
+        var conversation = lines.Count == 0 ? null : new OrganizerConversation(activity.Title, lines);
         return View(new OrganizerRequestDetails(row, activity, sessions, offer, bill?.Payment, canEditPayout,
-            request.PayoutAccountName, request.PayoutProvider, request.PayoutAccountNumber));
+            request.PayoutAccountName, request.PayoutProvider, request.PayoutAccountNumber, conversation));
+    }
+
+    [HttpGet("/organizer/messages")]
+    public async Task<IActionResult> Messages(CancellationToken token)
+    {
+        var organizer = await FindOrganizerAsync(token);
+        if (organizer is null) return Forbid();
+        return View(await conversations.ReadAsync(organizer, token));
     }
 
     [HttpPost("/organizer/requests/{id:int}/reply")]

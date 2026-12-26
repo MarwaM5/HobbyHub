@@ -21,6 +21,17 @@ public class DashboardController(ApplicationDbContext database, ContactAnswerSer
             .Select(message => new
             {
                 message,
+                // What HobbyHub wrote to this organizer about the same subject, just before this message.
+                Before = database.OrganizerUpdates.Where(update => update.Text != "" && update.CreatedAt < message.SubmittedAt &&
+                        database.Organizers.Any(organizer => organizer.OrganizerId == update.OrganizerId &&
+                            database.UserProfiles.Any(profile => profile.UserId == message.UserId &&
+                                profile.IdentityUserId == organizer.IdentityUserId)) &&
+                        (database.ContactMessages.Any(asked => asked.MessageId == update.ContactMessageId &&
+                             asked.SubjectOrTopic == message.SubjectOrTopic) ||
+                         database.ActivityRequests.Any(request => request.RequestId == update.RequestId &&
+                             database.Activities.Any(activity => activity.ActivityId == request.ActivityId &&
+                                 activity.Title == message.SubjectOrTopic))))
+                    .OrderByDescending(update => update.CreatedAt).Select(update => update.Text).FirstOrDefault(),
                 Profile = database.UserProfiles.Where(profile => profile.UserId == message.UserId)
                     .Select(profile => new { profile.IdentityUserId, profile.ProfileImage }).FirstOrDefault()
             }).ToListAsync(token);
@@ -28,7 +39,7 @@ public class DashboardController(ApplicationDbContext database, ContactAnswerSer
         {
             Id = row.message.MessageId, Name = row.message.SenderName, Email = row.message.SenderEmail,
             Topic = row.message.SubjectOrTopic, Message = row.message.Body, SentAt = row.message.SubmittedAt,
-            IsNew = row.message.Status == "New",
+            row.Before, IsNew = row.message.Status == "New",
             Photo = ProfilePhotoStorage.AdminUrl(row.Profile?.IdentityUserId, row.Profile?.ProfileImage)
         }));
     }
@@ -37,8 +48,8 @@ public class DashboardController(ApplicationDbContext database, ContactAnswerSer
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reply(int id, [FromBody] ContactAnswerInput? input, CancellationToken token)
     {
-        var error = await answers.AnswerAsync(id, input?.Text, Request, token);
-        return error is null ? NoContent() : BadRequest(new { message = error });
+        var result = await answers.AnswerAsync(id, input?.Text?.Trim() ?? "", input?.SubmissionId ?? Guid.Empty, Request, token);
+        return result.Succeeded ? Ok(new { message = result.Message }) : BadRequest(new { message = result.Message });
     }
 
     // The message leaves the list and stays in the database.
@@ -64,4 +75,4 @@ public class DashboardController(ApplicationDbContext database, ContactAnswerSer
 }
 
 public record ReadContactMessages(int ThroughId);
-public record ContactAnswerInput(string? Text);
+public record ContactAnswerInput(string? Text, Guid SubmissionId);

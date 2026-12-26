@@ -146,5 +146,12 @@
             }
             <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="@activity.Title">@Html.Icon("mail")<span>Ask HobbyHub</span></a>
         </div>
+        @if (Model.Conversation is not null)
+        {
+            <div class="myPanel isPadded" id="updates">
+                <h2>Messages</h2>
+                @await Html.PartialAsync("~/Views/Shared/Workspace/_Conversation.cshtml", Model.Conversation)
+            </div>
+        }
     </section>
 </div>
