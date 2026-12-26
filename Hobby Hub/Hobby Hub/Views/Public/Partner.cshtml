@@ -5,6 +5,9 @@
     Layout = "_WorkspaceLayout";
     ViewData["Title"] = "New activity";
     var organizer = (Hobby_Hub.Models.Organizer)ViewData["Organizer"]!;
+    // Hobbies this organizer hosted before. The latest one is already chosen.
+    var hobbies = Model.SelectMany(category => category.Hobbies).ToList();
+    var mine = ((List<string>)ViewData["MyHobbies"]!).Select(slug => hobbies.Find(hobby => hobby.Id == slug)).OfType<Hobby_Hub.ViewModels.Catalog.CatalogHobbyViewModel>().ToList();
     string[] steps = ["Activity", "Dates and place", "Price and fees", "Review"];
     string[] days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 }
@@ -36,13 +39,17 @@
                 </div></fieldset>
                 <div class="field"><label for="title">Name of the activity</label><input id="title" name="title" maxlength="150" placeholder="For example, Hand-built Pottery Weekend" aria-describedby="titleError"><small class="err" id="titleError"></small></div>
                 <div class="two">
-                    <div class="field"><label for="hobbyId">Hobby</label><select id="hobbyId" name="hobbyId" aria-describedby="hobbyError">
-                        <option value="">Choose a hobby</option>
-                        @foreach (var category in Model)
+                    <div class="field"><label for="hobbyId">Hobby</label><select id="hobbyId" name="hobbyId" aria-describedby="hobbyHelp hobbyError">
+                        @if (mine.Count == 0) { <option value="">Choose a hobby</option> }
+                        else
                         {
-                            <optgroup label="@category.Name">@foreach (var hobby in category.Hobbies) { <option value="@hobby.Id">@hobby.Name</option> }</optgroup>
+                            <optgroup label="Your hobbies">@foreach (var hobby in mine) { <option value="@hobby.Id">@hobby.Name</option> }</optgroup>
                         }
-                    </select><small class="err" id="hobbyError"></small></div>
+                        @foreach (var category in Model.Where(category => category.Hobbies.Except(mine).Any()))
+                        {
+                            <optgroup label="@category.Name">@foreach (var hobby in category.Hobbies.Except(mine)) { <option value="@hobby.Id">@hobby.Name</option> }</optgroup>
+                        }
+                    </select>@if (mine.Count > 0) { <small id="hobbyHelp">From your last activity. Change it if this one is different.</small> }<small class="err" id="hobbyError"></small></div>
                     <div class="field"><label for="level">Level</label><select id="level" name="level">@foreach (var level in new[] { "Beginner", "All levels", "Intermediate", "Advanced" }) { <option>@level</option> }</select></div>
                 </div>
                 <div class="field"><label for="description">What will people do?</label><textarea id="description" name="description" rows="4" maxlength="3000" placeholder="What they will make or try, and what to bring" aria-describedby="descriptionError"></textarea><small class="err" id="descriptionError"></small></div>

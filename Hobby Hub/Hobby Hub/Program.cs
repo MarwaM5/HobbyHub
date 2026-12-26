@@ -100,6 +100,10 @@ builder.Services.AddScoped<ContactAnswerService>();
 builder.Services.AddScoped<CliqCheckoutService>();
 builder.Services.AddHttpClient<CliqSandboxClient>(client => client.Timeout = TimeSpan.FromSeconds(12))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<PayPalCheckoutService>();
+builder.Services.AddScoped<PayPalPublicationService>();
+builder.Services.AddHttpClient<PayPalSandboxClient>(client => client.Timeout = TimeSpan.FromSeconds(20))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ActivityPreviewClock>();
 builder.Services.AddScoped<AdminAccountService>();

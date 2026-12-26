@@ -58,7 +58,7 @@
                 <div><strong>@bill.Title</strong><small>@bill.Number</small></div>
                 <div class="info">@(bill.IsPaid && bill.Payment!.ConfirmedAt is { } at ? $"Paid on {WorkspaceText.Day(at)}" : $"Pay before {WorkspaceText.DayAndTime(bill.Invoice?.DueAt ?? bill.Offer.PublishAt)}")</div>
                 <div class="info"><b class="cash">@WorkspaceText.Money(bill.Offer.ListingFeeFils + bill.Offer.HomepageFeeFils)</b></div>
-                <div class="pill"><span class="turn @(bill.IsPaid ? "isLive" : bill.CanStillPay ? "isYou" : null)">@(bill.IsPaid ? "Paid" : bill.CanStillPay ? "Your turn" : bill.StatusLabel)</span></div>
+                <div class="pill"><span class="turn @(bill.IsPaid ? "isLive" : bill.CanStillPay ? "isYou" : null)">@(bill.IsPaid ? $"Paid by {bill.Payment!.Method}" : bill.CanStillPay ? "Your turn" : bill.StatusLabel)</span></div>
                 <div class="acts">@if (bill.IsPaid) { <a class="hhBtn isSoft" href="/organizer/invoices/@bill.RequestId" aria-label="Receipt: @bill.Title">Receipt</a> }
                     else { <a class="hhBtn @(bill.CanStillPay ? "hhBtnPrimary" : "isSoft")" href="/organizer/payments/@bill.RequestId" aria-label="@(bill.CanStillPay ? "Pay" : "View"): @bill.Title">@(bill.CanStillPay ? "Pay" : "View")</a> }</div>
             </div>

@@ -21,7 +21,7 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
 
     // A message ID is enough to ask JoPACC about the payment, even if its first reply was incomplete.
     public static bool HasStatusReference(PaymentTransaction? payment) => payment is
-        { ExecutionMode: "Sandbox", Status: "Pending" or "Unknown", ProviderMessageId: not null };
+        { Method: "CliQ", ExecutionMode: "Sandbox", Status: "Pending" or "Unknown", ProviderMessageId: not null };
 
     private static string? RecipientIban(ActivityOffer offer) =>
         offer.ReceivingMethod == "CliQ" ? ActivitySubmissionRules.JordanianIban(offer.ReceivingAccountNumber) : null;
@@ -49,7 +49,8 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
             }
             if (invoice.Status != "Issued") return "This bill can no longer be paid.";
             var existing = await FindPaymentAsync(invoice.InvoiceId, token);
-            if (existing is null)
+            if (PayPalCheckoutService.IsUnfinished(existing)) Close(existing!, "CliQ");
+            if (existing is null or { Status: "Expired" })
             {
                 payment = new PaymentTransaction
                 {
@@ -164,7 +165,7 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
         var (request, _) = current.Value;
         var invoice = await FindInvoiceAsync(offerId, token);
         var payment = invoice is null ? null : await FindPaymentAsync(invoice.InvoiceId, token);
-        if (invoice is not { Status: "Issued" } || payment is not { Status: "Pending", ExecutionMode: "Sandbox" })
+        if (invoice is not { Status: "Issued" } || payment is not { Method: "CliQ", Status: "Pending", ExecutionMode: "Sandbox" })
             return "This bill is already closed.";
 
         if (payment.ProviderInstructionId is null || !await sandbox.IsConfirmationAcceptedAsync(payment.AmountFils,
@@ -179,6 +180,13 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return "Payment recorded. HobbyHub can now publish your activity.";
+    }
+
+    // The organizer chose the other way to pay. Only our server finishes a payment, so a closed one is never charged later.
+    internal static void Close(PaymentTransaction payment, string newMethod)
+    {
+        payment.Status = "Expired";
+        payment.FailureReason = $"The organizer chose to pay by {newMethod}.";
     }
 
     // Nothing closes automatically. The admin first checks that HobbyHub did not receive the money.
@@ -196,7 +204,7 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
 
         var invoice = await FindInvoiceAsync(offerId, token);
         var payment = invoice is null ? null : await FindPaymentAsync(invoice.InvoiceId, token);
-        if (invoice?.Status != "Issued" || payment is not { ExecutionMode: "Sandbox", Status: "Pending" or "Unknown" })
+        if (invoice?.Status != "Issued" || payment is not { ExecutionMode: "Sandbox", Status: "Created" or "Pending" or "Unknown" })
             return "This fee has no unfinished payment.";
         if (payment.StartedAt > now.AddSeconds(-20))
             return "The last request was sent a moment ago. Wait 20 seconds, then try again.";
@@ -212,7 +220,7 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
             .FromSqlInterpolated($"SELECT * FROM dbo.ActivityRequests WITH (ROWLOCK, XLOCK) WHERE RequestId = {id}")
             .SingleOrDefaultAsync(token);
 
-    private async Task<(ActivityRequest Request, ActivityOffer Offer)?> LockCurrentOfferAsync(
+    internal async Task<(ActivityRequest Request, ActivityOffer Offer)?> LockCurrentOfferAsync(
         int id, int organizerId, int offerId, CancellationToken token)
     {
         var request = await LockRequestAsync(id, token);
@@ -236,10 +244,10 @@ public class PublicationCheckoutService(ApplicationDbContext database, CliqSandb
             !ActivityOfferService.HasExpired(offer.PublishAt, DateTime.UtcNow) ? offer : null;
     }
 
-    private Task<Invoice?> FindInvoiceAsync(int offerId, CancellationToken token) =>
+    internal Task<Invoice?> FindInvoiceAsync(int offerId, CancellationToken token) =>
         database.Invoices.SingleOrDefaultAsync(invoice => invoice.OfferId == offerId, token);
 
-    private Task<PaymentTransaction?> FindPaymentAsync(int invoiceId, CancellationToken token) =>
+    internal Task<PaymentTransaction?> FindPaymentAsync(int invoiceId, CancellationToken token) =>
         database.PaymentTransactions.OrderByDescending(payment => payment.TransactionId).FirstOrDefaultAsync(
             payment => payment.InvoiceId == invoiceId && payment.Purpose == "PublicationPayment", token);
 

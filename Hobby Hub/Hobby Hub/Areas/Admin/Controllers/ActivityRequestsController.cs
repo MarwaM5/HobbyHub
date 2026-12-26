@@ -17,7 +17,7 @@ namespace Hobby_Hub.Areas.Admin.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ActivityRequestsController(ApplicationDbContext database, ActivityOfferService offers,
     ActivityPublicationService publication, ActivityPreviewClock clock, PublicationCheckoutService publicationCheckout,
-    ContactAnswerService answers) : Controller
+    PayPalSandboxClient payPal, ContactAnswerService answers) : Controller
 {
     [HttpGet("/admin/activities/records")]
     public async Task<IActionResult> Records(bool listed, CancellationToken token)
@@ -78,6 +78,10 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
                                  offerExpired = offer != null && offer.PublishAt <= now &&
                                       (request.ReviewStatus == "AwaitingReply" || request.ReviewStatus == "AwaitingFees" ||
                                           request.ReviewStatus == "ReadyToPublish"),
+                                  paidWith = (from invoice in database.Invoices
+                                      join payment in database.PaymentTransactions on invoice.InvoiceId equals payment.InvoiceId
+                                      where offer != null && invoice.OfferId == offer.OfferId && payment.Status == "Succeeded"
+                                      select payment.Method).FirstOrDefault(),
                                   request.SubmitterEmail, request.ReviewStatus
                               }).ToListAsync(cancellationToken);
         return Json(requests);
@@ -87,7 +91,7 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        var publicationCheckoutEnabled = publicationCheckout.Enabled;
+        var publicationCheckoutEnabled = publicationCheckout.Enabled || payPal.Enabled;
         var displayNow = clock.UtcNow;
         var details = await (from request in database.ActivityRequests.AsNoTracking()
                              join activity in database.Activities on request.ActivityId equals activity.ActivityId
@@ -115,6 +119,12 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
                                          payment.ExecutionMode == "Sandbox"
                                      orderby payment.TransactionId descending
                                      select payment.Status).FirstOrDefault(),
+                                 portalPaymentMethod = (from invoice in database.Invoices
+                                     join payment in database.PaymentTransactions on invoice.InvoiceId equals payment.InvoiceId
+                                     where offer != null && invoice.OfferId == offer.OfferId && payment.Purpose == "PublicationPayment" &&
+                                         payment.ExecutionMode == "Sandbox"
+                                     orderby payment.TransactionId descending
+                                     select payment.Method).FirstOrDefault(),
                                  offerExpired = offer != null && offer.PublishAt <= now &&
                                      (request.ReviewStatus == "AwaitingReply" || request.ReviewStatus == "AwaitingFees" ||
                                          request.ReviewStatus == "ReadyToPublish"),
@@ -130,7 +140,7 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
                                             orderby offer.VersionNumber descending
                                             select new
                                             {
-                                                invoice.InvoiceNumber, payment.AmountFils, payment.ExecutionMode,
+                                                invoice.InvoiceNumber, payment.AmountFils, payment.ExecutionMode, payment.Method,
                                                 payment.ConfirmedAt, TransferReference = payment.TransferReference ?? payment.ProviderInstructionId
                                             }).FirstOrDefault(),
                                  sessions = database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)

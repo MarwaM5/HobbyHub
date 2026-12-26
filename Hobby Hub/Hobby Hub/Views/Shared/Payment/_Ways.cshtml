@@ -1,0 +1,7 @@
+@* The two ways to pay. paypal.js shows the chosen one. *@
+@model PayPalOption
+<fieldset class="tillWays">
+    <legend>Choose how to pay</legend>
+    <label><input type="radio" name="payWay" value="cliq" checked="@(!Model.IsStarted)"><span translate="no">CliQ</span></label>
+    <label><input type="radio" name="payWay" value="paypal" checked="@Model.IsStarted"><span translate="no">PayPal</span></label>
+</fieldset>

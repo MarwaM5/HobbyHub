@@ -65,7 +65,7 @@ public class ActivityPublicationService(ApplicationDbContext database, IWebHostE
         if (invoice is not null && await database.PaymentTransactions.AnyAsync(payment =>
             payment.InvoiceId == invoice.InvoiceId && payment.Purpose == "PublicationPayment" &&
             (payment.ExecutionMode == "Sandbox" || payment.ExecutionMode == "Demo"), cancellationToken))
-            return "The organizer already started a CliQ payment for this fee.";
+            return "The organizer already started a payment for this fee.";
         if (invoice?.Status is "Paid" or "Void") return "This fee is already finished.";
         if (invoice is null)
         {
@@ -152,11 +152,14 @@ public class ActivityPublicationService(ApplicationDbContext database, IWebHostE
     private Task<bool> HasVerifiedReceiptAsync(int offerId, long amount, CancellationToken cancellationToken)
     {
         var allowDemo = environment.IsDevelopment() && configuration.GetValue<bool>("CliqSandbox:EnablePaymentSimulation");
+        // PayPal Sandbox itself confirmed these payments, so no simulation setting is needed.
+        var allowPayPal = environment.IsDevelopment();
         return (from invoice in database.Invoices
          join payment in database.PaymentTransactions on invoice.InvoiceId equals payment.InvoiceId
          where invoice.OfferId == offerId && invoice.Status == "Paid" &&
              payment.Purpose == "PublicationPayment" && payment.Status == "Succeeded" && payment.AmountFils == amount &&
-             (payment.ExecutionMode == "External" || payment.ExecutionMode == "Demo" && allowDemo)
+             (payment.ExecutionMode == "External" || payment.ExecutionMode == "Demo" && allowDemo ||
+                 payment.ExecutionMode == "Sandbox" && payment.Method == "PayPal" && allowPayPal)
          select payment.TransactionId).AnyAsync(cancellationToken);
     }
 }

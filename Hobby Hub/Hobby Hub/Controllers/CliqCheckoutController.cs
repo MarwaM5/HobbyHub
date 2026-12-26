@@ -9,7 +9,7 @@ namespace Hobby_Hub.Controllers;
 
 [Authorize(Roles = AccountRoles.User)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class CliqCheckoutController(CliqCheckoutService checkout, IWebHostEnvironment environment,
+public class CliqCheckoutController(CliqCheckoutService checkout, PayPalCheckoutService payPal, IWebHostEnvironment environment,
     IConfiguration configuration, ActivityPreviewClock previewClock) : Controller
 {
     [HttpPost("/pages/classes/checkout/{id:int}/cliq")]
@@ -21,6 +21,15 @@ public class CliqCheckoutController(CliqCheckoutService checkout, IWebHostEnviro
 
         var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (accountId is null) return Forbid();
+        try
+        {
+            if (await payPal.HasTakenMoneyAsync(id, accountId))
+                return Json(new CliqCheckoutStatus("review", "PayPal already took this payment. Choose PayPal to finish your booking."));
+        }
+        catch (PayPalException)
+        {
+            return Json(new CliqCheckoutStatus("review", "We can’t check your PayPal payment now. Try again in a moment, so you don’t pay twice."));
+        }
         var useLocalDemo = configuration.GetValue<bool>("CliqSandbox:UseLocalDemo");
         return Json(await checkout.StartAsync(id, accountId, TimeSpan.FromMinutes(minutes), token,
             useLocalDemo, useLocalDemo ? previewClock.UtcNow : null));

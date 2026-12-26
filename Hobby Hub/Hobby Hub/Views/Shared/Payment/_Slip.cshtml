@@ -12,6 +12,7 @@
             }
             <div class="total"><dt>Total</dt><dd>@WorkspaceText.Money(Model.TotalFils)</dd></div>
         </dl>
+        <p><span>Paid by @(Model.Method ?? "CliQ")</span>@if (Model.PaidInUsd is not null) { <br><span>PayPal amount: @Model.PaidInUsd</span> }</p>
         <span class="stamp">Paid</span>
         <p>@WorkspaceText.DayAndTime(Model.PaidAt!.Value) (<span>Amman time</span>)</p>
         @if (Model.IsTest) { <p>Test payment. No real money moved.</p> }

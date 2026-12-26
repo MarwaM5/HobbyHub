@@ -81,7 +81,7 @@ internal static class DashboardTotalsChecks
 
         // Without a browser request, the preview clock returns the real time.
         var clock = new ActivityPreviewClock(app.Environment, new HttpContextAccessor(), new EphemeralDataProtectionProvider());
-        var settlements = new OrganizerSettlementService(database, clock, new CliqSandboxClient(new HttpClient()),
+        var settlements = new OrganizerSettlementService(database, clock, new CliqSandboxClient(new HttpClient()), PayPalChecks.CreateClient(new HttpClient()),
             app.Environment, app.Configuration);
         return await settlements.ReadDashboardTotalsAsync(default);
     }

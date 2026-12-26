@@ -58,7 +58,7 @@ public record OrganizerInvoiceRow(int RequestId, string Title, ActivityOffer Off
 public record OrganizerPaymentsPage(IReadOnlyList<OrganizerInvoiceRow> Invoices, IReadOnlyList<OrganizerProceeds> Proceeds,
     IReadOnlyDictionary<int, WorkspaceActivityRow> Activities);
 
-public record OrganizerInvoicePage(OrganizerInvoiceRow Bill, InvoicePaper Paper, bool CanStart, bool CanCheck, bool CanSimulate, bool CanResume);
+public record OrganizerInvoicePage(OrganizerInvoiceRow Bill, InvoicePaper Paper, bool CanStart, bool CanCheck, bool CanSimulate, bool CanResume, PayPalOption? PayPal);
 
 // Prices the organizer reads on the fee guide and in the activity form.
 public record OrganizerFeesPage(SiteRates Rates);

@@ -19,7 +19,7 @@ namespace Hobby_Hub.Controllers;
 public class OrganizerController(ApplicationDbContext database, CatalogReadService catalog,
     ActivityOfferService offers, PublicationCheckoutService checkout, OrganizerSettlementService settlements,
     WorkspaceActivityService activities, WorkspaceStatisticsService statistics, InvoicePaperService papers,
-    OrganizerConversationService conversations) : Controller
+    OrganizerConversationService conversations, PayPalSandboxClient payPal, PayPalPublicationService payPalFees) : Controller
 {
     [HttpGet("/organizer")]
     public async Task<IActionResult> Dashboard(CancellationToken token)
@@ -241,9 +241,14 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         var payable = bill.Invoice?.Status is null or "Issued" &&
             !ActivityOfferService.HasExpired(bill.Offer.PublishAt, DateTime.UtcNow);
         var canCheck = payable && checkout.Enabled && PublicationCheckoutService.HasStatusReference(bill.Payment);
-        return View(new OrganizerInvoicePage(bill, paper, payable && bill.Payment is null && checkout.CanStart(bill.Offer),
+        // An unfinished PayPal payment does not stop CliQ. The server closes it before CliQ starts.
+        var cliqIsFree = bill.Payment is null or { Status: "Expired" } || PayPalCheckoutService.IsUnfinished(bill.Payment);
+        return View(new OrganizerInvoicePage(bill, paper, payable && cliqIsFree && checkout.CanStart(bill.Offer),
             canCheck, canCheck && TempData["PublicationSimulationOffer"] is int approvedId && approvedId == bill.Offer.OfferId,
-            payable && checkout.CanResumePayment(bill.Offer, bill.Payment)));
+            payable && checkout.CanResumePayment(bill.Offer, bill.Payment),
+            !payable || !payPal.Enabled ? null : new PayPalOption(payPal.ClientId!, $"/organizer/payments/{id}/paypal?offerId={bill.Offer.OfferId}",
+                $"/organizer/payments/{id}?paid=1", paper.TotalFils, PayPalCheckoutService.IsUnfinished(bill.Payment),
+                bill.Payment is { Method: "CliQ", Status: "Created" or "Pending" or "Unknown" })));
     }
 
     [HttpGet("/organizer/invoices/{id:int}")]
@@ -281,6 +286,19 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         switch (operation)
         {
             case "start":
+                try
+                {
+                    if (await payPalFees.HasTakenMoneyAsync(bill.Payment))
+                    {
+                        TempData["PublicationMessage"] = "PayPal already took this payment. Choose PayPal to finish it.";
+                        break;
+                    }
+                }
+                catch (PayPalException)
+                {
+                    TempData["PublicationMessage"] = "We can’t check your PayPal payment now. Try again in a moment, so you don’t pay twice.";
+                    break;
+                }
                 TempData["PublicationMessage"] = await checkout.StartAsync(id, organizer.OrganizerId, offerId, token);
                 await CheckPublicationAsync(id, organizer.OrganizerId, offerId, token, keepStartMessage: true);
                 break;
@@ -294,6 +312,23 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
                 return BadRequest();
         }
         return RedirectToAction(nameof(InvoiceDetails), new { id });
+    }
+
+    // The PayPal button calls these two. The amount always comes from the saved offer.
+    [HttpPost("/organizer/payments/{id:int}/paypal")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> StartPayPal(int id, int offerId)
+    {
+        var organizer = await FindOrganizerAsync(CancellationToken.None);
+        return organizer is null ? Forbid() : Json(await payPalFees.StartAsync(id, organizer.OrganizerId, offerId));
+    }
+
+    [HttpPost("/organizer/payments/{id:int}/paypal/finish")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> FinishPayPal(int id, int offerId)
+    {
+        var organizer = await FindOrganizerAsync(CancellationToken.None);
+        return organizer is null ? Forbid() : Json(await payPalFees.FinishAsync(id, organizer.OrganizerId, offerId));
     }
 
     private async Task CheckPublicationAsync(int id, int organizerId, int offerId, CancellationToken token,
@@ -379,6 +414,13 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         if (organizer is null) return Forbid();
         ViewData["Organizer"] = organizer;
         ViewData["Rates"] = await SiteSettingsService.ReadRatesAsync(database, token);
+        // The hobbies this organizer already hosts come first in the form, the latest one on top.
+        ViewData["MyHobbies"] = await (from activity in database.Activities
+            join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
+            where activity.OrganizerId == organizer.OrganizerId
+            group activity.ActivityId by hobby.Slug into hosted
+            orderby hosted.Max() descending
+            select hosted.Key).ToListAsync(token);
         return View("~/Views/Public/Partner.cshtml", await catalog.GetCategoriesAsync(token));
     }
 

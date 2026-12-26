@@ -116,6 +116,7 @@ public class InvoicePaperService(ApplicationDbContext database, OrganizerSettlem
 
     // A printed page is easy to pass on, so it shows only the end of the account number.
     private static string MaskAccount(string account) =>
+        account.Contains('@') ? $"{account[..1]}•••{account[account.IndexOf('@')..]}" :
         account.Length <= 8 ? account : $"{account[..2]}•• •••• {account[^4..]}";
 
     private static string Amman(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc),

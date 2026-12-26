@@ -98,7 +98,7 @@ API keys stay on the server and never reach the browser.
 HobbyHub earns in three ways: a **commission** on paid bookings (15% by default), a **listing fee** for free activities, and an optional **homepage feature** fee. The commission is saved with each booking, so changing the rate later never changes an old one.
 
 > [!IMPORTANT]
-> Payments use the **JoPACC CliQ Sandbox**, a test environment. An `Accepted` reply means the request was received, not that money moved. The final confirmation is a demo step that runs only in Development.
+> Payments use the **JoPACC CliQ Sandbox** or **PayPal Sandbox**, both test environments. PayPal takes dollars, so JOD 1 is charged as USD 1.41. For CliQ, an `Accepted` reply means the request was received, not that money moved. The final confirmation is a demo step that runs only in Development.
 
 <details>
 <summary><b>🧯 What if something goes wrong at checkout?</b></summary>
@@ -108,7 +108,7 @@ HobbyHub earns in three ways: a **commission** on paid bookings (15% by default)
 |---|---|
 | Two people want the last seat | One gets the hold, the other sees that it is full |
 | You click Pay twice | The same payment is reused, not a second one |
-| CliQ does not answer | The attempt is kept and can be resumed with the same key |
+| CliQ does not answer | The attempt is kept and can be resumed with the same key, or the payer chooses PayPal and the old attempt is closed |
 | The hold expires before confirmation | The seat is checked again before anything is confirmed |
 | The offer expires during a publication payment | An admin checks that no money arrived before closing it |
 
@@ -124,6 +124,7 @@ flowchart LR
     W --> D[("🗄️ SQL Server<br/>39 tables")]
     W --> I["🤖 AI providers<br/>NVIDIA, Groq, OpenRouter"]
     W --> P["💳 JoPACC<br/>CliQ Sandbox"]
+    W --> PP["💳 PayPal<br/>Sandbox"]
     W --> M["✉️ Email<br/>SMTP"]
     B --> O["🗺️ OpenFreeMap<br/>maps"]
     W --> G["📍 Nominatim<br/>more places"]
@@ -132,7 +133,7 @@ flowchart LR
 | Layer | Built with |
 |---|---|
 | 🏛️ Web | ASP.NET Core MVC on .NET 10, Razor views, an Admin area, JSON endpoints |
-| 🗄️ Data | Entity Framework Core (Code First, 19 migrations), SQL Server |
+| 🗄️ Data | Entity Framework Core (Code First, 20 migrations), SQL Server |
 | 🔐 Accounts | ASP.NET Core Identity with Member, Organizer and Admin roles, email confirmation, lockout |
 | 🎨 Interface | HTML, CSS and plain JavaScript, light and dark themes, English and Arabic |
 | 🗺️ Maps | MapLibre with OpenFreeMap, a file of 20,000 places in Jordan from OpenStreetMap, no API key |
@@ -178,7 +179,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), S
    }
    ```
 
-   `UseLocalDemo` lets you try checkout without JoPACC credentials.
+   `UseLocalDemo` lets you try checkout without JoPACC credentials. PayPal appears after you add `PayPalSandbox:ClientId` and `PayPalSandbox:ClientSecret`.
 
 3. In **Package Manager Console**, with **Hobby Hub** as the default project, create the database:
 

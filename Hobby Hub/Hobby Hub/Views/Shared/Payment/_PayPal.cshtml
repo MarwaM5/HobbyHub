@@ -1,0 +1,12 @@
+@* The PayPal side of the till. PayPal draws its own button inside #payPalButton. *@
+@model PayPalOption
+@using Hobby_Hub.Services.Payments
+<div class="byPayPal is-ready" id="payPal" data-client-id="@Model.ClientId" data-url="@Model.Url" data-paid-url="@Model.PaidUrl">
+    <div class="tillScreen" role="status"><small>Pay by PayPal</small><b>@WorkspaceText.Money(Model.TotalFils)</b><span class="tillLamp">Ready when you are</span></div>
+    <p class="tillNote isCalm" id="payPalNote" hidden="@(!Model.CliqIsOpen)">@(Model.CliqIsOpen ? "Your CliQ payment isn’t finished. If you pay by PayPal, we close it. You pay only once." : "")</p>
+    <div class="payPalBox">
+        <p><span>PayPal charges</span> <strong translate="no">USD @PayPalSandboxClient.UsdText(Model.TotalFils)</strong></p>
+        <small>PayPal doesn’t take dinars. JOD 1 is USD @PayPalSandboxClient.UsdPerJod.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).</small>
+        <div id="payPalButton"></div>
+    </div>
+</div>

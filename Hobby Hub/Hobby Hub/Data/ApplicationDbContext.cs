@@ -396,7 +396,7 @@ namespace Hobby_Hub.Data
             organizerPayout.ToTable("OrganizerPayouts", table =>
             {
                 table.HasCheckConstraint("CK_OrganizerPayouts_TransferMethod",
-                    "TransferMethod IN ('Bank','Wallet','CliQ')");
+                    "TransferMethod IN ('Bank','Wallet','CliQ','PayPal')");
                 table.HasCheckConstraint("CK_OrganizerPayouts_Status",
                     "Status IN ('Draft','Ready','Processing','Paid','Failed')");
                 table.HasCheckConstraint("CK_OrganizerPayouts_Amount",
@@ -455,8 +455,8 @@ namespace Hobby_Hub.Data
                     "(Purpose = 'EnrollmentPayment' AND EnrollmentId IS NOT NULL AND InvoiceId IS NULL AND PayoutId IS NULL) OR (Purpose = 'PublicationPayment' AND EnrollmentId IS NULL AND InvoiceId IS NOT NULL AND PayoutId IS NULL) OR (Purpose = 'OrganizerPayout' AND EnrollmentId IS NULL AND InvoiceId IS NULL AND PayoutId IS NOT NULL)");
                 table.HasCheckConstraint("CK_PaymentTransactions_ExecutionMode",
                     "ExecutionMode IN ('Sandbox','Demo','External')");
-                table.HasCheckConstraint("CK_PaymentTransactions_EnrollmentCliQ",
-                    "Purpose <> 'EnrollmentPayment' OR (Method = 'CliQ' AND ExecutionMode IN ('Sandbox','Demo'))");
+                table.HasCheckConstraint("CK_PaymentTransactions_EnrollmentMethod",
+                    "Purpose <> 'EnrollmentPayment' OR (Method IN ('CliQ','PayPal') AND ExecutionMode IN ('Sandbox','Demo'))");
             });
 
             paymentTransaction.HasKey(x => x.TransactionId);

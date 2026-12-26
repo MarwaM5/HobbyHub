@@ -31,6 +31,6 @@
 
 - Keep development demo data separate from the baseline catalog. Verify repeatable seeding preserves Admin edits. Archive catalog records referenced by member or payment history.
 - Keep Discovery and Journey AI provider settings separate, with server-side credentials and a tested fallback for each. Preserve the agreed usage budget and validation. Use the phase documentation for detailed behavior.
-- Use the academy's JoPACC CliQ Sandbox for the required paid checkout integration. Keep any local demo fallback clearly labeled. Preserve separate enrollment, publication fee, and payout records.
+- Use the academy's JoPACC CliQ Sandbox for the required paid checkout integration. PayPal Sandbox is the approved second way to pay, next to CliQ. Keep any local demo fallback clearly labeled. Preserve separate enrollment, publication fee, and payout records.
 - Keep the member login email read-only on Profile. A future admin email change must verify ownership of the new address.
 - Discovery must read the active SQL hobby catalog and reject archived hobbies and hobbies in archived categories.

@@ -54,10 +54,10 @@ const Fees = (() => {
     return `<ol class="when">
       ${step('Today', 'You send the activity', 'You pay nothing now.')}
       ${step('Next', 'HobbyHub sends you an offer', 'You can accept it, ask for a change or decline it.')}
-      ${sum.total ? step(`Before ${when(plan.open)}`, 'You pay the publishing fee by CliQ', `${fils(sum.total)}, after you accept the offer. The activity is not published until it arrives.`)
+      ${sum.total ? step(`Before ${when(plan.open)}`, 'You pay the publishing fee', `${fils(sum.total)}, after you accept the offer. The activity is not published until it arrives.`)
         : step('No payment', 'Nothing to pay before publishing', 'Your activity is published after you accept the offer.')}
       ${step(when(plan.open), 'Your activity goes live', sum.price ? 'Members pay HobbyHub when they book.' : 'Members can reserve a free seat.')}
-      ${sum.price ? step(`After ${day(plan.last)}`, 'HobbyHub sends you your earnings by CliQ', `${fils(sum.share)} for every paid booking, sent to your IBAN after the last session.`)
+      ${sum.price ? step(`After ${day(plan.last)}`, 'HobbyHub sends you your earnings', `${fils(sum.share)} for every paid booking, sent to your IBAN after the last session.`)
         : step(day(plan.last), 'Your last session', 'There is no payout for a free activity.')}</ol>`;
   }
 

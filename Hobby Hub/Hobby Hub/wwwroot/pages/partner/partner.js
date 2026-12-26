@@ -213,7 +213,7 @@
     if (!draft?.values?.title && !draft?.values?.description && !draft?.values?.date) return;
     for (const input of findAll('input:not([type=hidden],[type=file],[type=search]),select,textarea', form)) {
       const value = draft.values[input.name];
-      if (value === undefined) continue;
+      if (value === undefined || input.name === 'hobbyId' && !value) continue;
       if (input.name === 'sessionDays') input.checked = value.includes(Number(input.value));
       else if (input.type === 'checkbox') input.checked = value === true;
       else if (input.type === 'radio') input.checked = input.value === value;
