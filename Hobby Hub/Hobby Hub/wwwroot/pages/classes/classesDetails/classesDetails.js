@@ -79,7 +79,7 @@
    return;
   }
   if (!free) {
-   button.onclick = () => location.href = buildUrl("checkout", "?id=" + encodeURIComponent(activity.id));
+   button.onclick = () => location.href = buildUrl("checkout", "/" + encodeURIComponent(activity.id));
    return;
   }
   button.onclick = async () => {
@@ -128,6 +128,6 @@
    else {btn.innerHTML='Go to my bookings <span>→</span>';btn.disabled=false;}
    return;
   }
-  location.href=buildUrl('checkout','?id='+encodeURIComponent(activity.id)+'&u=1');
+  location.href=buildUrl('checkout','/'+encodeURIComponent(activity.id));
  });
 })();

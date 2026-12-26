@@ -12,7 +12,7 @@ const routes = {
   dashboard: "Member/Dashboard",
   profile: "Member/Profile",
   classesBrowse: "Classes/Browse",
-  checkout: "pages/classes/checkout/checkout.html",
+  checkout: "Classes/Checkout",
   journeyApp: "Journey/MyJourney",
   aiApp: "Journey/IdeaGenerator",
   home: "", // الصفحة الرئيسية هي جذر الموقع /

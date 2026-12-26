@@ -97,7 +97,7 @@ a href=#hobbyCollection
 a data-route=discover href=#
 ~~~
 
-### /pages/classes/checkout/checkout.html
+### /Classes/Checkout/{id}
 
 View: Views/Classes/Checkout.cshtml
 

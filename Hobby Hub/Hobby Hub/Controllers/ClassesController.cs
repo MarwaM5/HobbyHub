@@ -70,7 +70,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
     }
 
     [Authorize(Roles = AccountRoles.User)]
-    [HttpGet("/pages/classes/checkout/checkout.html")]
+    [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Checkout(int id, [FromServices] CliqCheckoutService payment, [FromServices] InvoicePaperService papers,
         [FromServices] PayPalSandboxClient payPal,
@@ -100,7 +100,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
             ViewData["CliqAttemptStatus"] = payPalStarted ? null : attempt?.Status;
             if (payPal.Enabled)
                 ViewData["PayPal"] = new PayPalOption(payPal.ClientId!, $"/pages/classes/checkout/{id}/paypal",
-                    $"/pages/classes/checkout/checkout.html?id={id}&paid=1", (long)(activity.PriceJod * 1000), payPalStarted,
+                    $"/Classes/Checkout/{id}?paid=1", (long)(activity.PriceJod * 1000), payPalStarted,
                     attempt is { Method: "CliQ", Status: "Created" or "Pending" or "Unknown" });
             ViewData["CliqLocalDemo"] = attempt?.ExecutionMode == "Demo" ||
                 configuration.GetValue<bool>("CliqSandbox:UseLocalDemo");

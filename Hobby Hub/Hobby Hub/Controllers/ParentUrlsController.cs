@@ -7,6 +7,7 @@ namespace Hobby_Hub.Controllers;
 public class ParentUrlsController : Controller
 {
     [HttpGet("/Classes/Details")]
+    [HttpGet("/Classes/Checkout")]
     [HttpGet("/Classes/LiveSession")]
     public IActionResult Classes() => RedirectToAction("Browse", "Classes");
 

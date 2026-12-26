@@ -11,6 +11,9 @@ public class LegacyUrlsController : Controller
     [HttpGet("/pages/classes/classesDetails/classesDetails.html")]
     public IActionResult ActivityDetails(string? id) => RedirectToAction("Details", "Classes", new { id });
 
+    [HttpGet("/pages/classes/checkout/checkout.html")]
+    public IActionResult Checkout(string? id, string? paid) => RedirectToAction("Checkout", "Classes", new { id, paid });
+
     [HttpGet("/pages/liveSession/liveSession.html")]
     public IActionResult LiveSession(string? id) => RedirectToAction("LiveSession", "Classes", new { id });
 
