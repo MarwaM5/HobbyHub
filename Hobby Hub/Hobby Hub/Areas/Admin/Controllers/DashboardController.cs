@@ -1,5 +1,6 @@
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Site;
 using Microsoft.AspNetCore.Authorization;
@@ -22,7 +23,7 @@ public class DashboardController(ApplicationDbContext database, ContactAnswerSer
             {
                 message,
                 // What HobbyHub wrote to this organizer about the same subject, just before this message.
-                Before = database.OrganizerUpdates.Where(update => update.Text != "" && update.CreatedAt < message.SubmittedAt &&
+                Before = database.OrganizerUpdates.Where(update => update.Text != "" && !update.Text.StartsWith(ActivityChanges.Mark) && update.CreatedAt < message.SubmittedAt &&
                         database.Organizers.Any(organizer => organizer.OrganizerId == update.OrganizerId &&
                             database.UserProfiles.Any(profile => profile.UserId == message.UserId &&
                                 profile.IdentityUserId == organizer.IdentityUserId)) &&

@@ -69,6 +69,11 @@
     [/^Explore the (.+) community$/, (m) => `مجتمع ${say(m[1])}`],
     [/^(.+?) (?:\||—) HobbyHub$/, (m) => `${say(m[1])} | HobbyHub`],
     [/^(.+) Hobbies$/, (m) => `هوايات ${say(m[1])}`],
+    [/^\d{1,2}(?: [A-Z][a-z]{2,3})? – \d{1,2} [A-Z][a-z]{2,3} \d{4}$/, (m) => m[0].replace(/[A-Z][a-z]{2,3}/g, (month) => MONTHS[month] || month)],
+    [/^Starts in (\d+) days$/, (m) => `تبدأ بعد ${count(+m[1], 'يوم', 'يومين', 'أيام', 'يومًا')}`],
+    [/^Starts in (\d+) h (\d+) min$/, (m) => `تبدأ بعد ${m[1]} س و${m[2]} د`],
+    [/^Starts in (\d+) min$/, (m) => `تبدأ بعد ${count(+m[1], 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة')}`],
+    [/^Ends at (\d\d:\d\d)$/, (m) => `تنتهي الساعة ${m[1]}`],
     [/^\d{1,2} [A-Z][a-z]{2,3} \d{4}(?: – \d{1,2} [A-Z][a-z]{2,3} \d{4})?$/, (m) => m[0].replace(/[A-Z][a-z]{2,3}/g, (month) => MONTHS[month] || month)],
     [/^(\d.*) \(Amman time\)$/, (m) => `${m[1].replace(/ ?am\b/g, ' صباحًا').replace(/ ?pm\b/g, ' مساءً')} (بتوقيت عمّان)`]
   ];

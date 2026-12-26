@@ -22,7 +22,7 @@ public record OrganizerActivitiesPage(IReadOnlyList<WorkspaceActivityRow> Activi
 
 public record OrganizerRequestDetails(WorkspaceActivityRow Row, Activity Activity, IReadOnlyList<ActivitySession> Sessions,
     ActivityOffer? Offer, PaymentTransaction? Payment, bool CanEditPayout, string? PayoutHolder, string? PayoutProvider,
-    string? PayoutIdentifier, OrganizerConversation? Conversation);
+    string? PayoutIdentifier, OrganizerConversation? Conversation, IReadOnlyList<ActivityChange> Changes);
 
 // Update is null when the organizer wrote the message.
 public record OrganizerMessageLine(string Subject, string Text, DateTime At, OrganizerUpdate? Update);

@@ -221,6 +221,7 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
             return "Set a future listing start and a booking deadline after it, at or before the first session.";
 
         if (invoice?.Status == "Issued") invoice.Status = "Void";
+        var before = ActivityChanges.Read(activity);
         activity.Title = form.Title.Trim();
         activity.Description = form.Description.Trim();
         activity.Capacity = form.Capacity;
@@ -232,6 +233,15 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         else if (!wasPaid)
             activity.CommissionPercent = (await SiteSettingsService.ReadRatesAsync(database, token)).DefaultCommissionPercent;
         activity.IsHomepageFeatured = form.IsHomepageFeatured;
+        // An organizer with an account sees every change next to the new offer.
+        var changes = ActivityChanges.Compare(before, ActivityChanges.Read(activity));
+        if (changes.Count > 0 && await database.Organizers.AnyAsync(owner => owner.OrganizerId == activity.OrganizerId &&
+                owner.IdentityUserId != null, token))
+            database.OrganizerUpdates.Add(new OrganizerUpdate
+            {
+                OrganizerId = activity.OrganizerId!.Value, RequestId = id, Kind = OrganizerUpdate.Message,
+                Text = ActivityChanges.ToText(changes), SubmissionId = Guid.NewGuid(), CreatedAt = now
+            });
         request.ReviewStatus = "Review";
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);

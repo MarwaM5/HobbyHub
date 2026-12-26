@@ -115,6 +115,14 @@ namespace Hobby_Hub.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<decimal?>("VenueLatitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("VenueLongitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
                     b.Property<string>("ZoomLink")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -161,6 +169,8 @@ namespace Hobby_Hub.Data.Migrations
                             t.HasCheckConstraint("CK_Activities_Status", "Status IN ('Draft','Published','Archived')");
 
                             t.HasCheckConstraint("CK_Activities_TicketPrice", "TicketPriceFils >= 0");
+
+                            t.HasCheckConstraint("CK_Activities_VenuePin", "(VenueLatitude IS NULL AND VenueLongitude IS NULL) OR (VenueLatitude BETWEEN -90 AND 90 AND VenueLongitude BETWEEN -180 AND 180 AND VenueLatitude IS NOT NULL AND VenueLongitude IS NOT NULL)");
                         });
                 });
 

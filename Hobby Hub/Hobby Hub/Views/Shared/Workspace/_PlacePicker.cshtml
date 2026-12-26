@@ -1,0 +1,16 @@
+@* The organizer chooses the place. venue-map.js writes the point in the two hidden inputs. *@
+<div class="field placePicker" data-place-picker>
+    <label for="placeSearch">Find the place</label>
+    <div class="placeFind">
+        <div class="placeBox">
+            <input id="placeSearch" type="search" maxlength="2000" autocomplete="off" placeholder="Place, street or Google Maps link" aria-describedby="placeSaid">
+            <div class="placeResults" translate="no" hidden></div>
+        </div>
+        <button type="button" class="hhBtn isSoft" data-place-find>Search</button>
+        <button type="button" class="hhBtn isSoft" data-place-here>Use my location</button>
+    </div>
+    <p class="placeSaid" id="placeSaid" role="status">Or click the place on the map.</p>
+    <div class="venueMap" dir="ltr" role="application" aria-label="Map"></div>
+    <input type="hidden" name="latitude"><input type="hidden" name="longitude">
+    <small class="err"></small>
+</div>

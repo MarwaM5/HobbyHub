@@ -42,6 +42,8 @@ public class ActivitySubmissionForm
     public bool AcceptedTerms { get; set; }
     [StringLength(1000)]
     public string? Location { get; set; }
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
     [StringLength(500)]
     public string? ZoomUrl { get; set; }
     [StringLength(11)]

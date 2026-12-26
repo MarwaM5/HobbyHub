@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Activities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -120,7 +121,8 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                     Detail = row.activity.Title, Url = "/organizer/requests/" + row.request.RequestId });
             await AddAsync(from row in requests
                 join update in database.OrganizerUpdates on row.request.RequestId equals update.RequestId
-                where update.OrganizerId == row.activity.OrganizerId
+                // The new offer has its own notification, so a saved change does not need one.
+                where update.OrganizerId == row.activity.OrganizerId && !update.Text.StartsWith(ActivityChanges.Mark)
                 select new NotificationEntry { Id = update.UpdateId, At = update.CreatedAt,
                     Title = update.Kind == OrganizerUpdate.Closed ? "Your request was closed" : "New message from HobbyHub",
                     Detail = row.activity.Title, Url = "/organizer/requests/" + row.request.RequestId + "#updates" });

@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
-    <img src="docs/readme/hero-light.svg" alt="HobbyHub. Today I want to paint, cook, stitch, climb, play. Discover a hobby, book a class near you, meet your people, and watch yourself grow." width="100%">
-  </picture>
+  <img src="docs/readme/hero-light.svg" alt="HobbyHub. Today I want to paint, cook, stitch, climb, play. Discover a hobby, book a class near you, meet your people, and watch yourself grow." width="100%">
 </p>
 
 <h3 align="center">
@@ -22,12 +19,16 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 
 ## 👀 Take the tour
 
-<img src="docs/readme/tour.svg" alt="Animated tour of the member pages: quiz, suggestions, activity details, checkout, community, goal, practice idea and dashboard" width="100%">
+<img src="docs/readme/tour.svg" alt="Animated tour of the member pages: quiz, suggestions, activity details, checkout, map, online session, community, goal, practice idea and dashboard" width="100%">
 
 <table>
 <tr>
 <td width="50%" valign="top"><h3>🔮 Discover</h3>A 23-question quiz about real activities. You get up to three hobbies, each with a reason and a small first step.</td>
 <td width="50%" valign="top"><h3>🎟️ Book</h3>Classes, trainings and events, in person or online. Your seat is held while you pay, so nobody takes it from under you.</td>
+</tr>
+<tr>
+<td valign="top"><h3>📍 Get there</h3>Every activity shows its exact place on a real map before you book, with directions in one click. No more "it is next to the bakery".</td>
+<td valign="top"><h3>🎥 Or stay home</h3>Online classes have their own page. It counts the days, and the Zoom button wakes up when the session starts.</td>
 </tr>
 <tr>
 <td valign="top"><h3>💬 Belong</h3>Every hobby has its own group. Join it, ask a question, share a small win, reply and react.</td>
@@ -37,7 +38,7 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 
 ### 📱 In your pocket, in Arabic, and in the dark
 
-<img src="docs/readme/phones.webp" alt="Five phone screens: the home page and dashboard in English, discovery and My Journey in Arabic with dark colours, and a goal page" width="100%">
+<img src="docs/readme/phones.webp" alt="Five phone screens: the home page and dashboard in English, discovery and My Journey in Arabic with dark colours, and the map of a booked class" width="100%">
 
 <p align="center"><sub>Names, classes and bookings in the pictures are sample data.</sub></p>
 
@@ -49,17 +50,17 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 
 | | Who | What they do here |
 |:-:|---|---|
-| 🙋 | **Member** | Takes the quiz, books activities, joins groups, sets goals and practises |
-| 🎨 | **Organizer** | Submits activities, answers the offer, tries prices in the fee calculator, follows bookings and payouts, prints invoices |
-| 🛡️ | **Admin** | Reviews and publishes activities, pays organizers, edits hobbies and quiz questions, changes the site’s texts, colours and prices |
+| 🙋 | **Member** | Takes the quiz, books activities, follows the map to class, joins groups, sets goals and practises |
+| 🎨 | **Organizer** | Submits activities with a pin on the map, answers the offer, writes to HobbyHub, tries prices in the fee calculator, follows bookings and payouts, prints invoices |
+| 🛡️ | **Admin** | Reviews and publishes activities, answers messages, pays organizers, edits hobbies and quiz questions, changes the site’s texts, colours and prices |
 
 ### 🎪 Behind the curtain
 
-<img src="docs/readme/tour-work.svg" alt="Animated tour of the organizer and admin pages: new activity, review, offer, fee, organizer dashboard, admin dashboard, website editor, and Arabic in dark mode" width="100%">
+<img src="docs/readme/tour-work.svg" alt="Animated tour of the organizer and admin pages: new activity, choosing the place on a map, review, offer, messages, fee, organizer dashboard, admin dashboard, website editor, and Arabic in dark mode" width="100%">
 
 <table>
 <tr>
-<td width="50%" valign="top"><h3>🎨 For organizers</h3>One page says what to do next and where the money is. Fees are explained before anything is sent, and every invoice prints on one clean page.</td>
+<td width="50%" valign="top"><h3>🎨 For organizers</h3>One page says what to do next and where the money is. Questions and answers with HobbyHub stay beside the activity, fees are explained before anything is sent, and every invoice prints on one clean page.</td>
 <td width="50%" valign="top"><h3>🛡️ For admins</h3>Edit the website beside a preview, reorder the quiz, set prices and pay organizers. No code needed, and unsafe values are refused.</td>
 </tr>
 </table>
@@ -120,18 +121,21 @@ HobbyHub earns in three ways: a **commission** on paid bookings (15% by default)
 ```mermaid
 flowchart LR
     B["🌐 Browser<br/>Razor pages, CSS, JavaScript"] --> W["🏛️ HobbyHub<br/>ASP.NET Core MVC, .NET 10"]
-    W --> D[("🗄️ SQL Server<br/>38 tables")]
+    W --> D[("🗄️ SQL Server<br/>39 tables")]
     W --> I["🤖 AI providers<br/>NVIDIA, Groq, OpenRouter"]
     W --> P["💳 JoPACC<br/>CliQ Sandbox"]
     W --> M["✉️ Email<br/>SMTP"]
+    B --> O["🗺️ OpenFreeMap<br/>maps"]
+    W --> G["📍 Nominatim<br/>more places"]
 ```
 
 | Layer | Built with |
 |---|---|
 | 🏛️ Web | ASP.NET Core MVC on .NET 10, Razor views, an Admin area, JSON endpoints |
-| 🗄️ Data | Entity Framework Core (Code First, 17 migrations), SQL Server |
+| 🗄️ Data | Entity Framework Core (Code First, 19 migrations), SQL Server |
 | 🔐 Accounts | ASP.NET Core Identity with Member, Organizer and Admin roles, email confirmation, lockout |
 | 🎨 Interface | HTML, CSS and plain JavaScript, light and dark themes, English and Arabic |
+| 🗺️ Maps | MapLibre with OpenFreeMap, a file of 20,000 places in Jordan from OpenStreetMap, no API key |
 | ✉️ Email | MailKit |
 
 | Where to look | What is there |
@@ -224,6 +228,7 @@ They cover submission rules, CliQ requests, amounts and retries, and practice go
 <img src="docs/readme/stitch.svg" alt="" width="100%">
 
 <p align="center">
-  Made in Jordan 🇯🇴 by <b>Marwa Waleed Albadarneh</b><br>as a graduation project at <b>Orange Coding Academy</b><br>
+  Made in Jordan 🇯🇴 by <b>Marwa Waleed Albadarneh</b><br>as a graduation project at <b>Orange Coding Academy</b>, Cohort 6<br>
+  <sub>With thanks to my coaches, Batool Aldalki and Anfal Dherat, and the academy manager, Mohammad Freihat.</sub><br>
   <sub>Every hobby starts with one small try.</sub>
 </p>

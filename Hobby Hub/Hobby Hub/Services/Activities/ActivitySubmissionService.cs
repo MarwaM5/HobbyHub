@@ -59,6 +59,7 @@ public class ActivitySubmissionService(ApplicationDbContext database)
             Level = form.Level == "All levels" ? "AllLevels" : form.Level, ActivityType = form.Type, Capacity = form.Seats,
             TicketPriceFils = (long)(form.PriceJod!.Value * 1000), CommissionPercent = paid ? rates.DefaultCommissionPercent : 0,
             Delivery = online ? "Online" : "InPerson", VenueAddress = online ? null : form.Location?.Trim(),
+            VenueLatitude = online ? null : form.Latitude, VenueLongitude = online ? null : form.Longitude,
             ZoomLink = online ? form.ZoomUrl : null, ZoomMeetingId = online ? form.ZoomMeetingId : null,
             ZoomPasscode = online ? form.ZoomPasscode : null, IsHomepageFeatured = form.IsFeatured,
             PublishAt = publication, BookingClosesAt = deadline, Status = "Draft", CreatedAt = now

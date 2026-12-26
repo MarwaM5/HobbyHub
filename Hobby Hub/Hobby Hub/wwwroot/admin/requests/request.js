@@ -43,6 +43,7 @@
   function showDetails() {
     const row = (label, value) => value ? `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>` : '';
     const link = /^https:\/\//.test(item.zoomLink || '') ? `<div><dt>Zoom link</dt><dd><a href="${escapeHtml(item.zoomLink)}" target="_blank" rel="noopener">Open the meeting</a></dd></div>` : '';
+    const pin = item.venueLatitude == null ? '' : `<div><dt>On the map</dt><dd><a href="https://www.google.com/maps/search/?api=1&query=${item.venueLatitude},${item.venueLongitude}" target="_blank" rel="noopener">Open the map</a></dd></div>`;
     const cover = item.coverImage?.startsWith('/activity-covers/') ? item.coverImage : box.dataset.picture;
     const sessions = item.sessions;
     // A published activity keeps its details. A request can change until the organizer accepts the offer.
@@ -55,7 +56,7 @@
         ${row('Type', item.activityType)}${row('Level', item.level === 'AllLevels' ? 'All levels' : item.level)}
         ${row('Hobby', item.hobby)}${row('Sessions', sessionText())}
         ${row('First session', time(sessions[0]?.startsAt))}${row('Last session ends', time(sessions.at(-1)?.endsAt))}
-        ${row('Place', item.delivery === 'Online' ? 'Online' : item.venueAddress)}${link}
+        ${row('Place', item.delivery === 'Online' ? 'Online' : item.venueAddress)}${pin}${link}
         ${row('Meeting ID', item.zoomMeetingId)}${row('Passcode', item.zoomPasscode)}
         ${row('Show it from', time(item.publishAt))}${row('Close bookings', time(item.bookingClosesAt))}
         ${row('Homepage', item.isHomepageFeatured ? 'Yes' : 'No')}
@@ -169,12 +170,22 @@
         ${priceFils ? '<a class="hhBtn hhBtnPrimary" href="/admin/payments/payments.html">See payments</a>' : ''}`;
     }
   };
-  const part = item.offerExpired ? 'expired' : { AwaitingReply: 'reply', AwaitingFees: 'payment', ReadyToPublish: 'publish', Published: 'published' }[item.reviewStatus] || 'prepare';
+  const part = () => item.offerExpired ? 'expired' : { AwaitingReply: 'reply', AwaitingFees: 'payment', ReadyToPublish: 'publish', Published: 'published' }[item.reviewStatus] || 'prepare';
+
+  // The dates can pass while this page is open. Then the card changes to "Choose new dates".
+  function datesJustPassed() {
+    const passed = (value) => Boolean(value) && utc(value) <= new Date();
+    const waiting = ['AwaitingReply', 'AwaitingFees', 'ReadyToPublish'].includes(item.reviewStatus);
+    const before = item.listingStartPassed || item.offerExpired;
+    item.listingStartPassed ||= passed(item.publishAt);
+    item.offerExpired ||= waiting && passed(offer?.publishAt);
+    return !before && (waiting ? item.offerExpired : item.listingStartPassed);
+  }
 
   function showNext() {
     const receipt = item.receipt ? `<h3>Publishing fee</h3><p>${fils(item.receipt.amountFils)}, paid on ${time(item.receipt.confirmedAt)}</p>
       <a class="hhBtn isSoft" href="/admin/invoices/fee/${id}">Open receipt</a>` : '';
-    next.innerHTML = parts[part]() + lastReply() + receipt + '<small class="err" id="stepError"></small>';
+    next.innerHTML = parts[part()]() + lastReply() + receipt + '<small class="err" id="stepError"></small>';
   }
 
   /* ---------- Windows ---------- */
@@ -315,7 +326,8 @@
     const button = event.target.closest('[data-do]');
     if (!button) return;
     const name = button.dataset.do;
-    if (quick[name]) run(button, quick[name]);
+    if (quick[name] && datesJustPassed()) showNext();
+    else if (quick[name]) run(button, quick[name]);
     else windows[name]();
   });
   find('#closeForm')?.addEventListener('submit', (event) => {

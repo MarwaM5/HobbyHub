@@ -14,10 +14,14 @@
     var payoutIban = ActivitySubmissionRules.JordanianIban(Model.PayoutIdentifier);
     var payoutError = TempData["PayoutError"] as string;
     var when = row.FirstSession is { } first ? WorkspaceText.DayAndTime(first) : "";
+    var needsPin = activity is { Delivery: "InPerson", VenueLatitude: null } && row.LastSession > DateTime.UtcNow;
     var place = activity.Delivery == "Online" ? "Online" : activity.VenueAddress;
     // What the organizer receives from one ticket, with the percentage of this offer.
     var percent = offer?.CommissionPercent ?? activity.CommissionPercent;
     var price = offer?.TicketPriceFils ?? activity.TicketPriceFils;
+    // A changed line has the same colour as the list of changes.
+    ViewData["Changes"] = Model.Changes;
+    string? Mark(string field) => Model.Changes.Any(change => change.Field == field) ? "isChanged" : null;
     var kept = Hobby_Hub.Services.Payments.OrganizerSettlementService.Commission(price, percent);
 }
 <div class="mySky isPage isShort">
@@ -34,18 +38,34 @@
         <div class="myPanel isPadded">
             <img class="cover" src="@(activity.CoverImage ?? WorkspaceText.Picture(row.HobbySlug))" alt="">
             <h2>The activity</h2>
-            <p class="asWritten">@activity.Description</p>
+            <p class="asWritten @Mark(ActivityChanges.Description)">@activity.Description</p>
             <dl class="about">
-                <div><dt>Price</dt><dd>@(price > 0 ? WorkspaceText.Money(price) : "Free")</dd></div>
-                <div><dt>Seats</dt><dd>@activity.Capacity</dd></div>
+                <div class="@Mark("Price")"><dt>Price</dt><dd>@(price > 0 ? WorkspaceText.Money(price) : "Free")</dd></div>
+                <div class="@Mark("Seats")"><dt>Seats</dt><dd>@activity.Capacity</dd></div>
                 <div><dt>Type and level</dt><dd><span>@activity.ActivityType</span>, <span>@(activity.Level == "AllLevels" ? "All levels" : activity.Level)</span></dd></div>
                 <div><dt>Sessions</dt><dd>@(Model.Sessions.Count == 1 ? "1 session" : $"{Model.Sessions.Count} sessions")</dd></div>
                 <div><dt>First session</dt><dd>@when</dd></div>
                 <div><dt>Last session ends</dt><dd>@(row.LastSession is { } last ? WorkspaceText.DayAndTime(last) : "")</dd></div>
-                <div><dt>Place</dt><dd>@place</dd></div>
+                <div><dt>Place</dt><dd><span>@place</span>@if (activity.VenueLatitude is not null) { <br><a href="@VenuePlace.MapLink(activity.VenueLatitude, activity.VenueLongitude, "")" target="_blank" rel="noopener noreferrer">Open directions ↗</a> }
+                    @if (activity.Delivery == "Online" && ActivitySubmissionRules.HasValidZoomDetails(activity.ZoomLink, activity.ZoomMeetingId)) { <br><a href="@activity.ZoomLink" target="_blank" rel="noopener noreferrer">Open your Zoom meeting ↗</a> }</dd></div>
                 <div><dt>Sent to HobbyHub</dt><dd>@WorkspaceText.Day(row.SubmittedAt)</dd></div>
             </dl>
         </div>
+        @if (TempData["PlaceMessage"] is string placeMessage) { <p class="said" id="place" role="status">@Html.Icon("ok")<span>@placeMessage</span></p> }
+        @if (!needsPin && TempData["PlaceError"] is string placeRefused) { <p class="said isWrong" id="place" role="alert">@Html.Icon("warn")<span>@placeRefused</span></p> }
+        @if (needsPin)
+        {
+            <div class="myPanel isPadded formBox" id="place">
+                <h2>Add the place on the map</h2>
+                <p>People see this place before they book. You can set it once.</p>
+                @if (TempData["PlaceError"] is string placeError) { <p class="said isWrong" role="alert">@Html.Icon("warn")<span>@placeError</span></p> }
+                <form method="post" action="/organizer/requests/@row.RequestId/place">
+                    @Html.AntiForgeryToken()
+                    @await Html.PartialAsync("~/Views/Shared/Workspace/_PlacePicker.cshtml")
+                    <div class="formEnd"><button class="hhBtn hhBtnPrimary">Save the place</button></div>
+                </form>
+            </div>
+        }
         @if (Model.CanEditPayout)
         {
             <div class="myPanel isPadded formBox" id="payout-details">
@@ -79,6 +99,7 @@
             else if (replying)
             {
                 <h2>Reply to your offer</h2>
+                @await Html.PartialAsync("~/Views/Organizer/_Changes.cshtml", Model.Changes)
                 @if (price > 0)
                 {
                     <p>For every <b>@WorkspaceText.Money(price)</b> ticket, you receive <strong>@WorkspaceText.Money(price - kept)</strong> and HobbyHub keeps <span>@WorkspaceText.Money(kept)</span> (@percent.ToString("0.##")%).</p>
@@ -100,7 +121,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="offerId" value="@offer!.OfferId">
                     <input type="hidden" name="decision" value="ChangesRequested">
-                    <div class="field"><label for="offerNotes">What should we change?</label><textarea id="offerNotes" name="notes" rows="3" maxlength="300" data-check="text" aria-describedby="offerNotesError"></textarea><small class="err" id="offerNotesError"></small></div>
+                    <div class="field"><p class="askNote">We prepare a new offer with your change. This one closes.</p><label for="offerNotes">What should we change?</label><textarea id="offerNotes" name="notes" rows="3" maxlength="300" data-check="text" aria-describedby="offerNotesError"></textarea><small class="err" id="offerNotesError"></small></div>
                     <button class="hhBtn hhBtnPrimary">Send to HobbyHub</button>
                 </form>
                 <form id="decline" action="/organizer/requests/@row.RequestId/reply" method="post">
@@ -120,6 +141,7 @@
             else
             {
                 <h2>@WorkspaceText.NextStep(row, false)</h2>
+                @await Html.PartialAsync("~/Views/Organizer/_Changes.cshtml", Model.Changes)
                 @if (WorkspaceText.WhyStopped(row) is { } reason) { <p>@reason</p> }
                 @if (row.IsFeePaid && (row.HasMissedSession || row.IsExpired))
                 {
@@ -144,7 +166,12 @@
                 @if (offer is not null && row.Stage is 2 or 3) { @await Html.PartialAsync("~/Views/Organizer/_OfferTerms.cshtml", offer) }
                 @if (Model.Payment is { Status: "Succeeded" }) { <a class="hhBtn isSoft" href="/organizer/invoices/@row.RequestId">Publishing fee receipt</a> }
             }
-            <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="@activity.Title">@Html.Icon("mail")<span>Ask HobbyHub</span></a>
+            @* While an offer waits, the three buttons are the answers. A question is not an answer, so it is a small link. *@
+            @if (replying)
+            {
+                <p class="askFirst"><span>Not sure yet?</span> <a href="/pages/contact/contact.html" data-write="@activity.Title">Send us a question</a><br><small>A question doesn’t accept or decline the offer.</small></p>
+            }
+            else { <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="@activity.Title">@Html.Icon("mail")<span>Write to HobbyHub</span></a> }
         </div>
         @if (Model.Conversation is not null)
         {
@@ -155,3 +182,8 @@
         }
     </section>
 </div>
+@if (needsPin)
+{
+    @section Styles { @await Html.PartialAsync("~/Views/Shared/_MapFiles.cshtml") }
+    @section Scripts { <script type="module">VenueMap.choose(document.querySelector('[data-place-picker]'));</script> }
+}

@@ -15,6 +15,9 @@ namespace Hobby_Hub.Models
         public decimal CommissionPercent { get; set; }
         public string Delivery { get; set; } = string.Empty;
         public string? VenueAddress { get; set; }
+        // The pin on the map. Older activities and online activities have none.
+        public decimal? VenueLatitude { get; set; }
+        public decimal? VenueLongitude { get; set; }
         public string? ZoomLink { get; set; }
         public string? ZoomMeetingId { get; set; }
         public string? ZoomPasscode { get; set; }

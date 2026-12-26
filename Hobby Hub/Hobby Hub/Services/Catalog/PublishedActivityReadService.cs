@@ -61,7 +61,9 @@ public class PublishedActivityReadService(ApplicationDbContext database, Activit
                 activity.Capacity - reserved.Count(enrollment => enrollment.ActivityId == activity.ActivityId),
                 database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
                     .OrderBy(session => session.StartsAt)
-                    .Select(session => new ActivitySessionViewModel(session.StartsAt, session.EndsAt)).ToList(), enrolled))
+                    .Select(session => new ActivitySessionViewModel(session.StartsAt, session.EndsAt)).ToList(), enrolled,
+                // Everyone sees the place before booking. The Zoom details stay in GetOnlineSessionAsync.
+                activity.VenueLatitude, activity.VenueLongitude))
             .SingleOrDefaultAsync(cancellationToken);
     }
 

@@ -1,0 +1,17 @@
+@* What HobbyHub changed after the organizer sent the activity or answered the last offer. *@
+@using Hobby_Hub.Services.Activities
+@model IReadOnlyList<ActivityChange>
+@if (Model.Count > 0)
+{
+    <div class="changes" id="changes">
+        <h3>@Html.Icon("brush")<span>HobbyHub changed this</span></h3>
+        <dl>
+            @foreach (var change in Model)
+            {
+                <div><dt>@change.Field</dt>
+                    @if (change.Field == ActivityChanges.Description) { <dd><ins>There is a new text. Read it on this page.</ins></dd> }
+                    else { <dd><ins>@change.After</ins> <small><span>Before:</span> <del>@change.Before</del></small></dd> }</div>
+            }
+        </dl>
+    </div>
+}

@@ -1,3 +1,4 @@
+using Hobby_Hub.Models;
 using Hobby_Hub.Services.Activities;
 using Hobby_Hub.ViewModels.Activities;
 
@@ -5,7 +6,7 @@ var form = new ActivitySubmissionForm
 {
     Date = new(2030, 6, 6), EndDate = new(2030, 6, 13), Time = new(14, 0), EndTime = new(15, 0),
     SessionDays = [4], AcceptedTerms = true, Type = "Class", Level = "Beginner",
-    PreferredContact = "email", Delivery = "inperson", Location = "Studio", PriceJod = 0
+    PreferredContact = "email", Delivery = "inperson", Location = "Studio", Latitude = 31.951569m, Longitude = 35.923963m, PriceJod = 0
 };
 void Require(bool match, string test)
 {
@@ -16,6 +17,35 @@ Require(sessions.Count == 2 && sessions[0].StartsAt == new DateTime(2030, 6, 6, 
 form.SessionDays = [1];
 Require(ActivitySubmissionRules.MakeSessions(form).Count == 0, "Session endpoints must match weekdays");
 Require(ActivitySubmissionRules.Validate(form) is null, "Free venue activity");
+form.Latitude = null;
+Require(ActivitySubmissionRules.Validate(form) == VenuePlace.Missing, "A venue needs a pin");
+form.Latitude = 48.8584m; form.Longitude = 2.2945m;
+Require(ActivitySubmissionRules.Validate(form) == VenuePlace.Missing, "Reject a pin outside Jordan");
+form.Latitude = 31.951569m; form.Longitude = 35.923963m;
+Require(VenuePlace.MapLink(form.Latitude, form.Longitude, "").EndsWith("destination=31.951569,35.923963"), "Directions go to the pin");
+Console.WriteLine("PASS: the venue pin is required, stays inside Jordan, and gives the directions.");
+(decimal, decimal)? PointIn(string link) => GoogleMapsLink.Point(new Uri(link));
+Require(PointIn("https://www.google.com/maps/place/Firefly/@31.9,35.9,17z/data=!8m2!3d31.9503924!4d35.9238893") == (31.950392m, 35.923889m), "The pin of the link wins over the view");
+Require(PointIn("https://www.google.com/maps?q=31.95,35.92") == (31.95m, 35.92m), "A link with coordinates");
+Require(PointIn("https://www.google.com/maps/place/City+Mall/@31.9,35.9,17z") is null &&
+    GoogleMapsLink.PlaceName(new("https://www.google.com/maps/place/City+Mall/@31.9,35.9,17z")) == "City Mall", "A link without a pin is searched by its name");
+Require(GoogleMapsLink.Coordinates("31.9543, 35.9218") == (31.9543m, 35.9218m) && GoogleMapsLink.Coordinates("Street 12") is null, "Copied coordinates");
+Require(!GoogleMapsLink.IsGoogle(new("https://google.com.example.test/maps")) && !GoogleMapsLink.IsGoogle(new("http://localhost/maps")) &&
+    !GoogleMapsLink.IsShort(new("https://www.google.com/maps")), "Only Google addresses are read");
+Require(GoogleMapsLink.InText("Cozy https://maps.app.goo.gl/abc")?.Host == "maps.app.goo.gl" && GoogleMapsLink.InText("maps.app.goo.gl/abc") is not null &&
+    GoogleMapsLink.InText("cozy irbid") is null, "A shared name with a link, and a link without https");
+Require(string.Join(' ', JordanPlaces.Words("شارع الجامعة، إربد")) == string.Join(' ', JordanPlaces.Words("شارع الجامعه اربد")), "Two Arabic spellings are equal");
+Require(string.Join(' ', JordanPlaces.Words("Jabal Al-Weibdeh")) == "jabal weibdeh", "Capital letters and Al do not matter");
+var original = new Activity { Title = "Drawing", Description = "First text", Capacity = 10, TicketPriceFils = 0 };
+var edited = new Activity { Title = "رسم", Description = "Second text", Capacity = 12, TicketPriceFils = 25000 };
+var editedAgain = new Activity { Title = "رسم", Description = "Second text", Capacity = 10, TicketPriceFils = 30000 };
+var merged = ActivityChanges.Merge([
+    ActivityChanges.ToText(ActivityChanges.Compare(ActivityChanges.Read(original), ActivityChanges.Read(edited))),
+    ActivityChanges.ToText(ActivityChanges.Compare(ActivityChanges.Read(edited), ActivityChanges.Read(editedAgain)))]);
+Require(merged.Count == 3 && merged.Contains(new ActivityChange("Price", "Free", "JOD 30.000")) && merged.Contains(new ActivityChange("Name", "Drawing", "رسم")) &&
+    merged.All(change => change.Field != "Seats"), "Two edits show the first and the last value, and a value that went back is not shown");
+Console.WriteLine("PASS: the organizer sees what the administrator changed.");
+Console.WriteLine("PASS: Google Maps links give the exact pin, and other websites are refused.");
 form.PriceJod = 2.0001m;
 Require(ActivitySubmissionRules.Validate(form) is not null, "Fractional fils rejected");
 form.PriceJod = 2.001m;

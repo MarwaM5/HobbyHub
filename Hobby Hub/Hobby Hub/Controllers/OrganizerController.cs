@@ -80,8 +80,13 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
             .Where(item => item.Subject.Equals(activity.Title, StringComparison.OrdinalIgnoreCase))
             .SelectMany(item => item.Lines).Where(line => line.Update?.RequestId is null || line.Update.RequestId == id).ToList();
         var conversation = lines.Count == 0 ? null : new OrganizerConversation(activity.Title, lines);
+        // Only what changed after the organizer’s last answer. Older changes were already read.
+        var lastAnswer = await database.ActivityOffers.Where(item => item.RequestId == id).MaxAsync(item => item.RepliedAt, token);
+        var changes = ActivityChanges.Merge(await database.OrganizerUpdates.Where(update => update.RequestId == id &&
+                update.Text.StartsWith(ActivityChanges.Mark) && (lastAnswer == null || update.CreatedAt > lastAnswer))
+            .OrderBy(update => update.CreatedAt).ThenBy(update => update.UpdateId).Select(update => update.Text).ToListAsync(token));
         return View(new OrganizerRequestDetails(row, activity, sessions, offer, bill?.Payment, canEditPayout,
-            request.PayoutAccountName, request.PayoutProvider, request.PayoutAccountNumber, conversation));
+            request.PayoutAccountName, request.PayoutProvider, request.PayoutAccountNumber, conversation, changes));
     }
 
     [HttpGet("/organizer/messages")]
@@ -149,6 +154,33 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         await transaction.CommitAsync(token);
         TempData["PayoutMessage"] = "Your receiving account was saved for this activity.";
         return RedirectToAction(nameof(RequestDetails), null, new { id }, "payout-details");
+    }
+
+    // An activity from before the map has no pin. It can be added once; a later change needs HobbyHub, because people booked this place.
+    [HttpPost("/organizer/requests/{id:int}/place")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddPlace(int id, decimal? latitude, decimal? longitude, CancellationToken token)
+    {
+        var organizer = await FindOrganizerAsync(token);
+        if (organizer is null) return Forbid();
+        var activity = await (from request in database.ActivityRequests
+            join owned in database.Activities on request.ActivityId equals owned.ActivityId
+            where request.RequestId == id && owned.OrganizerId == organizer.OrganizerId
+            select owned).SingleOrDefaultAsync(token);
+        if (activity is null) return NotFound();
+
+        if (activity.Delivery != "InPerson" || activity.VenueLatitude is not null)
+            TempData["PlaceError"] = "This activity already has its place. Write to HobbyHub to change it.";
+        else if (!VenuePlace.IsInJordan(latitude, longitude))
+            TempData["PlaceError"] = VenuePlace.Missing;
+        else
+        {
+            activity.VenueLatitude = latitude;
+            activity.VenueLongitude = longitude;
+            await database.SaveChangesAsync(token);
+            TempData["PlaceMessage"] = "The place was saved. Everyone can see it on the activity’s page now.";
+        }
+        return RedirectToAction(nameof(RequestDetails), null, new { id }, "place");
     }
 
     // The account in the profile only fills the form of the next activity. Each activity keeps its own confirmed account.

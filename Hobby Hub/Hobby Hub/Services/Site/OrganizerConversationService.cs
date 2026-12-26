@@ -1,5 +1,6 @@
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Activities;
 using Hobby_Hub.ViewModels.Activities;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,7 +18,7 @@ public class OrganizerConversationService(ApplicationDbContext database)
             where profile.IdentityUserId == organizer.IdentityUserId
             select message).ToListAsync(token);
         var updates = await database.OrganizerUpdates.AsNoTracking()
-            .Where(update => update.OrganizerId == organizer.OrganizerId).ToListAsync(token);
+            .Where(update => update.OrganizerId == organizer.OrganizerId && !update.Text.StartsWith(ActivityChanges.Mark)).ToListAsync(token);
         var titles = await (from request in database.ActivityRequests
             join activity in database.Activities on request.ActivityId equals activity.ActivityId
             where activity.OrganizerId == organizer.OrganizerId
