@@ -7,9 +7,9 @@
   <title>Classes & Events — HobbyHub</title>
   <meta name="description" content="Discover fun classes, creative training and inspiring events on HobbyHub.">
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
-  <link rel="stylesheet" href="classesIntro.css">
+  <link rel="stylesheet" href="/pages/classes/classesIntro/classesIntro.css">
 </head>
-<body data-page="classesIntro" data-root="../../../">
+<body data-page="classesIntro" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <main>
@@ -118,6 +118,6 @@
   <div id="hhFooter"></div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
-  <script src="classesIntro.js"></script>
+  <script src="/pages/classes/classesIntro/classesIntro.js"></script>
 </body>
 </html>

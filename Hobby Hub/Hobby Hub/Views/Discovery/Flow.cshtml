@@ -7,9 +7,9 @@
   <title>Find a hobby that fits you — HobbyHub</title>
   <meta name="description" content="Discover hobbies that fit your interests, time and activity style.">
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="discoveryFlow.css">
+  <link rel="stylesheet" href="/pages/hobbyDiscovery/discoveryFlow/discoveryFlow.css">
 </head>
-<body data-page="discover" data-root="../../../">
+<body data-page="discover" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -22,7 +22,7 @@
             <div class="mySkyWords">
               <h1>Find a hobby that fits you</h1>
               <p>Answer a few questions about what you enjoy, and see up to three hobbies worth trying.</p>
-              <div class="mySkyActions"><a class="hhBtn hhBtnPrimary" id="dfStartQuiz" href="quiz/quiz.html">Start the quiz</a></div>
+              <div class="mySkyActions"><a class="hhBtn hhBtnPrimary" id="dfStartQuiz" href="@Url.Action("Quiz", "Discovery")">Start the quiz</a></div>
             </div>
             <div class="skyArt" aria-hidden="true">
               <div class="door"><i class="doorWorld"></i><i class="doorLeaf"></i><i class="doorLeaf isRight"></i></div>
@@ -41,7 +41,7 @@
               <li><img src="/animation/assets/home/fly-compass.webp" alt=""><h3>We find your matches</h3><p>Your answers point to hobbies that suit your style and routine.</p></li>
               <li><img src="/animation/assets/home/fly-book.webp" alt=""><h3>Explore what feels right</h3><p>Save a hobby you like, or look for a class in it.</p></li>
             </ol>
-            <div class="dfEnd"><p>There are no wrong answers, and you can change them later.</p><a class="hhBtn hhBtnOutline" href="quiz/quiz.html">Let’s find your hobby</a></div>
+            <div class="dfEnd"><p>There are no wrong answers, and you can change them later.</p><a class="hhBtn hhBtnOutline" href="@Url.Action("Quiz", "Discovery")">Let’s find your hobby</a></div>
           </section>
         </div>
       </main>
@@ -50,7 +50,7 @@
   </div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
-  <script src="discoveryFlow.js"></script>
+  <script src="/pages/hobbyDiscovery/discoveryFlow/discoveryFlow.js"></script>
   <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
         .OrderBy(enrollment => enrollment.NextStartsAt ?? DateTime.MaxValue).FirstOrDefault();
     DateTime? nextStart = next?.NextStartsAt is { } utc ? Amman(utc) : null;
     var nextWord = next?.Type.ToLowerInvariant();
-    var nextUrl = $"../classes/classesDetails/classesDetails.html?id={next?.ActivityId}&u=1";
+    var nextUrl = Url.Action("Details", "Classes", new { id = next?.ActivityId });
     var hobbies = Model.Hobbies.Take(3).ToList();
     var goal = Model.RecentGoals.FirstOrDefault(item => item.NextStep is not null);
 
@@ -26,9 +26,9 @@
   <title>Dashboard — HobbyHub</title>
   <meta name="description" content="Your HobbyHub overview: discover hobbies, continue learning and keep growing.">
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="memberDashboard.css">
+  <link rel="stylesheet" href="/pages/dashboard/memberDashboard.css">
 </head>
-<body data-page="dashboard" data-root="../../" data-member-name="@Model.Name" data-member-email="@Model.Email">
+<body data-page="dashboard" data-root="/" data-member-name="@Model.Name" data-member-email="@Model.Email">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -45,23 +45,23 @@
                   <p>@(nextStart is { } start ? $"Your next {nextWord} is on {Show(start, "dddd")}." : $"Your {nextWord} is booked.")</p>
                   <div class="mySkyActions">
                     <a class="hhBtn hhBtnPrimary" id="btnDashboardClass" href="@nextUrl">View your @nextWord</a>
-                    <a class="hhBtn hhBtnOutline" id="btnDashboardQuiz" href="../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1">Discover something new</a>
+                    <a class="hhBtn hhBtnOutline" id="btnDashboardQuiz" href="@Url.Action("Flow", "Discovery")">Discover something new</a>
                   </div>
               }
               else if (Model.Hobbies.Count > 0)
               {
                   <p>Your hobbies are here. Find a class and give one of them some time this week.</p>
                   <div class="mySkyActions">
-                    <a class="hhBtn hhBtnPrimary" id="btnDashboardClass" href="../classes/classesBrowse/classesBrowse.html?u=1">Browse classes</a>
-                    <a class="hhBtn hhBtnOutline" id="btnDashboardQuiz" href="../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1">Discover something new</a>
+                    <a class="hhBtn hhBtnPrimary" id="btnDashboardClass" href="@Url.Action("Browse", "Classes")">Browse classes</a>
+                    <a class="hhBtn hhBtnOutline" id="btnDashboardQuiz" href="@Url.Action("Flow", "Discovery")">Discover something new</a>
                   </div>
               }
               else
               {
                   <p>Answer a few short questions and we will find a hobby that fits you.</p>
                   <div class="mySkyActions">
-                    <a class="hhBtn hhBtnPrimary" id="btnDashboardQuiz" href="../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1">Take the quiz</a>
-                    <a class="hhBtn hhBtnOutline" id="btnDashboardClass" href="../classes/classesBrowse/classesBrowse.html?u=1">Browse classes</a>
+                    <a class="hhBtn hhBtnPrimary" id="btnDashboardQuiz" href="@Url.Action("Flow", "Discovery")">Take the quiz</a>
+                    <a class="hhBtn hhBtnOutline" id="btnDashboardClass" href="@Url.Action("Browse", "Classes")">Browse classes</a>
                   </div>
               }
             </div>
@@ -69,14 +69,14 @@
             <div class="myIslands" data-count="@hobbies.Count">
               @foreach (var hobby in hobbies)
               {
-                  <a class="myIsland" href="@(hobby.HasCommunity ? $"../community/communityFeed/communityFeed.html?id={Uri.EscapeDataString(hobby.Slug)}" : "../profile/profile.html?u=1")">
+                  <a class="myIsland" href="@(hobby.HasCommunity ? Url.Action("Feed", "Communities", new { id = hobby.Slug }) : Url.Action("Profile", "Member"))">
                     <img src="/animation/assets/home/island-@(Island(hobby.CategoryIcon, hobby.CategorySlug)).webp" alt="" width="512" height="512">
                     <span>@hobby.Name</span>
                   </a>
               }
               @if (hobbies.Count == 0)
               {
-                  <a class="myIsland isWaiting" href="../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1">
+                  <a class="myIsland isWaiting" href="@Url.Action("Flow", "Discovery")">
                     <img src="/animation/assets/home/island-creative.webp" alt="" width="512" height="512">
                     <span>Your first hobby</span>
                   </a>
@@ -97,7 +97,7 @@
               {
                   <h2>Nothing booked yet</h2>
                   <p>Find a class, event or training near you or online.</p>
-                  <a class="hhBtn hhBtnOutline" id="dashboardLearningAction" href="../classes/classesBrowse/classesBrowse.html?u=1">View classes</a>
+                  <a class="hhBtn hhBtnOutline" id="dashboardLearningAction" href="@Url.Action("Browse", "Classes")">View classes</a>
               }
               else
               {
@@ -136,7 +136,7 @@
                       <p>Every step here is done. Ready for a new goal?</p>
                   }
               }
-              <a class="hhBtn hhBtnOutline" id="dashboardJourneyAction" href="../journey/myJourney/myJourney.html?u=1">Open journey</a>
+              <a class="hhBtn hhBtnOutline" id="dashboardJourneyAction" href="@Url.Action("MyJourney", "Journey")">Open journey</a>
             </div>
             <div class="myPlants" aria-hidden="true">
               @foreach (var plant in Model.RecentGoals.DefaultIfEmpty(new Hobby_Hub.ViewModels.Accounts.MemberGoalViewModel("", 0, 0, null)))
@@ -174,7 +174,7 @@
               </p>
               <h2>@(Model.Hobbies.Count == 0 ? "What would you enjoy?" : "Curious about something else?")</h2>
               <p>@(Model.Hobbies.Count == 0 ? "There are no wrong answers in the quiz." : "Take the quiz again whenever your interests change.")</p>
-              <a class="hhBtn hhBtnOutline" id="dashboardDiscoverAction" href="../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1">Take the quiz</a>
+              <a class="hhBtn hhBtnOutline" id="dashboardDiscoverAction" href="@Url.Action("Flow", "Discovery")">Take the quiz</a>
             </div>
             <img class="myCardPicture isDoor" src="/animation/assets/portal-world.webp" alt="">
           </section>
@@ -185,7 +185,7 @@
   </div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
-  <script src="dashboard.js"></script>
+  <script src="/pages/dashboard/dashboard.js"></script>
   <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>

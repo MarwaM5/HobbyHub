@@ -36,8 +36,8 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/pages/login/login.html";
-    options.AccessDeniedPath = "/pages/login/access-denied";
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
 });
 builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 builder.Services.AddControllersWithViews();
@@ -159,6 +159,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseMiddleware<PictureCacheMiddleware>();
+// A visitor who opens a wrong address sees the HobbyHub "not found" page. Requests from JavaScript keep their plain answer.
+app.UseWhen(context => HttpMethods.IsGet(context.Request.Method) && context.Request.Headers.Accept.ToString().Contains("text/html"),
+    pages => pages.UseStatusCodePagesWithReExecute("/Home/PageNotFound"));
 app.UseRouting();
 
 app.UseAuthentication();

@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Your Hobby Quiz — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="quiz.css">
+  <link rel="stylesheet" href="/pages/hobbyDiscovery/discoveryFlow/quiz/quiz.css">
 </head>
-<body data-page="discover" data-root="../../../../">
+<body data-page="discover" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -32,7 +32,7 @@
   <script src="/shared/js/discovery-engine.js"></script>
   <script src="/shared/js/discovery-service.js"></script>
   <script type="application/json" id="discoveryCatalog">@Json.Serialize(Model)</script>
-  <script src="quiz.js"></script>
+  <script src="/pages/hobbyDiscovery/discoveryFlow/quiz/quiz.js"></script>
   <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>

@@ -19,13 +19,14 @@ public class DiscoveryController(CatalogReadService catalog, DiscoveryQuestionRe
 {
     private static readonly ConcurrentDictionary<string, byte> ActiveAnalyses = new();
 
+    // No address is written here, so the default route in Program.cs opens it: /Discovery/Flow and /Discovery/Quiz.
     [Authorize(Roles = AccountRoles.User)]
-    [HttpGet("/pages/hobbyDiscovery/discoveryFlow/discoveryFlow.html")]
+    [HttpGet]
     public IActionResult Flow() => View();
 
     [Authorize(Roles = AccountRoles.User)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    [HttpGet("/pages/hobbyDiscovery/discoveryFlow/quiz/quiz.html")]
+    [HttpGet]
     public async Task<IActionResult> Quiz(CancellationToken cancellationToken)
     {
         var hobbies = await catalog.GetDiscoveryHobbiesAsync(cancellationToken);

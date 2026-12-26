@@ -13,9 +13,9 @@
   <title>@(Model?.Name ?? "Explore a Category") | HobbyHub</title>
   <meta name="description" content="Explore hobbies, find classes and connect with people who love what you love on HobbyHub.">
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
-  <link rel="stylesheet" href="category.css">
+  <link rel="stylesheet" href="/pages/category/category.css">
 </head>
-<body data-page="category" data-root="../../">
+<body data-page="category" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <main class="categoryPage" id="categoryPage" data-category="@place">
@@ -62,6 +62,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
   <script type="application/json" id="categoryCatalog">@Json.Serialize(Model)</script>
-  <script src="category.js"></script>
+  <script src="/pages/category/category.js"></script>
 </body>
 </html>

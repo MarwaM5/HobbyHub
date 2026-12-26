@@ -4,63 +4,63 @@ Extracted from the migrated views and local frontend scripts. Templates and even
 
 ## Product route mapping
 
-### /admin/activities/activities.html
+### /admin/activities
 
 View: Areas/Admin/Views/Pages/Activities.cshtml
 
 ~~~text
 ~~~
 
-### /admin/catalog/catalog.html
+### /admin/catalog
 
 View: Areas/Admin/Views/Pages/Catalog.cshtml
 
 ~~~text
 ~~~
 
-### /admin/communities/communities.html
+### /admin/communities
 
 View: Areas/Admin/Views/Pages/Communities.cshtml
 
 ~~~text
 ~~~
 
-### /admin/dashboard/dashboard.html
+### /admin/dashboard
 
 View: Areas/Admin/Views/Pages/Dashboard.cshtml
 
 ~~~text
 ~~~
 
-### /admin/payments/payments.html
+### /admin/payments
 
 View: Areas/Admin/Views/Pages/Payments.cshtml
 
 ~~~text
 ~~~
 
-### /admin/settings/settings.html
+### /admin/settings
 
 View: Areas/Admin/Views/Pages/Settings.cshtml
 
 ~~~text
 ~~~
 
-### /admin/users/users.html
+### /admin/users
 
 View: Areas/Admin/Views/Pages/Users.cshtml
 
 ~~~text
 ~~~
 
-### /pages/about/about.html
+### /About
 
 View: Views/Public/About.cshtml
 
 ~~~text
 ~~~
 
-### /pages/ai/aiGenerator/aiGenerator.html
+### /Journey/IdeaGenerator
 
 View: Views/Journey/IdeaGenerator.cshtml
 
@@ -76,7 +76,7 @@ button type=button id=btnSaveIdea
 button type=button id=btnRegenerateIdea
 ~~~
 
-### /pages/ai/introAI/aiIntro.html
+### /Ideas
 
 View: Views/Public/Ideas.cshtml
 
@@ -87,7 +87,7 @@ a data-route=signup id=btnAiCtaSignup
 a data-route=login id=btnAiCtaLogin
 ~~~
 
-### /pages/category/category.html
+### /Category/{id}
 
 View: Views/Public/Category.cshtml
 
@@ -97,7 +97,7 @@ a href=#hobbyCollection
 a data-route=discover href=#
 ~~~
 
-### /pages/classes/checkout/checkout.html
+### /Classes/Checkout/{id}
 
 View: Views/Classes/Checkout.cshtml
 
@@ -115,7 +115,7 @@ button type=button id=coMyEnrollments
 button type=button id=coBackToActivity
 ~~~
 
-### /pages/classes/classesBrowse/classesBrowse.html
+### /Classes/Browse
 
 View: Views/Classes/Browse.cshtml
 
@@ -124,14 +124,14 @@ input id=activitySearch type=search aria-label=Search classes or events
 button id=clearFilters
 ~~~
 
-### /pages/classes/classesDetails/classesDetails.html
+### /Classes/Details/{id}
 
 View: Views/Classes/Details.cshtml
 
 ~~~text
 ~~~
 
-### /pages/classes/classesIntro/classesIntro.html
+### /Classes
 
 View: Views/Public/Classes.cshtml
 
@@ -141,7 +141,7 @@ a href=#classExperiences id=btnExploreExperiences
 a data-route=signup id=btnClassesCtaSignup
 ~~~
 
-### /pages/communities/communitiesBrowse/communitiesBrowse.html
+### /Communities/Browse
 
 View: Views/Communities/Browse.cshtml
 
@@ -152,7 +152,7 @@ button id=clearCommunityFilters type=button
 button type=button id=manageCommunityJoins
 ~~~
 
-### /pages/communities/introCommunities/introCommunities.html
+### /Communities
 
 View: Views/Public/Communities.cshtml
 
@@ -163,7 +163,7 @@ a id=btnCommunityCtaSignup data-route=signup
 a id=btnCommunityCtaLogin data-route=login
 ~~~
 
-### /pages/community/communityFeed/communityFeed.html
+### /Communities/Feed/{id}
 
 View: Views/Communities/Feed.cshtml
 
@@ -177,7 +177,7 @@ a id=relatedClassesLink href=#
 a id=relatedJourneyLink href=#
 ~~~
 
-### /pages/contact/contact.html
+### /Contact
 
 View: Views/Public/Contact.cshtml
 
@@ -193,7 +193,7 @@ button type=submit
 a data-route=privacy href=../../pages/privacy/privacy.html
 ~~~
 
-### /pages/dashboard/dashboard.html
+### /Member/Dashboard
 
 View: Views/Member/Dashboard.cshtml
 
@@ -206,7 +206,7 @@ a id=dashboardJourneyAction (My Journey)
 a id=dashboardDiscoverAction (hobby quiz)
 ~~~
 
-### /pages/hobbyDiscovery/discoveryFlow/discoveryFlow.html
+### /Discovery/Flow
 
 View: Views/Discovery/Flow.cshtml
 
@@ -215,14 +215,14 @@ a id=dfStartQuiz href=quiz/quiz.html
 a href=quiz/quiz.html
 ~~~
 
-### /pages/hobbyDiscovery/discoveryFlow/quiz/quiz.html
+### /Discovery/Quiz
 
 View: Views/Discovery/Quiz.cshtml
 
 ~~~text
 ~~~
 
-### /pages/hobbyDiscovery/hobbyDiscovery.html
+### /Discover
 
 View: Views/Public/Discover.cshtml
 
@@ -232,7 +232,7 @@ a id=btnDiscoveryLogin data-route=login
 a id=btnDiscoverySignup data-route=signup
 ~~~
 
-### /pages/home/home.html
+### /
 
 View: Views/Public/Home.cshtml
 
@@ -246,7 +246,7 @@ a id=btnPanelAi data-route=ai
 a id=btnChapterSignup data-route=signup href=../signup/signup.html
 ~~~
 
-### /pages/journey/introJourney/journeyIntro.html
+### /Journey
 
 View: Views/Public/Journey.cshtml
 
@@ -257,7 +257,7 @@ a data-route=signup id=btnJourneyCtaSignup
 a data-route=login id=btnJourneyCtaLogin
 ~~~
 
-### /pages/journey/journeyGoal/journeyGoal.html
+### /Journey/Goal/{id}
 
 View: Views/Journey/Goal.cshtml
 
@@ -272,7 +272,7 @@ textarea id=goalNoteInput
 button type=submit
 ~~~
 
-### /pages/journey/journeyNewGoal/journeyNewGoal.html
+### /Journey/NewGoal
 
 View: Views/Journey/NewGoal.cshtml
 
@@ -287,24 +287,24 @@ a data-route=myJourney data-query=?u=1
 button type=submit id=btnCreateGoal
 ~~~
 
-### /pages/journey/myJourney/myJourney.html
+### /Journey/MyJourney
 
-View: Views/Journey/Index.cshtml
+View: Views/Journey/MyJourney.cshtml
 
 ~~~text
 a id=btnCreateNewGoal data-route=journeyNewGoal data-query=?u=1
 ~~~
 
-### /pages/liveSession/liveSession.html
+### /Classes/LiveSession/{id}
 
 View: Views/Classes/LiveSession.cshtml
 
 ~~~text
 ~~~
 
-### /pages/login/login.html
+### /Account/Login
 
-View: Views/AccountDemo/Login.cshtml
+View: Views/Account/Login.cshtml
 
 ~~~text
 a id=btnBackHome data-route=home href=../../pages/home/home.html
@@ -321,7 +321,7 @@ input id=forgotEmail type=email
 button type=submit
 ~~~
 
-### /pages/partner/partner.html
+### /organizer/activities/new
 
 View: Views/Public/Partner.cshtml
 
@@ -375,7 +375,7 @@ button type=submit
 a data-route=privacy href=../../pages/privacy/privacy.html
 ~~~
 
-### /pages/privacy/privacy.html
+### /Privacy
 
 View: Views/Public/Privacy.cshtml
 
@@ -388,7 +388,7 @@ a href=#children
 a href=#changes
 ~~~
 
-### /pages/profile/profile.html
+### /Member/Profile
 
 View: Views/Member/Profile.cshtml
 
@@ -406,9 +406,9 @@ details id=enrollmentHistory (ended activities)
 a (Open community) on each saved hobby that has one
 ~~~
 
-### /pages/signup/signup.html
+### /Account/Signup
 
-View: Views/AccountDemo/Signup.cshtml
+View: Views/Account/Signup.cshtml
 
 ~~~text
 a id=btnSignupBackHome data-route=home href=../../pages/home/home.html
@@ -426,7 +426,7 @@ button id=btnCreateAccount type=submit
 a id=linkSignupLogin data-route=login href=../../pages/login/login.html
 ~~~
 
-### /pages/terms/terms.html
+### /Terms
 
 View: Views/Public/Terms.cshtml
 
@@ -564,11 +564,11 @@ All three stand still with reduced motion.
 #nextChapter canvas: stars form one hobby after another. Pointer pushes the stars, click calls the next hobby.
 ~~~
 
-### Views/AccountDemo/AccessDenied.cshtml
+### Views/Account/AccessDenied.cshtml
 
 ~~~text
 Shown when an admin or organizer opens a member page (quiz, community, checkout).
-Log out and switch account: POST /pages/login/logout with returnUrl, then login, then the same page.
+Log out and switch account: POST /Account/Logout with returnUrl, then login, then the same page.
 ~~~
 
 ### shared/js/stitch-picture.js
@@ -692,7 +692,7 @@ No controls. Greeting by time of day and the living sky (living-sky.js). Links a
 
 ~~~text
 a href=${escape(buildUrl('classesBrowse', '?u=1'))}
-a href=${escape(buildUrl('profile', '?u=1'))}
+a href=${escape(buildUrl('profile'))}
 button id=quizStart
 input type=${q.type === 'multi' ? 'checkbox' : 'radio'} name=${escape(q.id)}
 form id=discoveryForm
@@ -968,5 +968,5 @@ animation/shared/hobby-machine-form.js: watches the fields and tells the machine
 animation/shared/hobby-machine.js: the 3D machine. It never sees the form. Its first comment explains the way of the ball.
 animation/shared/hobby-machine.css: place, dark stage, photograph, phone layout.
 shared/css/auth.css: the forms and password windows, light and dark. #authTools (shared/js/auth.js): language and light/dark.
-Checks stay in login.js, signup.js and AccountDemoController. animation/assets/machine/: the same machine as a picture. It shows while the 3D one starts, and stays without WebGL. The forms work the same.
+Checks stay in login.js, signup.js and AccountController. animation/assets/machine/: the same machine as a picture. It shows while the 3D one starts, and stays without WebGL. The forms work the same.
 ~~~

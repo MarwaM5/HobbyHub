@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Create a Goal — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="journeyNewGoal.css">
+  <link rel="stylesheet" href="/pages/journey/journeyNewGoal/journeyNewGoal.css">
 </head>
-<body data-page="journeyNewGoal" data-root="../../../">
+<body data-page="journeyNewGoal" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -20,7 +20,7 @@
           <div class="mySkyPicture" aria-hidden="true"></div>
           <div class="myWrap mySkyInner">
             <div class="mySkyWords">
-              <a class="myBack" data-route="myJourney" data-query="?u=1" id="btnCancelNewGoal">← Back to My Journey</a>
+              <a class="myBack" data-route="myJourney" id="btnCancelNewGoal">← Back to My Journey</a>
               <h1>Create a goal</h1>
               <p>Start with one thing that matters to you, then break it into steps you can enjoy.</p>
             </div>
@@ -47,7 +47,7 @@
               <div id="newGoalMilestones" class="ngMilestones"></div>
               <button type="button" class="ngAddMilestone" id="btnAddMilestone">＋ Add Milestone</button>
             </div>
-            <div class="ngFormActions"><a class="hhBtn hhBtnOutline" data-route="myJourney" data-query="?u=1">Cancel</a><button type="submit" class="hhBtn hhBtnPrimary" id="btnCreateGoal">Create goal</button></div>
+            <div class="ngFormActions"><a class="hhBtn hhBtnOutline" data-route="myJourney">Cancel</a><button type="submit" class="hhBtn hhBtnPrimary" id="btnCreateGoal">Create goal</button></div>
           </form>
         </div>
         <div class="myToast" id="newGoalToast" role="status" aria-live="polite" hidden></div>
@@ -58,7 +58,7 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/journey.js"></script>
-  <script src="journeyNewGoal.js"></script>
+  <script src="/pages/journey/journeyNewGoal/journeyNewGoal.js"></script>
   <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>

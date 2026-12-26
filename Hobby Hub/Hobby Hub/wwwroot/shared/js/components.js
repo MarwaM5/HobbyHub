@@ -208,7 +208,7 @@ function renderAccountMenu(profileActive = false) {
           </summary>
           <div class="hhUserAccountPanel">
             <p class="hhUserAccountName">${escapeHtml(name)}</p>
-            ${isMember() ? `<a id="userNavProfile" href="${buildUrl("profile", "?u=1")}" ${profileActive ? 'aria-current="page"' : ""}>My profile</a>` : ""}
+            ${isMember() ? `<a id="userNavProfile" href="${buildUrl("profile")}" ${profileActive ? 'aria-current="page"' : ""}>My profile</a>` : ""}
             <a id="userNavLogout" data-account-logout href="${buildUrl("home")}">Log out</a>
             <div class="hhUserAccountSettings">${renderLanguageToggle()}${renderThemeToggle()}</div>
           </div>

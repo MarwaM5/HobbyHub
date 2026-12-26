@@ -8,9 +8,9 @@
   <title>Activity details — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
   @await Html.PartialAsync("~/Views/Shared/_MapFiles.cshtml")
-  <link rel="stylesheet" href="classesDetails.css">
+  <link rel="stylesheet" href="/pages/classes/classesDetails/classesDetails.css">
 </head>
-<body data-root="../../../">
+<body data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -27,6 +27,6 @@
   {
       <script type="application/json" id="databaseActivity">@Json.Serialize(Model)</script>
   }
-  <script src="classesDetails.js" defer></script>
+  <script src="/pages/classes/classesDetails/classesDetails.js" defer></script>
 </body>
 </html>

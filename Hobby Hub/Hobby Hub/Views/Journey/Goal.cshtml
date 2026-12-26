@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Goal Details — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="journeyGoal.css">
+  <link rel="stylesheet" href="/pages/journey/journeyGoal/journeyGoal.css">
 </head>
-<body data-page="journeyGoal" data-root="../../../">
+<body data-page="journeyGoal" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -23,7 +23,7 @@
               <img src="/animation/assets/home/fly-compass.webp" alt="">
               <h1>Goal unavailable</h1>
               <p>Return to My Journey to open one of your goals.</p>
-              <a class="hhBtn hhBtnOutline" id="btnJourneyBack" data-route="myJourney" data-query="?u=1">Back to My Journey</a>
+              <a class="hhBtn hhBtnOutline" id="btnJourneyBack" data-route="myJourney">Back to My Journey</a>
             </section>
           </div>
         }
@@ -33,7 +33,7 @@
             <div class="mySkyPicture" aria-hidden="true"></div>
             <div class="myWrap mySkyInner">
               <div class="mySkyWords">
-                <a class="myBack" id="btnJourneyBack" data-route="myJourney" data-query="?u=1">← Back to My Journey</a>
+                <a class="myBack" id="btnJourneyBack" data-route="myJourney">← Back to My Journey</a>
                 <span class="myTag" id="goalHobbyEyebrow">@Model.Hobby</span>
                 <h1 id="goalTitle">@Model.Title</h1>
                 <p id="goalDescription">@Model.Description</p>
@@ -82,8 +82,8 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/journey.js"></script>
-  <script src="sessionTimer.js"></script>
-  <script src="journeyGoal.js"></script>
+  <script src="/pages/journey/journeyGoal/sessionTimer.js"></script>
+  <script src="/pages/journey/journeyGoal/journeyGoal.js"></script>
   <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>

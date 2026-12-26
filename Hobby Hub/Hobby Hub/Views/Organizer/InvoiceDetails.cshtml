@@ -37,7 +37,7 @@
             }
             <div class="total"><dt>Total</dt><dd>@total</dd></div>
         </dl>
-        <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="Payment: @bill.Title">@Html.Icon("mail")<span>Ask HobbyHub about this payment</span></a>
+        <a class="hhBtn isSoft" href="/Contact" data-write="Payment: @bill.Title">@Html.Icon("mail")<span>Ask HobbyHub about this payment</span></a>
     </section>
     <section class="tillBox" aria-label="Payment">
         <div class="till @(paper.IsPaid ? "is-paid" : slow && !Model.CanSimulate ? "is-slow" : "is-ready")" id="till" data-way="@(payPal?.IsStarted == true && message is null ? "paypal" : "cliq")">
@@ -59,7 +59,7 @@
             }
             else if (!paper.IsPaid && expired)
             {
-                <p class="tillNote">@Html.Icon("warn")<span><span>The deadline passed, so this fee can’t be paid now.</span> <a href="/organizer/requests/@bill.RequestId">See what happens next</a></span></p>
+                <p class="tillNote">@Html.Icon("warn")<span><span>The deadline passed, so this fee can’t be paid now.</span> <a href="/organizer/activities/@bill.RequestId">See what happens next</a></span></p>
             }
             @if (Model.CanStart || slow)
             {
@@ -91,7 +91,7 @@
             <p class="tillDone" role="status">@(isNew ? "Paid. HobbyHub sets the publish date next." : "This fee is paid.")</p>
             <div class="pair">
                 <a class="hhBtn hhBtnPrimary" href="/organizer/invoices/@bill.RequestId">@Html.Icon("print")<span>Open receipt</span></a>
-                <a class="hhBtn isSoft" href="/organizer/requests/@bill.RequestId">Back to the activity</a>
+                <a class="hhBtn isSoft" href="/organizer/activities/@bill.RequestId">Back to the activity</a>
             </div>
         }
     </section>

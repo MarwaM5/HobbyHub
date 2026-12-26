@@ -56,7 +56,8 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
     public async Task<IActionResult> Fees(CancellationToken token) =>
         View(new OrganizerFeesPage(await SiteSettingsService.ReadRatesAsync(database, token)));
 
-    [HttpGet("/organizer/requests/{id:int}")]
+    // The number is the request number. The old /organizer/requests/7 is in LegacyUrlsController.
+    [HttpGet("/organizer/activities/{id:int}")]
     public async Task<IActionResult> RequestDetails(int id, CancellationToken token)
     {
         var organizer = await FindOrganizerAsync(token);
@@ -97,6 +98,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         return View(await conversations.ReadAsync(organizer, token));
     }
 
+    [HttpPost("/organizer/activities/{id:int}/reply")]
     [HttpPost("/organizer/requests/{id:int}/reply")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reply(int id, [FromForm] int offerId, [FromForm] string decision,
@@ -114,6 +116,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         return RedirectToAction(nameof(RequestDetails), new { id });
     }
 
+    [HttpPost("/organizer/activities/{id:int}/payout-details")]
     [HttpPost("/organizer/requests/{id:int}/payout-details")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdatePayoutDetails(int id, string? holder, string? provider, string? identifier,
@@ -157,6 +160,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
     }
 
     // An activity from before the map has no pin. It can be added once; a later change needs HobbyHub, because people booked this place.
+    [HttpPost("/organizer/activities/{id:int}/place")]
     [HttpPost("/organizer/requests/{id:int}/place")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddPlace(int id, decimal? latitude, decimal? longitude, CancellationToken token)
@@ -407,7 +411,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         return RedirectToAction(nameof(Profile));
     }
 
-    [HttpGet("/pages/partner/partner.html")]
+    [HttpGet("/organizer/activities/new")]
     public async Task<IActionResult> NewActivity(CancellationToken token)
     {
         var organizer = await FindOrganizerAsync(token);

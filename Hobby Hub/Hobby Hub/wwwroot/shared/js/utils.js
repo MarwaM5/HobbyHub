@@ -2,48 +2,43 @@
 
 // أسماء الصفحات ومساراتها من جذر المشروع. لو غيّرنا مسار صفحة بنغيّره من هون بس
 const routes = {
-  adminDashboard: "admin/dashboard/dashboard.html",
-  adminUsers: "admin/users/users.html",
-  adminCatalog: "admin/catalog/catalog.html",
-  adminActivities: "admin/activities/activities.html",
-  adminCommunities: "admin/communities/communities.html",
-  adminPayments: "admin/payments/payments.html",
-  adminSettings: "admin/settings/settings.html",
-  dashboard: "pages/dashboard/dashboard.html",
-  profile: "pages/profile/profile.html",
-  classesBrowse: "pages/classes/classesBrowse/classesBrowse.html",
-  activityDetails: "pages/classes/classesDetails/classesDetails.html",
-  checkout: "pages/classes/checkout/checkout.html",
-  liveSession: "pages/liveSession/liveSession.html",
-  journeyApp: "pages/journey/myJourney/myJourney.html",
-  aiApp: "pages/ai/aiGenerator/aiGenerator.html",
-  home: "pages/home/home.html",
-  discover: "pages/hobbyDiscovery/hobbyDiscovery.html",
-  discoveryFlow: "pages/hobbyDiscovery/discoveryFlow/discoveryFlow.html",
-  quiz: "pages/hobbyDiscovery/discoveryFlow/quiz/quiz.html",
-  classes: "pages/classes/classesIntro/classesIntro.html",
-  classesIntro: "pages/classes/classesIntro/classesIntro.html",
-  groups: "pages/communities/communitiesBrowse/communitiesBrowse.html",
-  communitiesBrowse: "pages/communities/communitiesBrowse/communitiesBrowse.html",
-  communityFeed: "pages/community/communityFeed/communityFeed.html",
-  groupsIntro: "pages/communities/introCommunities/introCommunities.html",
-  journey: "pages/journey/introJourney/journeyIntro.html",
-  journeyIntro: "pages/journey/introJourney/journeyIntro.html",
-  myJourney: "pages/journey/myJourney/myJourney.html",
-  journeyGoal: "pages/journey/journeyGoal/journeyGoal.html",
-  journeyNewGoal: "pages/journey/journeyNewGoal/journeyNewGoal.html",
-  ai: "pages/ai/introAI/aiIntro.html",
-  aiGenerator: "pages/ai/aiGenerator/aiGenerator.html",
-  category: "pages/category/category.html",
-  activity: "pages/classes/classesDetails/classesDetails.html",
-  login: "pages/login/login.html",
-  signup: "pages/signup/signup.html",
-  about: "pages/about/about.html",
-  contact: "pages/contact/contact.html",
-  partner: "pages/partner/partner.html",
+  adminDashboard: "admin/dashboard",
+  adminUsers: "admin/users",
+  adminCatalog: "admin/catalog",
+  adminActivities: "admin/activities",
+  adminCommunities: "admin/communities",
+  adminPayments: "admin/payments",
+  adminSettings: "admin/settings",
+  dashboard: "Member/Dashboard",
+  profile: "Member/Profile",
+  classesBrowse: "Classes/Browse",
+  checkout: "Classes/Checkout",
+  journeyApp: "Journey/MyJourney",
+  aiApp: "Journey/IdeaGenerator",
+  home: "", // الصفحة الرئيسية هي جذر الموقع /
+  discover: "Discover",
+  discoveryFlow: "Discovery/Flow",
+  quiz: "Discovery/Quiz",
+  classes: "Classes",
+  classesIntro: "Classes",
+  groups: "Communities/Browse",
+  communitiesBrowse: "Communities/Browse",
+  groupsIntro: "Communities",
+  journey: "Journey",
+  journeyIntro: "Journey",
+  myJourney: "Journey/MyJourney",
+  journeyNewGoal: "Journey/NewGoal",
+  ai: "Ideas",
+  aiGenerator: "Journey/IdeaGenerator",
+  category: "Category",
+  login: "Account/Login",
+  signup: "Account/Signup",
+  about: "About",
+  contact: "Contact",
+  partner: "organizer/activities/new",
   organizerDashboard: "organizer",
-  privacy: "pages/privacy/privacy.html",
-  terms: "pages/terms/terms.html"
+  privacy: "Privacy",
+  terms: "Terms"
 };
 
 // كل صفحة بتحدد مكانها بـ <body data-root="../../"> (المسافة لجذر المشروع)
@@ -51,10 +46,25 @@ function getRoot() {
   return document.body.dataset.root || "./";
 }
 
-// رابط صفحة كامل. مثال: buildUrl("category", "?c=creative")
+// رابط صفحة كامل. مثال: buildUrl("category", "/creative")
 function buildUrl(routeKey, query = "") {
   const target=getRoot() + routes[routeKey] + query;
   return withProfilePreview(target);
+}
+
+// رابط صفحة نشاط واحد. مثال: activityUrl(11) ← /Classes/Details/11
+function activityUrl(id) {
+  return "/Classes/Details/" + encodeURIComponent(id);
+}
+
+// رابط الجلسة الأونلاين لنشاط. مثال: liveSessionUrl(11) ← /Classes/LiveSession/11
+function liveSessionUrl(id) {
+  return "/Classes/LiveSession/" + encodeURIComponent(id);
+}
+
+// رابط صفحة مجتمع هواية. مثال: communityUrl("pottery") ← /Communities/Feed/pottery
+function communityUrl(hobbyId) {
+  return "/Communities/Feed/" + encodeURIComponent(hobbyId);
 }
 
 // بيحمي النص من رموز HTML (& < >) قبل ما نحطه بالصفحة
@@ -132,9 +142,10 @@ function withProfilePreview(target){
  const hashIndex=target.indexOf('#'),hash=hashIndex<0?'':target.slice(hashIndex),base=hashIndex<0?target:target.slice(0,hashIndex);
  const split=base.indexOf('?'),path=split<0?base:base.slice(0,split),params=new URLSearchParams(split<0?'':base.slice(split+1));
  if(params.get('u')!=='1' || path.includes('/admin/'))return target;
- const e=enrollments.filter(row=>row.userId===currentUser.id&&row.status==='confirmed').map(row=>row.activityId);
- params.set('preview',JSON.stringify({h:[...profilePreview.saved],e:[...new Set(e)]}));
- return path+'?'+params.toString()+hash;
+ // The demo state is not part of a page address.
+ params.delete('u');params.delete('preview');
+ const query=params.toString();
+ return path+(query?'?'+query:'')+hash;
 }
 // Refresh links at activation because navigation may have rendered before Save/Enroll.
 document.addEventListener('click',event=>{

@@ -2,10 +2,10 @@
 @if (User.Identity?.IsAuthenticated == true)
 {
     <li class="nav-item">
-        <a class="nav-link text-dark" href="/pages/profile/profile.html">My profile</a>
+        <a class="nav-link text-dark" href="/Member/Profile">My profile</a>
     </li>
     <li class="nav-item">
-        <form class="form-inline" method="post" action="/pages/login/logout" asp-antiforgery="false">
+        <form class="form-inline" method="post" action="/Account/Logout" asp-antiforgery="false">
             @Html.AntiForgeryToken()
             <button type="submit" class="nav-link btn btn-link text-dark">Logout</button>
         </form>
@@ -14,10 +14,10 @@
 else
 {
     <li class="nav-item">
-        <a class="nav-link text-dark" href="/pages/signup/signup.html">Register</a>
+        <a class="nav-link text-dark" href="/Account/Signup">Register</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link text-dark" href="/pages/login/login.html">Login</a>
+        <a class="nav-link text-dark" href="/Account/Login">Login</a>
     </li>
 }
 </ul>

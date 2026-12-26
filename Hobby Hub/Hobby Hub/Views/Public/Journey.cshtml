@@ -7,9 +7,9 @@
   <title>My Journey | HobbyHub</title>
   <meta name="description" content="Turn your hobby into a journey with personal goals, small milestones and progress you can be proud of.">
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
-  <link rel="stylesheet" href="journeyIntro.css">
+  <link rel="stylesheet" href="/pages/journey/introJourney/journeyIntro.css">
 </head>
-<body data-page="journeyIntro" data-root="../../../">
+<body data-page="journeyIntro" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <main>
@@ -115,6 +115,6 @@
   <div id="hhFooter"></div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
-  <script src="journeyIntro.js"></script>
+  <script src="/pages/journey/introJourney/journeyIntro.js"></script>
 </body>
 </html>

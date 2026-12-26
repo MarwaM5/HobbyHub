@@ -8,31 +8,33 @@
         ? new[]
         {
             ("Today", Items(
-                ("Dashboard", "/admin/dashboard/dashboard.html", "home", 0, []),
+                ("Dashboard", "/admin/dashboard", "home", 0, []),
                 ("Requests", "/admin/requests", "inbox", Model.Waiting, []),
                 ("Messages", "/admin/messages", "mail", Model.Messages, []),
-                ("Activities", "/admin/activities/activities.html", "cal", 0, []),
-                ("Payments", "/admin/payments/payments.html", "money", 0, ["/admin/payments", "/admin/invoices"]))),
+                ("Activities", "/admin/activities", "cal", 0, []),
+                ("Payments", "/admin/payments", "money", 0, ["/admin/invoices"]))),
             ("Community", Items(
-                ("Hobbies", "/admin/catalog/catalog.html", "star", 0, []),
-                ("Groups", "/admin/communities/communities.html", "group", 0, []),
-                ("People", "/admin/users/users.html", "user", 0, []))),
+                ("Hobbies", "/admin/catalog", "star", 0, []),
+                ("Groups", "/admin/communities", "group", 0, []),
+                ("People", "/admin/users", "user", 0, []))),
             ("Website", Items(
-                ("Pages and colours", "/admin/settings/settings.html", "brush", 0, []),
+                ("Pages and colours", "/admin/settings", "brush", 0, []),
                 ("Prices", "/admin/prices", "tag", 0, [])))
         }
         : new[]
         {
             ("Work", Items(
                 ("Dashboard", "/organizer", "home", 0, []),
-                ("Activities", "/organizer/activities", "cal", Model.Waiting, ["/organizer/requests"]),
+                ("Activities", "/organizer/activities", "cal", Model.Waiting, []),
                 ("Payments", "/organizer/payments", "money", 0, ["/organizer/payments", "/organizer/invoices", "/organizer/statements"]))),
             ("Good to know", Items(("How fees work", "/organizer/fees", "help", 0, []), ("Messages", "/organizer/messages", "inbox", 0, [])))
         };
-    var home = Model.IsAdmin ? "/admin/dashboard/dashboard.html" : "/organizer";
-    // A detail page such as /organizer/requests/7 keeps its menu item selected.
-    bool IsHere(string url, string[] also) => path == url || (url != "/organizer" && path.StartsWith(url + "/")) ||
-        also.Any(start => path.StartsWith(start + "/"));
+    var home = Model.IsAdmin ? "/admin/dashboard" : "/organizer";
+    // A detail page such as /organizer/activities/7 keeps its menu item selected.
+    // The New activity page has its own button, so the Activities item stays unselected there.
+    const string newActivity = "/organizer/activities/new";
+    bool IsHere(string url, string[] also) => path != newActivity && (path == url ||
+        (url != "/organizer" && path.StartsWith(url + "/")) || also.Any(start => path.StartsWith(start + "/")));
 }
 <div id="sideSlot">
   <div class="scene" aria-hidden="true"></div>
@@ -47,7 +49,7 @@
     </div>
     @if (!Model.IsAdmin)
     {
-      <a class="hhBtn hhBtnPrimary sideNew" href="/pages/partner/partner.html" data-label="New activity" aria-current="@(path == "/pages/partner/partner.html" ? "page" : null)">
+      <a class="hhBtn hhBtnPrimary sideNew" href="@newActivity" data-label="New activity" aria-current="@(path == newActivity ? "page" : null)">
         <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#plus"></use></svg><span>New activity</span>
       </a>
     }
@@ -66,7 +68,7 @@
           }
           @if (!Model.IsAdmin && title == "Good to know")
           {
-            <a href="/pages/contact/contact.html" data-label="Write to HobbyHub" data-write="">
+            <a href="/Contact" data-label="Write to HobbyHub" data-write="">
               <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#mail"></use></svg><span>Write to HobbyHub</span>
             </a>
           }

@@ -8,17 +8,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Hobby_Hub.Controllers;
 
-public class AccountDemoController(
+// The addresses come from the action names: /Account/Login, /Account/Signup, /Account/ConfirmEmail.
+public class AccountController(
     UserManager<ApplicationUser> users,
     SignInManager<ApplicationUser> signIn,
     AccountRegistrationService registration,
     SmtpEmailSender emailSender,
     IConfiguration configuration) : Controller
 {
-    [HttpGet("/pages/login/login.html")]
+    [HttpGet]
     public IActionResult Login(string? returnUrl) => View(new LoginViewModel { ReturnUrl = returnUrl });
 
-    [HttpPost("/pages/login/login.html")]
+    [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel form)
     {
@@ -64,10 +65,10 @@ public class AccountDemoController(
         }
 
         var isAdmin = await users.IsInRoleAsync(user, AccountRoles.Admin);
-        return Redirect(isAdmin ? "/admin/dashboard/dashboard.html" : "/pages/dashboard/dashboard.html?u=1");
+        return Redirect(isAdmin ? "/admin/dashboard" : "/Member/Dashboard");
     }
 
-    [HttpGet("/pages/login/access-denied")]
+    [HttpGet]
     public IActionResult AccessDenied(string? returnUrl)
     {
         if (User.Identity?.IsAuthenticated != true)
@@ -79,7 +80,7 @@ public class AccountDemoController(
         return View();
     }
 
-    [HttpPost("/pages/login/logout")]
+    [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout(string? returnUrl = null)
     {
@@ -92,11 +93,11 @@ public class AccountDemoController(
         return RedirectToAction("Index", "Home");
     }
 
-    [HttpGet("/pages/signup/signup.html")]
+    [HttpGet]
     public IActionResult Signup(bool registerAsOrganizer = false) =>
         View(new SignupViewModel { RegisterAsOrganizer = registerAsOrganizer });
 
-    [HttpPost("/pages/signup/signup.html")]
+    [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Signup(SignupViewModel form, CancellationToken cancellationToken)
     {
@@ -166,7 +167,7 @@ public class AccountDemoController(
         return RedirectToAction(nameof(Signup), new { registerAsOrganizer = form.RegisterAsOrganizer ? true : (bool?)null });
     }
 
-    [HttpGet("/pages/signup/confirm-email")]
+    [HttpGet]
     public async Task<IActionResult> ConfirmEmail(string? userId, string? token)
     {
         if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(token))
@@ -186,7 +187,7 @@ public class AccountDemoController(
         return View(nameof(Signup), new SignupViewModel());
     }
 
-    [HttpPost("/pages/login/forgot-password")]
+    [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ForgotPassword(string? email, CancellationToken cancellationToken)
     {
@@ -218,7 +219,7 @@ public class AccountDemoController(
         return RedirectToAction(nameof(Login));
     }
 
-    [HttpGet("/pages/login/reset-password")]
+    [HttpGet]
     public async Task<IActionResult> ResetPassword(string? userId, string? token)
     {
         ProtectResetLink();
@@ -234,7 +235,7 @@ public class AccountDemoController(
         return ShowResetPassword(new ResetPasswordViewModel { UserId = user.Id, Token = token });
     }
 
-    [HttpPost("/pages/login/reset-password")]
+    [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(ResetPasswordViewModel form)
     {
@@ -311,7 +312,7 @@ public class AccountDemoController(
     {
         var route = new { userId, token };
         return origin is null
-            ? Url.Action(action, "AccountDemo", route, Request.Scheme)
-            : Url.Action(action, "AccountDemo", route, origin.Scheme, origin.Authority);
+            ? Url.Action(action, "Account", route, Request.Scheme)
+            : Url.Action(action, "Account", route, origin.Scheme, origin.Authority);
     }
 }

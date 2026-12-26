@@ -13,7 +13,9 @@ namespace Hobby_Hub.Controllers;
 public class ClassesController(PublishedActivityReadService activities, CatalogReadService catalog,
     FreeEnrollmentService freeEnrollment) : Controller
 {
-    [HttpGet("/pages/classes/classesBrowse/classesBrowse.html")]
+    // The pages here have no address of their own, so the route in Program.cs gives
+    // /Classes/Browse, /Classes/Details/{id} and /Classes/LiveSession/{id}.
+    [HttpGet]
     public async Task<IActionResult> Browse(CancellationToken cancellationToken)
     {
         var signedIn = User.Identity?.IsAuthenticated == true;
@@ -22,7 +24,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         return View(new ActivityBrowseViewModel(cards, categories));
     }
 
-    [HttpGet("/pages/classes/classesDetails/classesDetails.html")]
+    [HttpGet]
     public async Task<IActionResult> Details(string? id, CancellationToken cancellationToken)
     {
         // Existing demo enrollments still link here by their original IDs.
@@ -68,7 +70,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
     }
 
     [Authorize(Roles = AccountRoles.User)]
-    [HttpGet("/pages/classes/checkout/checkout.html")]
+    [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Checkout(int id, [FromServices] CliqCheckoutService payment, [FromServices] InvoicePaperService papers,
         [FromServices] PayPalSandboxClient payPal,
@@ -84,7 +86,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
             // A paid booking shows its receipt. A free booking has nothing to show here.
             var enrollmentId = await papers.FindEnrollmentAsync(id, accountId, cancellationToken);
             var receipt = enrollmentId is null ? null : await papers.BookingReceiptAsync(enrollmentId.Value, null, cancellationToken);
-            if (receipt is null) return LocalRedirect("/pages/profile/profile.html#myEnrollments");
+            if (receipt is null) return RedirectToAction("Profile", "Member", null, "myEnrollments");
             ViewData["Receipt"] = receipt;
             ViewData["EnrollmentId"] = enrollmentId;
             return View(activity);
@@ -98,7 +100,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
             ViewData["CliqAttemptStatus"] = payPalStarted ? null : attempt?.Status;
             if (payPal.Enabled)
                 ViewData["PayPal"] = new PayPalOption(payPal.ClientId!, $"/pages/classes/checkout/{id}/paypal",
-                    $"/pages/classes/checkout/checkout.html?id={id}&paid=1", (long)(activity.PriceJod * 1000), payPalStarted,
+                    $"/Classes/Checkout/{id}?paid=1", (long)(activity.PriceJod * 1000), payPalStarted,
                     attempt is { Method: "CliQ", Status: "Created" or "Pending" or "Unknown" });
             ViewData["CliqLocalDemo"] = attempt?.ExecutionMode == "Demo" ||
                 configuration.GetValue<bool>("CliqSandbox:UseLocalDemo");
@@ -106,7 +108,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         return View(activity);
     }
 
-    [HttpGet("/pages/liveSession/liveSession.html")]
+    [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> LiveSession(int? id, CancellationToken cancellationToken)
     {

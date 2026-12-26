@@ -16,7 +16,7 @@
   const e = escapeHtml;
   let selected = 'all', showOnlyJoined = false;
   const picture = item => `<img class="featCardCover" src="${e(ActivityMedia.resolveCatalogCover({ hobbyId: item.hobbySlug }))}" alt="" loading="lazy">`;
-  const feedLink = item => buildUrl('communityFeed', '?id=' + encodeURIComponent(item.hobbySlug));
+  const feedLink = item => communityUrl(item.hobbySlug);
 
   function card(item, index) {
     return `<article class="groupCard myPanel" style="--i:${index}" data-hobby-id="${e(item.hobbySlug)}">

@@ -14,7 +14,7 @@
 @section Styles { @if (tab == "quiz") { <link rel="stylesheet" href="/pages/hobbyDiscovery/discoveryFlow/quiz/quiz.css"> } }
 @await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Hobbies", text))
 <div class="myWrap myBody" id="catalog" data-tab="@tab">
-    @await Html.PartialAsync("~/Views/Shared/Workspace/_Tabs.cshtml", new WorkspaceTabs("/admin/catalog/catalog.html", tab, new("hobbies", "Hobbies"), new("categories", "Categories"), new("quiz", "Quiz questions")))
+    @await Html.PartialAsync("~/Views/Shared/Workspace/_Tabs.cshtml", new WorkspaceTabs("/admin/catalog", tab, new("hobbies", "Hobbies"), new("categories", "Categories"), new("quiz", "Quiz questions")))
     @await Html.PartialAsync("~/Views/Shared/Workspace/_List.cshtml", search)
 </div>
 @section Scripts {

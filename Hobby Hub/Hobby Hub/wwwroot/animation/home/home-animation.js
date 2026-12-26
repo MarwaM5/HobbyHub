@@ -10,7 +10,7 @@
     document.getElementById('hhIslandGrid').innerHTML = Object.keys(VILLAGES).map((id, index) => {
       const hobby = hobbies.find((item) => item.id === id);
       if (!hobby) return '';
-      const link = isMember() ? buildUrl('communityFeed', '?id=' + encodeURIComponent(id) + '&u=1') : buildUrl('groupsIntro');
+      const link = isMember() ? communityUrl(id) : buildUrl('groupsIntro');
       return `<a class="villageHouse reveal" style="--delay:${index * 90}ms" href="${link}">
         <span class="villageWindow" aria-hidden="true"><img src="${getRoot()}animation/assets/home/village-${VILLAGES[id]}.webp" alt="" width="600" height="760" loading="lazy" decoding="async"></span>
         <strong>${escapeHtml(hobby.name)} Community</strong>

@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
         inquiry.name = get('contactName').value.trim();
         inquiry.email = get('contactEmail').value.trim();
       }
-      const response = await fetch(showMemberLayout ? '?from=member' : '/pages/contact/contact.html', {
+      const response = await fetch(showMemberLayout ? '/Contact?from=member' : '/Contact', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

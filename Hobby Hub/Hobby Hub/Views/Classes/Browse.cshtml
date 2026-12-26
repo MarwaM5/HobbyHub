@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Classes & Events — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="classesBrowse.css">
+  <link rel="stylesheet" href="/pages/classes/classesBrowse/classesBrowse.css">
 </head>
-<body data-root="../../../">
+<body data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -58,7 +58,7 @@
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/activity-media.js"></script>
   <script type="application/json" id="browseCatalog">@Json.Serialize(Model)</script>
-  <script src="classesBrowse.js"></script>
+  <script src="/pages/classes/classesBrowse/classesBrowse.js"></script>
   <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>

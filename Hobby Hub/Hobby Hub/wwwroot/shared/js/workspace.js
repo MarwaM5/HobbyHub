@@ -311,7 +311,7 @@ const Workspace = (() => {
     openDrawer(false);
     const { write: subject, reply: quote } = writer.dataset;
     const isReply = quote !== undefined, shortest = isReply ? 2 : 10;
-    const showsMessages = /^\/organizer\/(messages|requests)/.test(location.pathname);
+    const showsMessages = /^\/organizer\/(messages|activities\/\d)/.test(location.pathname);
     sheet({
       title: isReply ? 'Reply to HobbyHub' : 'Write to HobbyHub',
       body: (isReply
@@ -322,7 +322,7 @@ const Workspace = (() => {
       async save(form) {
         const { topic, message } = form.elements;
         if (message.value.trim().length < shortest) { show(message, `Write at least ${shortest} letters.`); return false; }
-        await send('/pages/contact/contact.html?from=member',
+        await send('/Contact?from=member',
           { topic: isReply ? subject : topic.value.trim(), message: message.value.trim() });
         const sent = isReply ? 'Your reply was sent.' : 'Sent. The answer shows on your Messages page.';
         if (showsMessages) { reload(sent); return false; }

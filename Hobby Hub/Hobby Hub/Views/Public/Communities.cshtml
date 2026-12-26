@@ -7,9 +7,9 @@
   <title>Communities | HobbyHub</title>
   <meta name="description" content="Find your people, share what you love, exchange ideas and grow your hobbies together with HobbyHub.">
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
-  <link rel="stylesheet" href="introCommunities.css">
+  <link rel="stylesheet" href="/pages/communities/introCommunities/introCommunities.css">
 </head>
-<body data-page="introCommunities" data-root="../../../">
+<body data-page="introCommunities" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <main>
@@ -130,6 +130,6 @@
   <div id="hhFooter"></div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
-  <script src="introCommunities.js"></script>
+  <script src="/pages/communities/introCommunities/introCommunities.js"></script>
 </body>
 </html>

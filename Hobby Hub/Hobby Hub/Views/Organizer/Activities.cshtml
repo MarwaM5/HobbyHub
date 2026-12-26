@@ -11,7 +11,7 @@
         <div class="mySkyWords">
             <h1>Your activities</h1>
             <p>Every activity, its bookings and what happens next.</p>
-            <div class="mySkyActions onPhone"><a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">New activity</a></div>
+            <div class="mySkyActions onPhone"><a class="hhBtn hhBtnPrimary" href="/organizer/activities/new">New activity</a></div>
         </div>
     </div>
     <canvas class="mySkyLife" aria-hidden="true"></canvas>
@@ -31,7 +31,7 @@
         <div class="myEmpty" data-none hidden="@(rows.Count > 0)">
             <h2>@(Model.Activities.Count == 0 ? "No activities yet" : "No activity matches")</h2>
             <p>@(Model.Activities.Count == 0 ? "Send your first activity. HobbyHub reviews it with you." : "Try another word or show all activities.")</p>
-            <a class="hhBtn isSoft" href="@(Model.Activities.Count == 0 ? "/pages/partner/partner.html" : "/organizer/activities")">@(Model.Activities.Count == 0 ? "New activity" : "Show all")</a>
+            <a class="hhBtn isSoft" href="@(Model.Activities.Count == 0 ? "/organizer/activities/new" : "/organizer/activities")">@(Model.Activities.Count == 0 ? "New activity" : "Show all")</a>
         </div>
     </section>
 </div>

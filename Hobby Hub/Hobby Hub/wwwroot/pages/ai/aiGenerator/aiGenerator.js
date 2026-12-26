@@ -91,7 +91,7 @@
     setBusy(true);
     try {
       await postJourney("/journey/ideas/save",{ideaId:currentIdea.ideaId});
-      window.location.href=buildUrl("myJourney","?u=1");
+      window.location.href=buildUrl("myJourney");
     } catch(error) {
       showToast(error.message);
       setBusy(false);

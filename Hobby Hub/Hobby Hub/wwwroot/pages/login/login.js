@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.body.classList.add("loginDialogOpen");
     resetDialog.querySelector("[autofocus], .loginDialogClose")?.focus();
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") window.location.assign("/pages/login/login.html");
+      if (event.key === "Escape") window.location.assign("/Account/Login");
     });
   }
 

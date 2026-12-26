@@ -9,7 +9,8 @@ namespace Hobby_Hub.Controllers;
 public class PublicController(CatalogReadService catalog, PublishedActivityReadService activities,
     MemberIdentityService memberIdentity) : Controller
 {
-    [HttpGet("/pages/home/home.html")]
+    // The controller name says nothing to a visitor, so these pages have a short address: /About, not /Public/About.
+    [HttpGet("/")]
     public async Task<IActionResult> Home(CancellationToken cancellationToken)
     {
         var categories = await catalog.GetCategoriesAsync(cancellationToken);
@@ -17,10 +18,10 @@ public class PublicController(CatalogReadService catalog, PublishedActivityReadS
         return View(new HomeCatalogViewModel(categories, featured));
     }
 
-    [HttpGet("/pages/about/about.html")]
+    [HttpGet("/About")]
     public IActionResult About() => View();
 
-    [HttpGet("/pages/contact/contact.html")]
+    [HttpGet("/Contact")]
     public async Task<IActionResult> Contact([FromQuery] string? from)
     {
         var member = from == "member" && User.Identity?.IsAuthenticated == true && !User.IsInRole(AccountRoles.Organizer)
@@ -29,31 +30,31 @@ public class PublicController(CatalogReadService catalog, PublishedActivityReadS
         return View(member);
     }
 
-    [HttpGet("/pages/privacy/privacy.html")]
+    [HttpGet("/Privacy")]
     public IActionResult Privacy() => View();
 
-    [HttpGet("/pages/terms/terms.html")]
+    [HttpGet("/Terms")]
     public IActionResult Terms() => View();
 
-    [HttpGet("/pages/hobbyDiscovery/hobbyDiscovery.html")]
+    [HttpGet("/Discover")]
     public IActionResult Discover() => View();
 
-    [HttpGet("/pages/classes/classesIntro/classesIntro.html")]
+    [HttpGet("/Classes")]
     public IActionResult Classes() => View();
 
-    [HttpGet("/pages/communities/introCommunities/introCommunities.html")]
+    [HttpGet("/Communities")]
     public IActionResult Communities() => View();
 
-    [HttpGet("/pages/journey/introJourney/journeyIntro.html")]
+    [HttpGet("/Journey")]
     public IActionResult Journey() => View();
 
-    [HttpGet("/pages/ai/introAI/aiIntro.html")]
+    [HttpGet("/Ideas")]
     public IActionResult Ideas() => View();
 
-    [HttpGet("/pages/category/category.html")]
-    public async Task<IActionResult> Category(string? c, CancellationToken cancellationToken)
+    [HttpGet("/Category/{id?}")]
+    public async Task<IActionResult> Category(string? id, CancellationToken cancellationToken)
     {
-        var category = await catalog.GetCategoryAsync(string.IsNullOrWhiteSpace(c) ? null : c, cancellationToken);
+        var category = await catalog.GetCategoryAsync(string.IsNullOrWhiteSpace(id) ? null : id, cancellationToken);
         if (category is null)
         {
             Response.StatusCode = StatusCodes.Status404NotFound;

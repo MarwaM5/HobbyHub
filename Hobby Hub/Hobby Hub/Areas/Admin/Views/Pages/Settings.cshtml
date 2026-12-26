@@ -5,7 +5,7 @@
 }
 @await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Pages and colours", "Change what visitors read and see. Nothing changes on the site until you save."))
 <div class="myWrap myBody" id="website" data-tab="@tab">
-    @await Html.PartialAsync("~/Views/Shared/Workspace/_Tabs.cshtml", new WorkspaceTabs("/admin/settings/settings.html", tab, new("texts", "Texts and pictures"), new("colours", "Colours"), new("questions", "Common questions"), new("contact", "Contact details")))
+    @await Html.PartialAsync("~/Views/Shared/Workspace/_Tabs.cshtml", new WorkspaceTabs("/admin/settings", tab, new("texts", "Texts and pictures"), new("colours", "Colours"), new("questions", "Common questions"), new("contact", "Contact details")))
     <div id="list"></div>
 </div>
 @section Scripts {

@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI Generator — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="aiGenerator.css">
+  <link rel="stylesheet" href="/pages/ai/aiGenerator/aiGenerator.css">
 </head>
-<body data-page="aiGenerator" data-root="../../../">
+<body data-page="aiGenerator" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -72,7 +72,7 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/journey.js"></script>
-  <script src="aiGenerator.js"></script>
+  <script src="/pages/ai/aiGenerator/aiGenerator.js"></script>
   <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>

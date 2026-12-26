@@ -59,7 +59,7 @@
                 <h2>Add the place on the map</h2>
                 <p>People see this place before they book. You can set it once.</p>
                 @if (TempData["PlaceError"] is string placeError) { <p class="said isWrong" role="alert">@Html.Icon("warn")<span>@placeError</span></p> }
-                <form method="post" action="/organizer/requests/@row.RequestId/place">
+                <form method="post" action="/organizer/activities/@row.RequestId/place">
                     @Html.AntiForgeryToken()
                     @await Html.PartialAsync("~/Views/Shared/Workspace/_PlacePicker.cshtml")
                     <div class="formEnd"><button class="hhBtn hhBtnPrimary">Save the place</button></div>
@@ -73,7 +73,7 @@
                 <p>We send what this activity earned to this account by CliQ, after the last session.</p>
                 @if (payoutError is not null) { <p class="said isWrong" role="alert">@Html.Icon("warn")<span>@payoutError</span></p> }
                 @if (TempData["PayoutMessage"] is string payoutMessage) { <p class="said" role="status">@Html.Icon("ok")<span>@payoutMessage</span></p> }
-                <form method="post" action="/organizer/requests/@row.RequestId/payout-details" data-checked novalidate>
+                <form method="post" action="/organizer/activities/@row.RequestId/payout-details" data-checked novalidate>
                     @Html.AntiForgeryToken()
                     @await Html.PartialAsync("~/Views/Shared/Workspace/_AccountFields.cshtml", (Model.PayoutHolder, Model.PayoutProvider, payoutIban))
                     <div class="formEnd"><button class="hhBtn hhBtnPrimary">Save account</button></div>
@@ -110,21 +110,21 @@
                 {
                     <p class="hint">@Html.Icon("help")<span><span>You pay the publishing fee after you accept, before @WorkspaceText.DayAndTime(offer!.PublishAt).</span> <a href="/organizer/fees">How fees work</a></span></p>
                 }
-                <form action="/organizer/requests/@row.RequestId/reply" method="post" data-checked novalidate>
+                <form action="/organizer/activities/@row.RequestId/reply" method="post" data-checked novalidate>
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="offerId" value="@offer!.OfferId">
                     <input type="hidden" name="decision" value="Accepted">
                     <button class="hhBtn hhBtnPrimary">Accept the offer</button>
                 </form>
                 <button type="button" class="hhBtn isSoft" data-show="askChange" aria-expanded="false" aria-controls="askChange">Ask for a change</button>
-                <form id="askChange" action="/organizer/requests/@row.RequestId/reply" method="post" data-checked novalidate hidden>
+                <form id="askChange" action="/organizer/activities/@row.RequestId/reply" method="post" data-checked novalidate hidden>
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="offerId" value="@offer!.OfferId">
                     <input type="hidden" name="decision" value="ChangesRequested">
                     <div class="field"><p class="askNote">We prepare a new offer with your change. This one closes.</p><label for="offerNotes">What should we change?</label><textarea id="offerNotes" name="notes" rows="3" maxlength="300" data-check="text" aria-describedby="offerNotesError"></textarea><small class="err" id="offerNotesError"></small></div>
                     <button class="hhBtn hhBtnPrimary">Send to HobbyHub</button>
                 </form>
-                <form id="decline" action="/organizer/requests/@row.RequestId/reply" method="post">
+                <form id="decline" action="/organizer/activities/@row.RequestId/reply" method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="offerId" value="@offer!.OfferId">
                     <input type="hidden" name="decision" value="Declined">
@@ -154,7 +154,7 @@
                 else if (row.HasMissedSession)
                 {
                     <p>There is nothing to pay. If you still want to offer it, send it again with new dates.</p>
-                    <a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">Send a new activity</a>
+                    <a class="hhBtn hhBtnPrimary" href="/organizer/activities/new">Send a new activity</a>
                 }
                 else if (row.IsExpired) { <p>You don’t need to do anything now. HobbyHub chooses new dates and sends you a new offer.</p> }
                 else if (row.Stage is null) { <p>Nothing is published and there is nothing to pay. HobbyHub can still send you a new offer.</p> }
@@ -169,9 +169,9 @@
             @* While an offer waits, the three buttons are the answers. A question is not an answer, so it is a small link. *@
             @if (replying)
             {
-                <p class="askFirst"><span>Not sure yet?</span> <a href="/pages/contact/contact.html" data-write="@activity.Title">Send us a question</a><br><small>A question doesn’t accept or decline the offer.</small></p>
+                <p class="askFirst"><span>Not sure yet?</span> <a href="/Contact" data-write="@activity.Title">Send us a question</a><br><small>A question doesn’t accept or decline the offer.</small></p>
             }
-            else { <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="@activity.Title">@Html.Icon("mail")<span>Write to HobbyHub</span></a> }
+            else { <a class="hhBtn isSoft" href="/Contact" data-write="@activity.Title">@Html.Icon("mail")<span>Write to HobbyHub</span></a> }
         </div>
         @if (Model.Conversation is not null)
         {

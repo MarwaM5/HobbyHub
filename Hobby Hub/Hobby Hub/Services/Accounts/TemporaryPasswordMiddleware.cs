@@ -6,14 +6,14 @@ namespace Hobby_Hub.Services.Accounts;
 
 public class TemporaryPasswordMiddleware(RequestDelegate next)
 {
-    public const string ChangePasswordPath = "/pages/login/change-password";
+    public const string ChangePasswordPath = "/Account/ChangePassword";
 
     public async Task InvokeAsync(HttpContext context, UserManager<ApplicationUser> users)
     {
-        var path = context.Request.Path;
+        // The account must change its temporary password first. Only that page and logging out stay open.
+        var page = context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
         if (context.User.Identity?.IsAuthenticated == true &&
-            path != ChangePasswordPath && path != "/pages/login/logout" &&
-            context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>() is not null)
+            page is not null && page.ControllerName != "ChangePassword" && page.ActionName != "Logout")
         {
             var user = await users.GetUserAsync(context.User);
             if (user?.MustChangePassword == true)

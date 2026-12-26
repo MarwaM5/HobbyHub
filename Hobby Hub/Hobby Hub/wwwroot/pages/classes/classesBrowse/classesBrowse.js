@@ -21,7 +21,7 @@
     <p class="classHost">${escapeHtml(a.organizer||"HobbyHub partner")}</p>
     <p class="classFacts"><span>${escapeHtml(a.level||"All levels")}</span><span>${sessions}</span></p>
     <div class="classFoot"><p><strong>${formatPrice(price)}</strong>${spots>0?`<span class="${spots<=3?"isFew":""}">${spots===1?"1 spot left":spots+" spots left"}</span>`:""}</p>
-     <a class="hhBtn hhBtnOutline" href="${buildUrl("activityDetails","?id="+encodeURIComponent(a.id)+(loggedIn?"&u=1":""))}" data-activity-id="${escapeHtml(a.id)}">View</a></div>
+     <a class="hhBtn hhBtnOutline" href="${activityUrl(a.id)}" data-activity-id="${escapeHtml(a.id)}">View</a></div>
    </div>
   </article>`;
  }

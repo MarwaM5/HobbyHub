@@ -1038,8 +1038,8 @@ websiteContent.blocks = {
   'privacy-4': {
     id: 'privacy-4',
     page: 'privacy',
-    title: 'This page explains our intended privacy approach in clear terms. ',
-    body: 'This page explains our intended privacy approach in clear terms. HobbyHub is currently a front-end prototype: account creation, contact messages, and other form submissions are not connected to a live backend and are not saved or sent by the current demo pages.',
+    title: 'This page says what HobbyHub keeps about you, why we keep it and',
+    body: 'This page says what HobbyHub keeps about you, why we keep it and who can see it. HobbyHub is a capstone project. Accounts, bookings and messages are saved in our database. Payments run in test mode, so no real money moves.',
     imageUrl: '',
   },
   'privacy-5': {
@@ -1059,8 +1059,8 @@ websiteContent.blocks = {
   'privacy-7': {
     id: 'privacy-7',
     page: 'privacy',
-    title: 'When the relevant features are connected, HobbyHub may ask for in',
-    body: 'When the relevant features are connected, HobbyHub may ask for information such as your name, email address, account details, preferences, or messages you choose to send through the platform.',
+    title: 'To open an account, we ask for your name, email address and pass',
+    body: 'To open an account, we ask for your name, email address and password. Organizers also give a business name and a mobile number. You can add a mobile number and a photo to your profile. While you use HobbyHub, we save your bookings, the hobbies you like, your goals and notes, and what you write in communities or send to us.',
     imageUrl: '',
   },
   'privacy-8': {
@@ -1073,15 +1073,15 @@ websiteContent.blocks = {
   'privacy-9': {
     id: 'privacy-9',
     page: 'privacy',
-    title: 'When implemented, information may be used to provide and maintain',
-    body: 'When implemented, information may be used to provide and maintain HobbyHub features, help users discover hobbies and activities, respond to support requests, improve the experience, and protect the platform from misuse.',
+    title: 'We use your information to run your account, confirm your bookin',
+    body: 'We use your information to run your account, confirm your bookings, show your goals, answer your messages and keep the site safe. We send emails to confirm your address, to reset your password and to answer you.',
     imageUrl: '',
   },
   'privacy-10': {
     id: 'privacy-10',
     page: 'privacy',
-    title: 'We intend to use information only for clear, relevant purposes an',
-    body: 'We intend to use information only for clear, relevant purposes and to explain those purposes when information is collected.',
+    title: 'The hobby quiz and the idea generator send your answers to an AI',
+    body: 'The hobby quiz and the idea generator send your answers to an AI service, which writes the suggestions. We do not send your name or email address with them.',
     imageUrl: '',
   },
   'privacy-11': {
@@ -1094,15 +1094,15 @@ websiteContent.blocks = {
   'privacy-12': {
     id: 'privacy-12',
     page: 'privacy',
-    title: 'HobbyHub is being designed with privacy and appropriate access co',
-    body: 'HobbyHub is being designed with privacy and appropriate access controls in mind. Future implementation should limit access to personal information to authorized people and use suitable technical and organizational safeguards.',
+    title: 'Your bookings, goals and notes appear only in your own account p',
+    body: 'Your bookings, goals and notes appear only in your own account pages. In a community, other members see your name, your photo and what you write. Organizers see how many seats are booked. The HobbyHub administrator manages accounts, bookings, messages and community posts.',
     imageUrl: '',
   },
   'privacy-13': {
     id: 'privacy-13',
     page: 'privacy',
-    title: 'We do not claim that live storage, security controls, or third-pa',
-    body: 'We do not claim that live storage, security controls, or third-party data-sharing arrangements are active in this prototype. Those details must be confirmed and documented before production launch.',
+    title: 'Other services help us run the site: an email service, an AI ser',
+    body: 'Other services help us run the site: an email service, an AI service, CliQ through JoPACC, PayPal and Google Fonts. The maps come from OpenFreeMap and OpenStreetMap. We do not sell your information.',
     imageUrl: '',
   },
   'privacy-14': {
@@ -1115,15 +1115,15 @@ websiteContent.blocks = {
   'privacy-15': {
     id: 'privacy-15',
     page: 'privacy',
-    title: 'When accounts and data-management features become available, we i',
-    body: 'When accounts and data-management features become available, we intend to provide clear ways to review or update relevant account information and to request assistance with personal information, subject to applicable requirements.',
+    title: 'You can change your name, mobile number and photo on your profil',
+    body: 'You can change your name, mobile number and photo on your profile page. You can leave a community at any time. To change your password, choose “Forgot password” on the login page.',
     imageUrl: '',
   },
   'privacy-16': {
     id: 'privacy-16',
     page: 'privacy',
-    title: 'For now, the prototype does not provide a live account or stored ',
-    body: 'For now, the prototype does not provide a live account or stored submission to update or delete.',
+    title: 'To close your account, or to ask what we keep about you, write t',
+    body: 'To close your account, or to ask what we keep about you, write to us from the Contact page.',
     imageUrl: '',
   },
   'privacy-17': {
@@ -1136,8 +1136,8 @@ websiteContent.blocks = {
   'privacy-18': {
     id: 'privacy-18',
     page: 'privacy',
-    title: 'HobbyHub should not knowingly collect personal information from c',
-    body: 'HobbyHub should not knowingly collect personal information from children without the permissions or safeguards required by applicable law. Before launch, the platform’s age requirements and any additional protections for younger users must be clearly defined.',
+    title: 'HobbyHub is not made for young children, and we do not ask for y',
+    body: 'HobbyHub is not made for young children, and we do not ask for your age. If you are under 18, ask a parent or guardian before you sign up, book or pay.',
     imageUrl: '',
   },
   'privacy-19': {
@@ -1150,8 +1150,8 @@ websiteContent.blocks = {
   'privacy-20': {
     id: 'privacy-20',
     page: 'privacy',
-    title: 'This policy may be updated as HobbyHub’s features and technical s',
-    body: 'This policy may be updated as HobbyHub’s features and technical setup evolve. Any published version should reflect the platform’s actual practices, explain material changes, and show when it was last updated.',
+    title: 'When HobbyHub changes, we update this page and the date at the t',
+    body: 'When HobbyHub changes, we update this page and the date at the top.',
     imageUrl: '',
   },
   'privacy-21': {
@@ -1171,8 +1171,8 @@ websiteContent.blocks = {
   'privacy-23': {
     id: 'privacy-23',
     page: 'privacy',
-    title: 'This is an initial product-policy draft for the HobbyHub prototyp',
-    body: 'This is an initial product-policy draft for the HobbyHub prototype, not a legal review. Before launch, it should be checked against the final backend, analytics, hosting, third-party services, target countries, and applicable privacy laws.',
+    title: 'This page describes how HobbyHub works today. A lawyer has not r',
+    body: 'This page describes how HobbyHub works today. A lawyer has not reviewed it. A public launch would need that review.',
     imageUrl: '',
   },
   'terms-1': {
@@ -1199,8 +1199,8 @@ websiteContent.blocks = {
   'terms-4': {
     id: 'terms-4',
     page: 'terms',
-    title: 'These terms are an initial product-policy draft for the HobbyHub ',
-    body: 'These terms are an initial product-policy draft for the HobbyHub front-end prototype. Some features described below are planned for a future version and are not currently connected to a live backend. Final terms should be reviewed before public launch.',
+    title: 'HobbyHub is a capstone project. You can open an account, book an',
+    body: 'HobbyHub is a capstone project. You can open an account, book an activity, join a community and follow your goals. Payments run in test mode, so no real money moves.',
     imageUrl: '',
   },
   'terms-5': { id: 'terms-5', page: 'terms', title: 'ON THIS PAGE', body: 'ON THIS PAGE', imageUrl: '' },
@@ -1214,15 +1214,15 @@ websiteContent.blocks = {
   'terms-7': {
     id: 'terms-7',
     page: 'terms',
-    title: 'By accessing or using HobbyHub, users will be expected to follow ',
-    body: 'By accessing or using HobbyHub, users will be expected to follow these Terms & Conditions and any policies referenced here. If a user does not agree with the applicable terms, they should not use the platform.',
+    title: 'When you use HobbyHub, you agree to these terms and to our Priva',
+    body: 'When you use HobbyHub, you agree to these terms and to our Privacy Policy. If you do not agree, please do not use the site.',
     imageUrl: '',
   },
   'terms-8': {
     id: 'terms-8',
     page: 'terms',
-    title: 'Where required by law, users will be asked to provide clear conse',
-    body: 'Where required by law, users will be asked to provide clear consent before using relevant services.',
+    title: 'When you sign up, you confirm this with a checkbox.',
+    body: 'When you sign up, you confirm this with a checkbox.',
     imageUrl: '',
   },
   'terms-9': {
@@ -1235,15 +1235,15 @@ websiteContent.blocks = {
   'terms-10': {
     id: 'terms-10',
     page: 'terms',
-    title: 'Some future HobbyHub features may require an account. Users will ',
-    body: 'Some future HobbyHub features may require an account. Users will be responsible for providing accurate information, keeping their sign-in credentials secure, and activity carried out through their account.',
+    title: 'You need an account to book, take the quiz, join a community or ',
+    body: 'You need an account to book, take the quiz, join a community or keep goals. Give correct information and keep your password private. You are responsible for what happens in your account.',
     imageUrl: '',
   },
   'terms-11': {
     id: 'terms-11',
     page: 'terms',
-    title: 'Account registration is not active in the current prototype. Elig',
-    body: 'Account registration is not active in the current prototype. Eligibility requirements, including any minimum age, must be finalized before launch.',
+    title: 'You confirm your email address before you log in for the first t',
+    body: 'You confirm your email address before you log in for the first time. If you are under 18, ask a parent or guardian before you sign up.',
     imageUrl: '',
   },
   'terms-12': {
@@ -1263,8 +1263,8 @@ websiteContent.blocks = {
   'terms-14': {
     id: 'terms-14',
     page: 'terms',
-    title: 'When moderation and reporting features are implemented, HobbyHub’',
-    body: 'When moderation and reporting features are implemented, HobbyHub’s handling process and any available enforcement actions should be described clearly.',
+    title: 'An administrator can hide a post or a reply, and can deactivate ',
+    body: 'An administrator can hide a post or a reply, and can deactivate an account that breaks these rules. To report something, write to us from the Contact page.',
     imageUrl: '',
   },
   'terms-15': {
@@ -1277,15 +1277,15 @@ websiteContent.blocks = {
   'terms-16': {
     id: 'terms-16',
     page: 'terms',
-    title: 'Users may be able to submit messages, feedback, profile details, ',
-    body: 'Users may be able to submit messages, feedback, profile details, or other content through future features. Users should only submit content they have the right to share and should avoid including sensitive personal information unnecessarily.',
+    title: 'You can write posts, replies, goals, notes and messages. Organiz',
+    body: 'You can write posts, replies, goals, notes and messages. Organizers can add activities and pictures. Share only what you have the right to share, and leave out private details.',
     imageUrl: '',
   },
   'terms-17': {
     id: 'terms-17',
     page: 'terms',
-    title: 'The current Contact Us form is a front-end demonstration. Submiss',
-    body: 'The current Contact Us form is a front-end demonstration. Submissions are not currently stored or delivered to the HobbyHub admin dashboard. Any future content licence, retention, or removal rules must be documented before launch.',
+    title: 'Other members see your community posts and replies with your nam',
+    body: 'Other members see your community posts and replies with your name. The messages you send from the Contact page reach the administrator.',
     imageUrl: '',
   },
   'terms-18': {
@@ -1298,15 +1298,15 @@ websiteContent.blocks = {
   'terms-19': {
     id: 'terms-19',
     page: 'terms',
-    title: 'HobbyHub may display hobby-related classes, events, training, or ',
-    body: 'HobbyHub may display hobby-related classes, events, training, or links to services operated by others. Details, availability, fees, cancellations, and safety requirements may be controlled by the relevant organizer or provider.',
+    title: 'Organizers offer the activities, and HobbyHub reviews each one b',
+    body: 'Organizers offer the activities, and HobbyHub reviews each one before it is published. The organizer is responsible for the details, the place and what happens in the session.',
     imageUrl: '',
   },
   'terms-20': {
     id: 'terms-20',
     page: 'terms',
-    title: 'Before any booking or enrollment feature goes live, the platform ',
-    body: 'Before any booking or enrollment feature goes live, the platform must explain its role, payment handling (if any), cancellation rules, and the responsibilities of users and providers.',
+    title: 'You see the price before you book. A paid seat is confirmed when',
+    body: 'You see the price before you book. A paid seat is confirmed when the payment succeeds, and a free seat is confirmed at once. You cannot cancel a booking on the site. If your plans change, write to us from the Contact page.',
     imageUrl: '',
   },
   'terms-21': {
@@ -1326,8 +1326,8 @@ websiteContent.blocks = {
   'terms-23': {
     id: 'terms-23',
     page: 'terms',
-    title: 'Material changes to these terms should be reflected in an updated',
-    body: 'Material changes to these terms should be reflected in an updated version with a revised date and any notice required by applicable law.',
+    title: 'When these terms change, we update this page and the date at the',
+    body: 'When these terms change, we update this page and the date at the top.',
     imageUrl: '',
   },
   'terms-24': {
@@ -1340,15 +1340,15 @@ websiteContent.blocks = {
   'terms-25': {
     id: 'terms-25',
     page: 'terms',
-    title: 'HobbyHub is currently a prototype, and its live service commitmen',
-    body: 'HobbyHub is currently a prototype, and its live service commitments, warranties, and liability limits have not yet been finalized. To the extent permitted by applicable law, the final terms should clearly explain service limitations and the respective responsibilities of the platform and its users.',
+    title: 'HobbyHub is a capstone project. We cannot promise that it is alw',
+    body: 'HobbyHub is a capstone project. We cannot promise that it is always available or free of errors. Check the details of an activity before you book it.',
     imageUrl: '',
   },
   'terms-26': {
     id: 'terms-26',
     page: 'terms',
-    title: 'Nothing in these draft terms is intended to exclude rights or pro',
-    body: 'Nothing in these draft terms is intended to exclude rights or protections that cannot legally be excluded.',
+    title: 'Nothing in these terms removes the rights that the law gives you',
+    body: 'Nothing in these terms removes the rights that the law gives you.',
     imageUrl: '',
   },
   'terms-27': {
@@ -1361,15 +1361,15 @@ websiteContent.blocks = {
   'terms-28': {
     id: 'terms-28',
     page: 'terms',
-    title: 'Questions about these terms may be submitted through the Contact ',
-    body: 'Questions about these terms may be submitted through the Contact Us page once its message handling is connected. In the current prototype, that form does not send or save messages.',
+    title: 'Questions about these terms? Write to us from the Contact page. ',
+    body: 'Questions about these terms? Write to us from the Contact page. An administrator reads your message and can answer you by email.',
     imageUrl: '',
   },
   'terms-29': {
     id: 'terms-29',
     page: 'terms',
-    title: 'Before launch, HobbyHub should publish an appropriate contact cha',
-    body: 'Before launch, HobbyHub should publish an appropriate contact channel and identify the operating entity and governing law where required.',
+    title: 'Organizers can also write to us from their own pages. They find ',
+    body: 'Organizers can also write to us from their own pages. They find the answer under Messages.',
     imageUrl: '',
   },
   'terms-30': {
@@ -1389,8 +1389,8 @@ websiteContent.blocks = {
   'terms-32': {
     id: 'terms-32',
     page: 'terms',
-    title: 'This is an initial draft for product planning, not legal advice o',
-    body: 'This is an initial draft for product planning, not legal advice or a final contract. Before HobbyHub launches, review these terms against the actual features, backend, payment and enrollment flows, moderation process, target countries, and applicable laws.',
+    title: 'These terms describe how HobbyHub works today. A lawyer has not ',
+    body: 'These terms describe how HobbyHub works today. A lawyer has not reviewed them. A public launch would need that review.',
     imageUrl: '',
   },
   'hobbyDiscovery-1': {

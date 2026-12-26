@@ -6,17 +6,18 @@
  const returnHere = location.pathname + location.search;
  // An admin or organizer account cannot enroll, so that page explains it and offers to change the account.
  const showActivityLogin = () => {
-  if (isLoggedIn()) location.href = "/pages/login/access-denied?ReturnUrl=" + encodeURIComponent(returnHere);
+  if (isLoggedIn()) location.href = "/Account/AccessDenied?ReturnUrl=" + encodeURIComponent(returnHere);
   else showLoginModal(returnHere);
  };
- const id = new URLSearchParams(location.search).get("id");
+ // The address is /Classes/Details/11, so the ID is its last part.
+ const id = decodeURIComponent(location.pathname.split("/").pop());
  const activity = databaseData
   ? JSON.parse(databaseData.textContent)
   : activities.find(a => a.id === id && (a.status || "published") === "published" &&
       (hasActivityEnrollment(id) || isActivityListed(a)) && (loggedIn || isActivityFeatured(a)));
  const alreadyEnrolled = databaseData ? activity?.isEnrolled : hasActivityEnrollment(id);
  const host = document.getElementById("activityDetails");
- if(!activity){host.innerHTML=`<section class="myPanel myEmpty"><img src="/animation/assets/home/fly-compass.webp" alt=""><h1>We couldn't find this experience</h1><p>It may have been removed or is no longer available.</p><a class="hhBtn hhBtnPrimary" href="${buildUrl('classesBrowse',loggedIn?'?u=1':'')}">Browse classes & events</a></section>`;return;}
+ if(!activity){host.innerHTML=`<section class="myPanel myEmpty"><img src="/animation/assets/home/fly-compass.webp" alt=""><h1>We couldn't find this experience</h1><p>It may have been removed or is no longer available.</p><a class="hhBtn hhBtnPrimary" href="${buildUrl('classesBrowse')}">Browse classes & events</a></section>`;return;}
  const hobby = databaseData ? { name: activity.hobbyName } : hobbies.find(h => h.id === activity.hobbyId);
  const category = databaseData
   ? { name: activity.categoryName, tint: categories.find(c => c.id === activity.categoryId)?.tint || "pink" }
@@ -30,7 +31,7 @@
  const price=free?'Free':`JOD ${Number(activity.priceJod).toFixed(2)}`;
  const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
  const seats=Math.max(0,Number(activity.seats||0));
- host.innerHTML=`<a class="myBack" href="${buildUrl('classesBrowse',loggedIn?'?u=1':'')}">← Back to Classes &amp; Events</a>
+ host.innerHTML=`<a class="myBack" href="${buildUrl('classesBrowse')}">← Back to Classes &amp; Events</a>
  <article class="activity">
   <div class="activityPicture"><img class="featCardCover" src="${escapeHtml(cover)}" alt=""></div>
   <header class="activityWords">
@@ -63,8 +64,8 @@
   function showEnrollmentLink() {
    button.textContent = online ? "Continue to Live Session →" : "Go to my bookings →";
    const url = online
-    ? buildUrl("liveSession", "?id=" + encodeURIComponent(activity.id))
-    : buildUrl("profile", "?u=1#myEnrollments");
+    ? liveSessionUrl(activity.id)
+    : buildUrl("profile", "#myEnrollments");
    button.onclick = () => location.href = url;
   }
   if (alreadyEnrolled) {
@@ -78,7 +79,7 @@
    return;
   }
   if (!free) {
-   button.onclick = () => location.href = buildUrl("checkout", "?id=" + encodeURIComponent(activity.id));
+   button.onclick = () => location.href = buildUrl("checkout", "/" + encodeURIComponent(activity.id));
    return;
   }
   button.onclick = async () => {
@@ -113,7 +114,7 @@
   if(!loggedIn){showActivityLogin();return;}
   const btn=document.getElementById('btnEnroll');
   if(isEnrolled){
-   if(online){location.href=buildUrl('liveSession','?id='+encodeURIComponent(activity.id)+'&u=1');}else{location.href=buildUrl('profile','?u=1#myEnrollments');}
+   if(online){location.href=liveSessionUrl(activity.id);}else{location.href=buildUrl('profile','#myEnrollments');}
    return;
   }
   if(free){
@@ -122,11 +123,11 @@
    const note=document.querySelector('.adCardNote');
    note.textContent=online?'You’re booked! Your online session is ready to open.':'You’re booked! Your booking is confirmed.';
    note.classList.add('adSuccessNote');
-   history.replaceState({},'',buildUrl('activityDetails','?id='+encodeURIComponent(activity.id)+'&u=1&enrolled=1'));
+   history.replaceState({},'',activityUrl(activity.id));
    if(online){btn.disabled=false;btn.innerHTML='Continue to Live Session <span>→</span>';}
    else {btn.innerHTML='Go to my bookings <span>→</span>';btn.disabled=false;}
    return;
   }
-  location.href=buildUrl('checkout','?id='+encodeURIComponent(activity.id)+'&u=1');
+  location.href=buildUrl('checkout','/'+encodeURIComponent(activity.id));
  });
 })();

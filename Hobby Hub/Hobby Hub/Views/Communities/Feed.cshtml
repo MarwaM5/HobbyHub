@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Community — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="communityFeed.css">
+  <link rel="stylesheet" href="/pages/community/communityFeed/communityFeed.css">
 </head>
-<body data-root="../../../">
+<body data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -58,6 +58,6 @@
   <script src="/shared/js/activity-media.js"></script>
   <script type="application/json" id="communityData">@Json.Serialize(Model)</script>
   <script src="/shared/js/community-actions.js"></script>
-  <script src="communityFeed.js"></script>
+  <script src="/pages/community/communityFeed/communityFeed.js"></script>
 </body>
 </html>

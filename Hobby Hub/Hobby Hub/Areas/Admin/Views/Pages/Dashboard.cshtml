@@ -25,7 +25,7 @@
             <p>@(total switch { 0 => "Everything is up to date.", 1 => "One thing needs HobbyHub today.", _ => $"{total} things need HobbyHub today." })</p>
             <div class="mySkyActions">
                 <a class="hhBtn hhBtnPrimary" href="/admin/requests">Open requests</a>
-                <a class="hhBtn isSoft" href="/admin/payments/payments.html">Pay organizers</a>
+                <a class="hhBtn isSoft" href="/admin/payments">Pay organizers</a>
             </div>
         </div>
         <div class="skyArt" aria-hidden="true"><img class="skyIsle" src="/animation/assets/home/island-musicDance.webp" alt=""></div>
@@ -45,7 +45,7 @@
                 <li>
                     <span class="num">@Html.Icon("money")</span>
                     <div><strong>Pay organizers</strong><span>@(Model.Settlements.Ready == 1 ? "1 activity has ended and is ready to pay" : $"{Model.Settlements.Ready} activities have ended and are ready to pay")</span></div>
-                    <a class="hhBtn hhBtnPrimary" href="/admin/payments/payments.html" aria-label="Pay organizers">Pay</a>
+                    <a class="hhBtn hhBtnPrimary" href="/admin/payments" aria-label="Pay organizers">Pay</a>
                 </li>
             }
             @if (Model.NewMessages > 0)
@@ -82,7 +82,7 @@
         }
     </section>
     <section class="myPanel isPadded s5">
-        <div class="panelHead"><h2>Earnings</h2><a class="hhBtn isSoft" href="/admin/payments/payments.html">See payments</a></div>
+        <div class="panelHead"><h2>Earnings</h2><a class="hhBtn isSoft" href="/admin/payments">See payments</a></div>
         <div class="sum"><b id="earnings"></b></div>
         <p class="myMuted" id="earningsPeriod"></p>
         <div class="split" id="earningsSplit" aria-hidden="true"></div>
@@ -100,7 +100,7 @@
         @{ var money = Model.Settlements; }
         <div class="panelHead">
             <div><h2>Money from bookings</h2><p>Members pay HobbyHub. HobbyHub keeps its part and sends the rest to the organizers.</p></div>
-            <a class="hhBtn isSoft" href="/admin/payments/payments.html">Pay organizers</a>
+            <a class="hhBtn isSoft" href="/admin/payments">Pay organizers</a>
         </div>
         <dl class="facts">
             <div><dt>Members paid</dt><dd><b>@WorkspaceText.Money(money.GrossFils)</b><span>@(money.PaidBookings == 1 ? "1 paid booking" : $"{money.PaidBookings} paid bookings")</span></dd></div>

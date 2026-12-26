@@ -8,7 +8,7 @@
     var share = Model.PaidFils + Model.ComingFils;
     var paidPart = share == 0 ? 0 : Math.Round(100m * Model.PaidFils / share, 1);
     string Width(decimal part) => part.ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
-    string Url(WorkspaceActivityRow row) => row.Stage == 2 ? $"/organizer/payments/{row.RequestId}" : $"/organizer/requests/{row.RequestId}";
+    string Url(WorkspaceActivityRow row) => row.Stage == 2 ? $"/organizer/payments/{row.RequestId}" : $"/organizer/activities/{row.RequestId}";
 }
 <div class="mySky isPage isDesk">
     <div class="mySkyPicture"></div>
@@ -20,9 +20,9 @@
                 @if (yours.Count > 0)
                 {
                     <a class="hhBtn hhBtnPrimary" href="@Url(yours[0])">@WorkspaceText.NextStep(yours[0], false)</a>
-                    <a class="hhBtn isSoft onPhone" href="/pages/partner/partner.html">New activity</a>
+                    <a class="hhBtn isSoft onPhone" href="/organizer/activities/new">New activity</a>
                 }
-                else { <a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">New activity</a> }
+                else { <a class="hhBtn hhBtnPrimary" href="/organizer/activities/new">New activity</a> }
             </div>
         </div>
         <div class="skyArt" aria-hidden="true"><img class="skyIsle" src="/animation/assets/home/island-creative.webp" alt=""></div>
@@ -85,7 +85,7 @@
         <ul class="fill">
             @foreach (var row in live.Take(5))
             {
-                <li><a href="/organizer/requests/@row.RequestId">
+                <li><a href="/organizer/activities/@row.RequestId">
                     <img class="pic" src="@WorkspaceText.SmallPicture(row.HobbySlug)" alt="">
                     <div><strong>@row.Title</strong>@await Html.PartialAsync("~/Views/Shared/Workspace/_Seats.cshtml", row)</div>
                     <b>@(row.Booked >= row.Capacity ? "Full" : $"{row.Booked} / {row.Capacity}")</b>

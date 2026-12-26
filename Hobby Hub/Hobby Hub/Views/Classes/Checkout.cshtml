@@ -23,9 +23,9 @@
     @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
     @await Html.PartialAsync("~/Views/Shared/_LanguageWorkspace.cshtml")
     <link rel="stylesheet" href="/shared/css/payment.css">
-    <link rel="stylesheet" href="checkout.css">
+    <link rel="stylesheet" href="/pages/classes/checkout/checkout.css">
 </head>
-<body data-root="../../../">
+<body data-root="/">
     @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
     <div id="hhNavbar"></div>
     <div class="hhUserApp">
@@ -38,13 +38,13 @@
                         <img src="/animation/assets/home/fly-compass.webp" alt="">
                         <h1>Checkout isn’t needed</h1>
                         <p>This activity is free or unavailable.</p>
-                        <a class="hhBtn hhBtnPrimary" href="../classesBrowse/classesBrowse.html">Browse classes</a>
+                        <a class="hhBtn hhBtnPrimary" href="@Url.Action("Browse", "Classes")">Browse classes</a>
                     </section>
                 }
                 else
                 {
                     var first = Model.ScheduledSessions.OrderBy(session => session.StartsAt).FirstOrDefault();
-                    <a class="myBack" id="checkoutBack" href="../classesDetails/classesDetails.html?id=@Model.Id">← Back to activity</a>
+                    <a class="myBack" id="checkoutBack" href="@Url.Action("Details", "Classes", new { id = Model.Id })">← Back to activity</a>
                     <div class="coHeading">
                         <h1>@(receipt is null ? "Book your seat" : "Your seat is booked")</h1>
                         <p class="myMuted">@(receipt is null ? "Your seat is confirmed after the payment." : "Find it any time in your profile, under My bookings.")</p>
@@ -68,7 +68,7 @@
                         <section class="tillBox" id="checkoutForm" aria-label="Payment"
                                  data-local-demo="@(localDemo ? "true" : "false")"
                                  data-cliq-url="/pages/classes/checkout/@Model.Id/cliq"
-                                 data-paid-url="/pages/classes/checkout/checkout.html?id=@Model.Id&paid=1">
+                                 data-paid-url="/Classes/Checkout/@Model.Id?paid=1">
                             <div class="till @(receipt is not null ? "is-paid" : checkStatus ? "is-slow" : "is-ready")" id="till" data-way="@(payPal?.IsStarted == true ? "paypal" : "cliq")">
                                 <div class="tillTop"><span class="brass"></span><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div><span class="brass"></span></div>
                                 @if (payPal is not null) { @await Html.PartialAsync("~/Views/Shared/Payment/_Ways.cshtml", payPal) }
@@ -91,8 +91,8 @@
                             {
                                 @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", receipt, new ViewDataDictionary(ViewData) { ["Fresh"] = fresh })
                                 <div class="coAfter">
-                                    <a class="hhBtn hhBtnPrimary" href="/pages/profile/profile.html#myEnrollments">My bookings</a>
-                                    <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@ViewData["EnrollmentId"]">Open receipt</a>
+                                    <a class="hhBtn hhBtnPrimary" href="/Member/Profile#myEnrollments">My bookings</a>
+                                    <a class="hhBtn hhBtnOutline" href="/Member/Receipt/@ViewData["EnrollmentId"]">Open receipt</a>
                                 </div>
                             }
                             else if (payPal is not null) { <p class="coTest">Test payment. No real money moves.</p> }
@@ -110,6 +110,6 @@
     <script src="/shared/js/activity-media.js"></script>
     @if (Model is not null && receipt is null) { <script src="/shared/js/till.js"></script> }
     @if (payPal is not null) { <script src="/shared/js/paypal.js"></script> }
-    <script src="checkout.js"></script>
+    <script src="/pages/classes/checkout/checkout.js"></script>
 </body>
 </html>

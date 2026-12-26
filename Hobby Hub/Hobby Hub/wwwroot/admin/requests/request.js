@@ -169,7 +169,7 @@
     published() {
       return `<dl class="ledger"><div><dt>${item.publicationStarted ? 'On the site since' : 'Members see it from'}</dt><dd>${time(item.publishAt)}</dd></div>
         <div><dt>Bookings close</dt><dd>${time(item.bookingClosesAt)}</dd></div></dl>
-        ${priceFils ? '<a class="hhBtn hhBtnPrimary" href="/admin/payments/payments.html">See payments</a>' : ''}`;
+        ${priceFils ? '<a class="hhBtn hhBtnPrimary" href="/admin/payments">See payments</a>' : ''}`;
     }
   };
   const part = () => item.offerExpired ? 'expired' : { AwaitingReply: 'reply', AwaitingFees: 'payment', ReadyToPublish: 'publish', Published: 'published' }[item.reviewStatus] || 'prepare';

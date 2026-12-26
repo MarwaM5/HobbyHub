@@ -7,9 +7,9 @@
   <title>Hobby Discovery — HobbyHub</title>
   <meta name="description" content="Discover hobbies that match your interests, free time and activity style with HobbyHub.">
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
-  <link rel="stylesheet" href="hobbyDiscovery.css">
+  <link rel="stylesheet" href="/pages/hobbyDiscovery/hobbyDiscovery.css">
 </head>
-<body data-page="discover" data-root="../../">
+<body data-page="discover" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <main>
@@ -108,6 +108,6 @@
   <div id="hhFooter"></div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
-  <script src="hobbyDiscovery.js"></script>
+  <script src="/pages/hobbyDiscovery/hobbyDiscovery.js"></script>
 </body>
 </html>

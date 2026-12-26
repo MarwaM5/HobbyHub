@@ -1,0 +1,36 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@using Hobby_Hub.Models
+@{
+    Layout = null;
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var workspace = User.IsInRole(AccountRoles.Admin) ? "/admin/dashboard"
+        : User.IsInRole(AccountRoles.Organizer) ? "/organizer" : "/Member/Dashboard";
+}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found | HobbyHub</title>
+  @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
+  <link rel="stylesheet" href="/pages/login/access-denied.css">
+</head>
+<body data-page="notFound" data-root="/">
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+  <div id="hhNavbar"></div>
+  <main class="accessPage">
+    <div class="accessArch" aria-hidden="true"><img src="/animation/assets/home/island-outdoorAdventure.webp" alt=""></div>
+    <div class="accessWords">
+      <h1 class="placeTitle">This path <em>ends here.</em></h1>
+      <p class="placeText">There is no page at this address. It may have moved, or part of the address is missing.</p>
+      <div class="placeActions">
+        @if (isSignedIn) { <a class="hhBtn hhBtnPrimary hhBtnLg" href="@workspace">Back to my dashboard</a> }
+        <a class="hhBtn @(isSignedIn ? "hhBtnOutline" : "hhBtnPrimary") hhBtnLg" href="/">Go to the home page</a>
+      </div>
+    </div>
+  </main>
+  <div id="hhFooter"></div>
+  <div id="hhModals"></div>
+  @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
+  <script>mountSharedUi();</script>
+</body>
+</html>

@@ -9,6 +9,8 @@ namespace Hobby_Hub.Controllers;
 
 public class ContactInquiriesController(ApplicationDbContext database, TimeProvider clock) : Controller
 {
+    // A page that was opened before the address changed still sends to the old one.
+    [HttpPost("/Contact")]
     [HttpPost("/pages/contact/contact.html")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit([FromBody] ContactInquiryForm? form, [FromQuery] string? from,

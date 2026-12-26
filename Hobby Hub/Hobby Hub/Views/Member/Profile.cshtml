@@ -13,7 +13,7 @@
 
     string Amman(DateTime utc, string format) => TimeZoneInfo.ConvertTimeFromUtc(
         DateTime.SpecifyKind(utc, DateTimeKind.Utc), ActivitySubmissionRules.Amman).ToString(format, CultureInfo.InvariantCulture);
-    string Details(MemberEnrollmentViewModel enrollment) => $"../classes/classesDetails/classesDetails.html?id={enrollment.ActivityId}&u=1";
+    string? Details(MemberEnrollmentViewModel enrollment) => Url.Action("Details", "Classes", new { id = enrollment.ActivityId });
     string HobbyPicture(MemberHobbyViewModel hobby) => $"/animation/assets/hobbies/{hobby.Slug.ToLowerInvariant()}.webp";
     const string spare = "this.onerror=null;this.src='/animation/assets/featured-pottery.jpg'";
 }<!DOCTYPE html>
@@ -24,9 +24,9 @@
   <title>My Profile — HobbyHub</title>
   <meta name="description" content="Manage your HobbyHub profile, hobbies and bookings.">
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="/pages/profile/profile.css">
 </head>
-<body data-page="profile" data-root="../../" data-member-name="@Model.Name" data-member-email="@Model.Email">
+<body data-page="profile" data-root="/" data-member-name="@Model.Name" data-member-email="@Model.Email">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -56,8 +56,8 @@
             </div>
             <nav class="pfNumbers myPanel" aria-label="My HobbyHub">
               <a href="#myEnrollments" style="--tone: var(--toneClasses)"><strong id="profileEnrollmentCount">@Model.Enrollments.Count</strong><span>Bookings</span></a>
-              <a href="../communities/communitiesBrowse/communitiesBrowse.html?u=1" style="--tone: var(--toneGroups)"><strong>@Model.CommunityCount</strong><span>Communities</span></a>
-              <a href="../journey/myJourney/myJourney.html?u=1" style="--tone: var(--toneJourney)"><strong>@Model.GoalCount</strong><span>Goals</span></a>
+              <a href="@Url.Action("Browse", "Communities")" style="--tone: var(--toneGroups)"><strong>@Model.CommunityCount</strong><span>Communities</span></a>
+              <a href="@Url.Action("MyJourney", "Journey")" style="--tone: var(--toneJourney)"><strong>@Model.GoalCount</strong><span>Goals</span></a>
             </nav>
           </div>
           <canvas class="mySkyLife" aria-hidden="true"></canvas>
@@ -98,7 +98,7 @@
           <section class="myPanel isPadded" id="myEnrollments" style="--tone: var(--toneClasses)" aria-labelledby="enrollmentsTitle">
             <div class="pfHead">
               <h2 id="enrollmentsTitle">My bookings <span class="myTag" id="enrollmentCountBadge">@currentEnrollments.Count</span></h2>
-              <a class="hhBtn hhBtnOutline" href="../classes/classesBrowse/classesBrowse.html?u=1">Explore classes</a>
+              <a class="hhBtn hhBtnOutline" href="@Url.Action("Browse", "Classes")">Explore classes</a>
             </div>
             <div class="pfEnrollments" id="profileEnrollmentList">
               @foreach (var enrollment in currentEnrollments)
@@ -125,9 +125,9 @@
                     <div class="pfEnrollmentActions">
                       @if (enrollment.Delivery == "Online")
                       {
-                          <a class="hhBtn hhBtnPrimary" href="../liveSession/liveSession.html?id=@enrollment.ActivityId">Join online</a>
+                          <a class="hhBtn hhBtnPrimary" href="@Url.Action("LiveSession", "Classes", new { id = enrollment.ActivityId })">Join online</a>
                       }
-                      @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@enrollment.EnrollmentId">Receipt</a> }
+                      @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="@Url.Action("Receipt", "Member", new { id = enrollment.EnrollmentId })">Receipt</a> }
                       <a class="hhBtn hhBtnOutline" href="@Details(enrollment)">View</a>
                     </div>
                   </article>
@@ -156,7 +156,7 @@
                       <p><b class="pfName">You paid</b> <span>@(enrollment.PriceFils == 0 ? "Free" : $"JOD {enrollment.PriceFils / 1000m:0.000}")</span></p>
                     </div>
                     <div class="pfEnrollmentActions">
-                      @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@enrollment.EnrollmentId">Receipt</a> }
+                      @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="@Url.Action("Receipt", "Member", new { id = enrollment.EnrollmentId })">Receipt</a> }
                       <a class="hhBtn hhBtnOutline" href="@Details(enrollment)">View</a>
                     </div>
                   </article>
@@ -172,7 +172,7 @@
                   <img src="/animation/assets/home/fly-palette.webp" alt="">
                   <h3>No saved hobbies yet</h3>
                   <p>Take the quiz and save the hobbies you like.</p>
-                  <a class="hhBtn hhBtnPrimary" href="../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1">Take the quiz</a>
+                  <a class="hhBtn hhBtnPrimary" href="@Url.Action("Flow", "Discovery")">Take the quiz</a>
                 </div>
             }
             <div class="pfHobbies" id="profileHobbies">
@@ -185,7 +185,7 @@
                       <p>@hobby.Category</p>
                       @if (hobby.HasCommunity)
                       {
-                          <a href="../community/communityFeed/communityFeed.html?id=@Uri.EscapeDataString(hobby.Slug)">Open community</a>
+                          <a href="@Url.Action("Feed", "Communities", new { id = hobby.Slug })">Open community</a>
                       }
                     </div>
                   </article>
@@ -200,6 +200,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/living-sky.js"></script>
-  <script src="profile.js"></script>
+  <script src="/pages/profile/profile.js"></script>
 </body>
 </html>
