@@ -8,6 +8,8 @@ const Workspace = (() => {
 
   const icon = (name) => `<svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#${name}"></use></svg>`;
   const hobbyPicture = (slug) => `/animation/assets/hobbies/${encodeURIComponent(String(slug).toLowerCase())}.webp`;
+  // The same picture at 160 pixels, for lists.
+  const smallPicture = (slug) => hobbyPicture(slug).replace('/hobbies/', '/hobbies/small/');
   const jod = (amount) => 'JOD ' + Number(amount).toLocaleString('en', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
   const fils = (amount) => jod(amount / 1000);
   const token = () => find('#accountLogoutForm input[name="__RequestVerificationToken"]').value;
@@ -33,6 +35,11 @@ const Workspace = (() => {
     foldButton.setAttribute('aria-expanded', String(!folded));
     foldButton.setAttribute('aria-label', label);
     foldButton.title = label;
+    // Without its words, an icon shows its name beside it.
+    findAll('.side nav a, .sideNew').forEach((link) => {
+      if (folded) link.dataset.tip = link.dataset.label;
+      else delete link.dataset.tip;
+    });
   }
 
   function openDrawer(open) {
@@ -72,17 +79,30 @@ const Workspace = (() => {
   moveLens();
 
   /* ---------- Short message and tooltip ---------- */
+  // kind: 'done' for good news, 'wrong' when something did not work.
   let toastTimer;
-  function say(text) {
+  const hideToast = () => find('#toast').classList.remove('on');
+  function startToastTimer() {
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 6000);
+  }
+  function say(text, kind = 'done') {
     const toast = find('#toast');
     // A window covers the page, so its message has to appear inside the window.
     const sheetOpen = find('#sheet').open;
     (sheetOpen ? find('#sheet') : document.body).append(toast);
-    toast.textContent = text;
+    toast.className = kind === 'wrong' ? 'isWrong' : '';
+    toast.innerHTML = `<span class="toastIcon">${icon(kind === 'wrong' ? 'warn' : 'ok')}</span><span>${escapeHtml(text)}</span>
+      <button type="button" aria-label="Close">×</button>`;
+    // The browser draws the hidden state first, so the message slides in.
+    void toast.offsetWidth;
     toast.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('on'), 4500);
+    startToastTimer();
   }
+  find('#toast').addEventListener('click', (event) => { if (event.target.closest('button')) hideToast(); });
+  // It waits while someone is still reading it.
+  find('#toast').addEventListener('pointerenter', () => clearTimeout(toastTimer));
+  find('#toast').addEventListener('pointerleave', startToastTimer);
 
   // The page opens again with fresh records, and then shows the message.
   function reload(text, url = location.href) {
@@ -96,10 +116,16 @@ const Workspace = (() => {
     tip.hidden = !target;
     if (!target) return;
     const box = target.getBoundingClientRect();
+    const inMenu = Boolean(target.closest('.side'));
+    tip.classList.toggle('isBeside', inMenu);
     if ('html' in target.dataset) tip.innerHTML = target.dataset.tip;
     else tip.textContent = target.dataset.tip;
     tip.style.left = Math.min(innerWidth - 90, Math.max(90, box.x + box.width / 2)) + 'px';
     tip.style.top = Math.max(110, box.y + ('html' in target.dataset ? 30 : 0)) + 'px';
+    if (inMenu) {
+      tip.style.left = (root.dir === 'rtl' ? box.left - 12 : box.right + 12) + 'px';
+      tip.style.top = box.y + box.height / 2 + 'px';
+    }
   }
   for (const name of ['mouseover', 'focusin']) {
     document.addEventListener(name, (event) => showTip(event.target.closest?.('[data-tip]')));
@@ -275,6 +301,49 @@ const Workspace = (() => {
     }
   });
 
+  /* ---------- Write to HobbyHub ---------- */
+  // <a data-write="subject"> opens a window. The administrator reads the message on the Messages page.
+  // With data-reply="what HobbyHub wrote" it is a reply, so the subject stays the same.
+  document.addEventListener('click', (event) => {
+    const writer = event.target.closest('[data-write]');
+    if (!writer) return;
+    event.preventDefault();
+    openDrawer(false);
+    const { write: subject, reply: quote } = writer.dataset;
+    const isReply = quote !== undefined, shortest = isReply ? 2 : 10;
+    const showsMessages = /^\/organizer\/(messages|requests)/.test(location.pathname);
+    sheet({
+      title: isReply ? 'Reply to HobbyHub' : 'Write to HobbyHub',
+      body: (isReply
+        ? quote && `<div class="quiet"><span><strong>HobbyHub</strong><br><span class="asWritten">${escapeHtml(quote)}</span></span></div>`
+        : '<p>HobbyHub answers on your Messages page and by email.</p>' + field('topic', 'About', subject, { extra: 'maxlength="150"' })) +
+        field('message', 'Your message', '', { area: true, extra: 'maxlength="1000"' }),
+      action: 'Send',
+      async save(form) {
+        const { topic, message } = form.elements;
+        if (message.value.trim().length < shortest) { show(message, `Write at least ${shortest} letters.`); return false; }
+        await send('/pages/contact/contact.html?from=member',
+          { topic: isReply ? subject : topic.value.trim(), message: message.value.trim() });
+        const sent = isReply ? 'Your reply was sent.' : 'Sent. The answer shows on your Messages page.';
+        if (showsMessages) { reload(sent); return false; }
+        closeSheet();
+        say(sent);
+        return false;
+      }
+    });
+    find('[name="message"]', sheetBox).focus();
+  });
+
+  /* ---------- Titles of the columns ---------- */
+  // A phone has no room for a line of titles, so every value carries its own. The style sheet decides which one shows.
+  function nameCells(list) {
+    const names = findAll('.itemHead span', list).map((title) => title.textContent);
+    findAll('.item', list).forEach((item) => findAll('.info, .pill', item).forEach((cell, i) => {
+      if (cell.innerHTML.trim() && !find('.cellName', cell)) cell.insertAdjacentHTML('afterbegin', `<small class="cellName">${escapeHtml(names[i + 1] || '')}</small>`);
+    }));
+  }
+  findAll('.rows').forEach(nameCells);
+
   /* ---------- Search in a list ---------- */
   // <input data-find> hides the rows (data-row="words") that do not match. data-none is the "nothing matches" box.
   document.addEventListener('input', (event) => {
@@ -341,5 +410,5 @@ const Workspace = (() => {
     say(said);
   }
 
-  return { find, findAll, icon, reload, hobbyPicture, jod, fils, token, say, send, read, sheet, ask, closeSheet, put, show, checkField, checkBox, field, columns, RULES, PASSWORD };
+  return { find, findAll, icon, reload, hobbyPicture, smallPicture, jod, fils, token, say, send, read, sheet, ask, closeSheet, put, show, checkField, checkBox, field, columns, nameCells, RULES, PASSWORD };
 })();

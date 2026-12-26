@@ -1,56 +1,13 @@
-@* One A4 page for the three papers: publishing invoice, payout statement, booking receipt. It is always black on white. *@
+@* A receipt inside the administrator and organizer pages. Printing hides the menu and the header. *@
 @model InvoicePaper
 @{
-    Layout = null;
-    var back = ViewData["Back"] as string ?? "/";
-    var date = Model.PaidAt ?? Model.DueAt;
-    var word = Model.Kind.Split(' ')[^1].ToLowerInvariant();
+    Layout = "_WorkspaceLayout";
+    // The browser uses the title as the name of the PDF.
+    ViewData["Title"] = Model.Kind + " " + Model.Number;
 }
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  @* The browser uses the title as the name of the PDF. *@
-  <title>HobbyHub @Model.Number</title>
-  @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  @await Html.PartialAsync("~/Views/Shared/_LanguageWorkspace.cshtml")
-  <link rel="stylesheet" href="/shared/css/workspace.css">
-  <link rel="stylesheet" href="/shared/css/payment.css">
-</head>
-<body data-root="/" class="isPaperPage">
-  <div class="invoiceBar"><div class="myWrap">
-    <a class="hhBtn isSoft" href="@back">Back</a>
-    <button type="button" class="hhBtn hhBtnPrimary" onclick="print()">@Html.Icon("print")Print or save as PDF</button>
-  </div></div>
-  <main class="deskTop"><article class="paper">
-    <header>
-      <div class="paperLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")<span>Discover, learn, connect, grow</span></div>
-      <div><h1>@Model.Kind</h1><p>@Model.Number</p></div>
-    </header>
-    <section class="paperMeta">
-      <div><h2>From</h2><p><strong translate="no">HobbyHub</strong><br><span>Amman, Jordan</span><br>@Model.ContactEmail</p></div>
-      <div><h2>@Model.ToLabel</h2><p><strong>@Model.To[0]</strong>@foreach (var line in Model.To.Skip(1)) { <br><span>@line</span> }</p></div>
-      <div><h2>@(Model.IsPaid ? "Paid on" : "Due")</h2><p><strong>@(date is null ? "Now" : WorkspaceText.DayAndTime(date.Value))</strong><br><span>Amman time</span></p></div>
-    </section>
-    <table>
-      <caption>@Model.Title</caption>
-      <thead><tr><th scope="col">Description</th><th scope="col">Amount</th></tr></thead>
-      <tbody>
-        @foreach (var line in Model.Lines)
-        {
-            <tr><td><strong>@line.Name</strong><br><small>@line.Detail</small></td><td>@(line.AmountFils == 0 ? "Included" : WorkspaceText.Amount(line.AmountFils))</td></tr>
-        }
-      </tbody>
-      <tfoot><tr><th scope="row">@(Model.IsPaid ? "Total paid" : "Total due")</th><td>@WorkspaceText.Money(Model.TotalFils)</td></tr></tfoot>
-    </table>
-    @if (Model.IsPaid)
-    {
-        <div class="paperPaid"><span class="stamp">Paid</span><p><span>Paid by @(Model.Method ?? "CliQ")</span>@if (Model.Reference is not null) { <br><span>Reference @Model.Reference</span> }@if (Model.IsTest) { <br><span>Test payment. No real money moved.</span> }</p></div>
-    }
-    else { <p class="paperWait">This invoice is waiting for payment.</p> }
-    <footer><p>Questions about this @word? Write to @Model.ContactEmail and mention @Model.Number.</p></footer>
-  </article></main>
-  @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
-</body>
-</html>
+@section Styles { <link rel="stylesheet" href="/shared/css/payment.css"> }
+<div class="invoiceBar"><div class="myWrap">
+    <a class="hhBtn isSoft" href="@(ViewData["Back"] ?? "/")">Back to payments</a>
+    <button type="button" class="hhBtn hhBtnPrimary" onclick="print()">@Html.Icon("print")<span>Print or save as PDF</span></button>
+</div></div>
+<div class="deskTop">@await Html.PartialAsync("~/Views/Shared/Payment/_Paper.cshtml", Model)</div>

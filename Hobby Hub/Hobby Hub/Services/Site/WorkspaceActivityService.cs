@@ -1,4 +1,5 @@
 using Hobby_Hub.Data;
+using Hobby_Hub.Models;
 using Hobby_Hub.ViewModels.Site;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,5 +25,7 @@ public class WorkspaceActivityService(ApplicationDbContext database)
              activity.TicketPriceFils, database.ActivitySessions
                  .Where(session => session.ActivityId == activity.ActivityId).Min(session => (DateTime?)session.StartsAt),
              database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
-                 .Max(session => (DateTime?)session.EndsAt), request.SubmittedAt)).ToListAsync(token);
+                 .Max(session => (DateTime?)session.EndsAt), request.SubmittedAt,
+             offer != null && offer.ReplyDecision == "Declined" && !database.OrganizerUpdates.Any(update =>
+                 update.RequestId == request.RequestId && update.Kind == OrganizerUpdate.Closed))).ToListAsync(token);
 }

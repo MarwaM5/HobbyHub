@@ -61,7 +61,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
             FreeEnrollmentResult.MemberRequired => Forbid(),
             FreeEnrollmentResult.SoldOut => Conflict(new { message = "This activity is sold out." }),
             FreeEnrollmentResult.PaymentRequired => Conflict(new { message = "This activity requires payment." }),
-            FreeEnrollmentResult.PaymentPending => Conflict(new { message = "A payment for this activity is still pending." }),
+            FreeEnrollmentResult.PaymentPending => Conflict(new { message = "A payment for this activity is not finished yet." }),
             _ => Conflict(new { message = "Bookings are closed or this activity is unavailable." })
         };
     }

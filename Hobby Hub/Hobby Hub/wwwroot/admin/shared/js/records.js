@@ -12,18 +12,25 @@ const Records = (() => {
     `<a class="hhBtn ${kind}" href="${escapeHtml(url)}" aria-label="${escapeHtml(label)}">${text}</a>`;
 
   // title and sub are plain text. info, status and actions are HTML that the page already made safe.
-  function row({ picture, tint, mark, title, sub, info = '', status = '', actions = '' }) {
-    const front = picture
-      ? `<img class="pic ${tint ? 'isIsle' : ''}" ${tint ? `style="background:${escapeHtml(tint)}"` : ''} src="${escapeHtml(picture)}" alt="">`
-      : `<span class="num" aria-hidden="true">${escapeHtml(mark ?? '')}</span>`;
+  // info is a list: one value for each column between the name and the status. photo is the picture of a person.
+  function row({ picture, photo, tint, mark, title, sub, info = [], status = '', actions = '' }) {
+    const front = photo ? `<img class="pic isPerson" src="${escapeHtml(photo)}" alt="" loading="lazy">` : picture
+      ? `<img class="pic ${tint ? 'isIsle' : ''}" ${tint ? `style="background:${escapeHtml(tint)}"` : ''} src="${escapeHtml(picture)}" alt="" loading="lazy">`
+      : `<span class="num ${mark?.length === 1 ? 'isPerson' : ''}" aria-hidden="true">${escapeHtml(mark ?? '')}</span>`;
     return `<div class="item" data-row="${escapeHtml(`${title} ${sub}`)}">${front}
       <div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(sub)}</small></div>
-      <div class="info">${info}</div><div class="pill">${status}</div><div class="acts">${actions}</div></div>`;
+      ${info.map((value) => `<div class="info">${value}</div>`).join('')}<div class="pill">${status}</div><div class="acts">${actions}</div></div>`;
   }
 
-  // Draws the rows and keeps the words that are already in the search box.
-  function show(rows, empty = 'Nothing here yet') {
-    find('#list').innerHTML = rows.join('') || `<div class="myEmpty"><h2>${empty}</h2></div>`;
+  // Draws the titles of the columns and the rows. It keeps the words that are already in the search box.
+  function show(titles, rows, empty = 'Nothing here yet') {
+    const list = find('#list');
+    list.className = 'rows';
+    list.style.setProperty('--middle', titles.length - 3);
+    list.innerHTML = rows.length
+      ? `<div class="itemHead">${titles.map((title) => `<span>${title}</span>`).join('')}</div>${rows.join('')}`
+      : `<div class="myEmpty"><h2>${empty}</h2></div>`;
+    Workspace.nameCells(list);
     const search = find('[data-find]');
     if (search?.value) search.dispatchEvent(new Event('input', { bubbles: true }));
   }

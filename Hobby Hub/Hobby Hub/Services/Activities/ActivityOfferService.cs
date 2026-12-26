@@ -15,8 +15,8 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
 
     public static bool HasExpired(DateTime publicationStartsAt, DateTime utcNow) => publicationStartsAt <= utcNow;
 
-    internal const string ExpiredOffer = "This offer expired when its proposed listing start passed. Review the dates before preparing a new offer.";
-    internal const string ExpiredPaidOffer = "Publication fees were already recorded. Review the existing receipt before changing this expired offer.";
+    internal const string ExpiredOffer = "This offer expired because its publishing date passed. Choose new dates first.";
+    internal const string ExpiredPaidOffer = "The publishing fee is already paid. Agree with the organizer before you change this offer.";
 
     public async Task<string?> PrepareAsync(int id, string? accountId, ActivityOfferForm form, CancellationToken token)
     {
@@ -26,16 +26,16 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         var latest = await LatestAsync(id, token);
         if ((latest?.OfferId ?? 0) != form.OfferId) return StaleOffer;
         if (request.ReviewStatus is not ("Review" or "AwaitingReply" or "ChangesRequested" or "Declined"))
-            return "This request already has an accepted offer.";
+            return "The organizer already accepted an offer for this request.";
 
         var adminId = await database.UserProfiles.Where(profile => profile.IdentityUserId == accountId)
             .Select(profile => (int?)profile.UserId).SingleOrDefaultAsync(token);
-        if (adminId is null) return "The signed-in administrator profile is unavailable.";
+        if (adminId is null) return "Your administrator account was not found. Log in again.";
 
         var activity = await database.Activities.SingleAsync(item => item.ActivityId == request.ActivityId, token);
         if (HasExpired(activity.PublishAt, DateTime.UtcNow))
             return "Set a future listing start before preparing the offer.";
-        if (form.Method is not null and not "cliq") return "Use CliQ for new receiving details.";
+        if (form.Method is not null and not "cliq") return "Use a CliQ account.";
         var method = ActivitySubmissionRules.PayoutMethod(form.Method);
         var iban = ActivitySubmissionRules.JordanianIban(form.AccountNumber);
         if (form.Method is not null)
@@ -44,13 +44,13 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
                 owner.IdentityUserId != null, token);
             if (portal && iban is null) return "Enter HobbyHub’s Jordanian IBAN for this offer.";
             if (portal && iban == ActivitySubmissionRules.JordanianIban(request.PayoutAccountNumber))
-                return "Enter HobbyHub’s receiving IBAN. The organizer’s payout IBAN is for booking proceeds.";
+                return "Enter HobbyHub’s IBAN, not the organizer’s.";
             var error = ActivitySubmissionRules.ValidateReceivingDetails(form.AccountName, form.Provider,
                 form.Method, iban ?? form.AccountNumber);
             if (error is not null) return error;
         }
         if (request.ReviewStatus == "AwaitingReply" && form.Method is null)
-            return "Update the receiving details or record the organizer’s reply.";
+            return "Change the account details or save the organizer’s answer.";
 
         var rates = await SiteSettingsService.ReadRatesAsync(database, token);
         var savedPricing = request.ReviewStatus == "AwaitingReply" ? latest : null;
@@ -83,7 +83,7 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
     {
         if (!form.Confirmed || form.Decision is not ("Accepted" or "ChangesRequested" or "Declined") ||
             form.Channel is not ("email" or "phone" or "whatsapp") || string.IsNullOrWhiteSpace(form.Reference))
-            return "Confirm the organizer’s actual reply and enter its channel and dated reference.";
+            return "Confirm the organizer’s answer, and write how and when it arrived.";
 
         return await RecordReplyAsync(id, form.OfferId, form.Decision,
             ActivitySubmissionRules.ContactMethod(form.Channel), form.Reference.Trim(), null, token);
@@ -95,7 +95,7 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         notes = notes?.Trim();
         if (decision is not ("Accepted" or "ChangesRequested" or "Declined") || notes?.Length > 300 ||
             (decision == "ChangesRequested" && string.IsNullOrEmpty(notes)))
-            return Task.FromResult<string?>("Choose a response and describe any requested changes in up to 300 characters.");
+            return Task.FromResult<string?>("Choose an answer, and write what to change in up to 300 characters.");
 
         return RecordReplyAsync(id, offerId, decision, "Portal", notes ?? "", organizerId, token);
     }
@@ -113,7 +113,7 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         if (organizerId is not null && (organizer?.OrganizerId != organizerId || organizer?.IsActive != true))
             return "This request is no longer available.";
         if (organizerId is null && organizer?.IdentityUserId is not null)
-            return "The organizer must reply from their HobbyHub account.";
+            return "The organizer answers from their HobbyHub account.";
 
         var offer = await LatestAsync(id, token);
         if (request.ReviewStatus != "AwaitingReply" || offer is null || offer.OfferId != offerId ||
@@ -124,7 +124,7 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
             return ExpiredOffer;
         var feeDue = offer.ListingFeeFils + offer.HomepageFeeFils > 0;
         if (decision == "Accepted" && feeDue && offer.ReceivingMethod is null)
-            return "Save HobbyHub’s receiving details and share the updated offer before recording acceptance.";
+            return "Save HobbyHub’s account details and send the new offer first.";
 
         offer.SentAt ??= recordedAt;
         offer.RepliedAt = recordedAt;
@@ -155,8 +155,8 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
             database.Organizers.Any(owner => owner.OrganizerId == activity.OrganizerId &&
                 owner.IdentityUserId != null && (!viaPortal || owner.IsActive)), token);
         if (linked != viaPortal) return linked ? "Send this offer to the organizer’s account."
-            : "This organizer does not have a linked account.";
-        if (!viaPortal && request.PreferredContact != "Email") return "The organizer chose a different contact method.";
+            : "This organizer has no HobbyHub account.";
+        if (!viaPortal && request.PreferredContact != "Email") return "The organizer asked to be contacted in another way.";
 
         var offer = await LatestAsync(id, token);
         if (offer is null || offer.OfferId != offerId || offer.ReplyDecision is not null) return StaleOffer;
@@ -165,7 +165,7 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
 
         var fees = offer.ListingFeeFils + offer.HomepageFeeFils;
         if (fees > 0 && offer.ReceivingMethod is null)
-            return "Save HobbyHub’s receiving details before sharing this offer.";
+            return "Save HobbyHub’s account details before you send this offer.";
 
         if (viaPortal)
         {
@@ -193,7 +193,7 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
     {
         if (form.PriceJod is null or < 0 or > long.MaxValue / 1000m || decimal.Round(form.PriceJod.Value, 3) != form.PriceJod ||
             form.PublishAt.Year < 2000 || form.BookingClosesAt.Year < 2000)
-            return "Check the ticket price and publication dates.";
+            return "Check the ticket price and the dates.";
         var start = ActivitySubmissionRules.ToUtc(form.PublishAt);
         var deadline = ActivitySubmissionRules.ToUtc(form.BookingClosesAt);
 
@@ -206,15 +206,13 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         var expiredAcceptedOffer = (request.ReviewStatus is "AwaitingFees" or "ReadyToPublish") &&
             latest is not null && HasExpired(latest.PublishAt, now);
         if (!expiredAcceptedOffer && request.ReviewStatus is not ("Review" or "ChangesRequested" or "Declined" or "AwaitingReply"))
-            return "This request already has an accepted offer.";
+            return "The organizer already accepted an offer for this request.";
         var invoice = expiredAcceptedOffer
             ? await database.Invoices.SingleOrDefaultAsync(item => item.OfferId == form.OfferId, token)
             : null;
         if (invoice?.Status == "Paid") return ExpiredPaidOffer;
-        if (invoice is not null && await database.PaymentTransactions.AnyAsync(payment =>
-            payment.InvoiceId == invoice.InvoiceId && payment.Purpose == "PublicationPayment" &&
-            (payment.Status == "Pending" || payment.Status == "Unknown"), token))
-            return "Resolve the outstanding payment attempt before changing this expired offer.";
+        if (invoice is not null && await HasOpenPaymentAsync(invoice.InvoiceId, token))
+            return "A payment for this offer is not finished. Close it first.";
 
         var activity = await database.Activities.SingleAsync(item => item.ActivityId == request.ActivityId, token);
         var firstSession = await database.ActivitySessions.Where(item => item.ActivityId == activity.ActivityId)
@@ -239,6 +237,46 @@ public class ActivityOfferService(ApplicationDbContext database, SmtpEmailSender
         await transaction.CommitAsync(token);
         return null;
     }
+
+    // Closes a request whose first session has passed, and saves when and why for the organizer. A paid request stays open, because its money needs a decision.
+    public async Task<string?> CloseAsync(int id, int offerId, string text, Guid submissionId, CancellationToken token)
+    {
+        if (submissionId == Guid.Empty) return "Refresh the page and try again.";
+        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        var request = await LockRequestAsync(id, token);
+        if (request is null) return "This request is no longer available.";
+        if (request.ReviewStatus is "Published" or "Declined") return "This request is already finished.";
+        var latest = await LatestAsync(id, token);
+        if ((latest?.OfferId ?? 0) != offerId) return StaleOffer;
+
+        var firstSession = await database.ActivitySessions.Where(item => item.ActivityId == request.ActivityId)
+            .MinAsync(item => (DateTime?)item.StartsAt, token);
+        if (firstSession is null) return "This request has no sessions, so it can’t be closed. Write to the organizer instead.";
+        if (firstSession > DateTime.UtcNow) return "The first session hasn’t started. Choose new dates instead.";
+
+        var invoice = await database.Invoices.SingleOrDefaultAsync(item => item.OfferId == offerId, token);
+        if (invoice?.Status == "Paid") return ExpiredPaidOffer;
+        if (invoice is not null && await HasOpenPaymentAsync(invoice.InvoiceId, token))
+            return "A payment for this offer is not finished. Close it first.";
+
+        if (invoice?.Status == "Issued") invoice.Status = "Void";
+        request.ReviewStatus = "Declined";
+        var organizerId = await database.Activities.Where(activity => activity.ActivityId == request.ActivityId)
+            .Select(activity => activity.OrganizerId).SingleAsync(token);
+        if (organizerId is not null)
+            database.OrganizerUpdates.Add(new OrganizerUpdate
+            {
+                OrganizerId = organizerId.Value, RequestId = id, Kind = OrganizerUpdate.Closed,
+                Text = text, SubmissionId = submissionId, CreatedAt = DateTime.UtcNow
+            });
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return null;
+    }
+
+    private Task<bool> HasOpenPaymentAsync(int invoiceId, CancellationToken token) =>
+        database.PaymentTransactions.AnyAsync(payment => payment.InvoiceId == invoiceId &&
+            payment.Purpose == "PublicationPayment" && (payment.Status == "Pending" || payment.Status == "Unknown"), token);
 
     private Task<ActivityRequest?> LockRequestAsync(int id, CancellationToken token) =>
         database.ActivityRequests

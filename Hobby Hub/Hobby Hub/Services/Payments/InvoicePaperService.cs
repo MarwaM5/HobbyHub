@@ -28,15 +28,20 @@ public class InvoicePaperService(ApplicationDbContext database, OrganizerSettlem
         var period = $"{Amman(row.offer.PublishAt)} to {Amman(row.offer.BookingClosesAt)}";
         var lines = new List<InvoiceLine>
         {
-            new("Listing", row.offer.ListingFeeFils > 0 ? period : "Included with a paid activity", row.offer.ListingFeeFils)
+            new("Shown on the Activities page", row.offer.ListingFeeFils > 0 ? period : "Included with a paid activity", row.offer.ListingFeeFils)
         };
-        if (row.offer.IsHomepageFeatured) lines.Add(new("Homepage placement", period, row.offer.HomepageFeeFils));
+        if (row.offer.IsHomepageFeatured) lines.Add(new("Shown on the homepage", period, row.offer.HomepageFeeFils));
 
-        return new InvoicePaper(row.invoice?.InvoiceNumber ?? $"HH-PUB-{row.offer.OfferId}", "Publishing invoice", row.Title,
-            "Billed to", [row.request.SubmittedBusinessName, row.request.SubmitterName, row.request.SubmitterEmail],
-            lines, row.payment?.ConfirmedAt, row.invoice?.DueAt ?? row.offer.PublishAt, row.payment?.Method,
+        var isPaid = row.payment is not null;
+        var reason = (isPaid ? "The organizer paid HobbyHub " : "The organizer pays HobbyHub ") +
+            (row.offer.IsHomepageFeatured ? "to publish this activity and show it on the homepage." : "to publish this activity.");
+        var contactEmail = await ContactEmailAsync(token);
+
+        return new InvoicePaper(row.invoice?.InvoiceNumber ?? $"HH-PUB-{row.offer.OfferId}", isPaid ? "Publishing fee receipt" : "Publishing fee bill",
+            row.Title, reason, [row.request.SubmittedBusinessName, row.request.SubmitterName, row.request.SubmitterEmail],
+            HobbyHubParty(contactEmail), lines, row.payment?.ConfirmedAt, row.invoice?.DueAt ?? row.offer.PublishAt, row.payment?.Method,
             row.payment?.TransferReference ?? row.payment?.ProviderInstructionId, IsTest(row.payment?.ExecutionMode),
-            await ContactEmailAsync(token));
+            contactEmail);
     }
 
     public async Task<InvoicePaper?> PayoutStatementAsync(int activityId, int? organizerId, CancellationToken token)
@@ -58,11 +63,13 @@ public class InvoicePaperService(ApplicationDbContext database, OrganizerSettlem
         InvoiceLine[] lines =
         [
             new("Bookings", bookings, proceeds.GrossFils),
-            new("HobbyHub commission", "Taken from each paid booking", -proceeds.CommissionFils)
+            new("HobbyHub keeps", "Taken from each paid booking", -proceeds.CommissionFils)
         ];
-        return new InvoicePaper($"HH-PAY-{payout.PayoutId}", "Payout statement", proceeds.Title, "Paid to",
+        var contactEmail = await ContactEmailAsync(token);
+        return new InvoicePaper($"HH-PAY-{payout.PayoutId}", "Earnings receipt", proceeds.Title,
+            "HobbyHub paid the organizer the money this activity earned.", HobbyHubParty(contactEmail),
             [business, $"{payout.RecipientName}, {payout.ReceivingProvider}", MaskAccount(payout.RecipientAccountNumber)],
-            lines, payout.PaidAt, null, payout.TransferMethod, proceeds.Reference, proceeds.Test, await ContactEmailAsync(token));
+            lines, payout.PaidAt, null, payout.TransferMethod, proceeds.Reference, proceeds.Test, contactEmail);
     }
 
     public async Task<InvoicePaper?> BookingReceiptAsync(int enrollmentId, int? userId, CancellationToken token)
@@ -84,11 +91,13 @@ public class InvoicePaperService(ApplicationDbContext database, OrganizerSettlem
 
         var place = row.Delivery == "Online" ? "Online" : row.VenueAddress;
         var detail = row.FirstSession is { } first ? $"First session {Amman(first)}. {place}" : place ?? "";
-        return new InvoicePaper($"HH-BK-{enrollmentId}", "Booking receipt", row.Title, "Booked by",
-            [row.FullName, "Member", row.Email ?? ""], [new("One seat", detail, row.payment.AmountFils)],
+        var contactEmail = await ContactEmailAsync(token);
+        return new InvoicePaper($"HH-BK-{enrollmentId}", "Booking receipt", row.Title,
+            "The member paid HobbyHub for one seat in this activity.", [row.FullName, "Member", row.Email ?? ""],
+            HobbyHubParty(contactEmail), [new("One seat", detail, row.payment.AmountFils)],
             row.payment.ConfirmedAt, null, row.payment.Method,
             row.payment.TransferReference ?? row.payment.ProviderInstructionId, IsTest(row.payment.ExecutionMode),
-            await ContactEmailAsync(token));
+            contactEmail);
     }
 
     // The member's own confirmed booking of one activity.
@@ -99,6 +108,8 @@ public class InvoicePaperService(ApplicationDbContext database, OrganizerSettlem
             select (int?)enrollment.EnrollmentId).FirstOrDefaultAsync(token);
 
     private async Task<string> ContactEmailAsync(CancellationToken token) => (await site.ReadPublicAsync(token)).Contact.Email;
+
+    private static string[] HobbyHubParty(string contactEmail) => ["HobbyHub", "Amman, Jordan", contactEmail];
 
     // Only an External record is a real transfer. The paper says so for the others.
     private static bool IsTest(string? mode) => mode is "Demo" or "Sandbox";

@@ -6,8 +6,9 @@
   const { time, hint, tick, choose, today, utc, forField } = Records;
   const box = find('#request'), id = box.dataset.id, url = `/admin/activity-requests/${id}`;
   const details = find('#details'), next = find('#next');
-  const item = await Records.load(url, details);
-  if (!item) return;
+  const record = await Records.load(url, details);
+  if (!record) return;
+  const item = record.details, organizerPhoto = record.organizerPhoto;
 
   const offer = item.offer;
   const fee = offer ? offer.listingFeeFils + offer.homepageFeeFils : 0;
@@ -59,13 +60,13 @@
         ${row('Show it from', time(item.publishAt))}${row('Close bookings', time(item.bookingClosesAt))}
         ${row('Homepage', item.isHomepageFeatured ? 'Yes' : 'No')}
       </dl>${canEdit ? '<div class="cardEnd"><button type="button" class="hhBtn isSoft" data-do="edit">Edit details and dates</button></div>' : ''}</div>
-      <div class="myPanel isPadded"><h2>The organizer</h2>
+      <div class="myPanel isPadded"><div class="person">${organizerPhoto ? `<img class="pic isPerson" src="${escapeHtml(organizerPhoto)}" alt="">` : ''}<h2>The organizer</h2></div>
       <dl class="about">
         ${row('Organization', item.submittedBusinessName)}${row('Contact person', item.submitterName)}
         ${row('Email', item.submitterEmail)}${row('Mobile', item.submitterPhone)}
         ${row('Answers best by', item.preferredContact)}${row('Sent to HobbyHub', time(item.submittedAt))}
         ${row('We pay them at', accountText(item.payoutAccountName, item.payoutProvider, methodName(item.payoutMethod)))}${row('IBAN', item.payoutAccountNumber)}
-      </dl>${item.message ? `<div class="quiet"><span><strong>Their message</strong><br><span class="asWritten">${escapeHtml(item.message)}</span></span></div>` : ''}</div>`;
+      </dl>${item.message ? `<div class="quiet"><span><strong>Their message</strong><br><span class="asWritten">${escapeHtml(item.message)}</span></span></div>` : ''}<div class="cardEnd"><button type="button" class="hhBtn isSoft" data-do="write">${icon('mail')}<span>Write to the organizer</span></button></div></div>`;
   }
 
   /* ---------- The next step ---------- */
@@ -75,10 +76,10 @@
   function terms() {
     const line = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     return `<dl class="ledger">${line('Ticket', offer.ticketPriceFils ? fils(offer.ticketPriceFils) : 'Free')}
-      ${offer.ticketPriceFils ? line('HobbyHub commission', `${offer.commissionPercent}%`) : ''}
+      ${offer.ticketPriceFils ? line('HobbyHub keeps', `${offer.commissionPercent}% of each ticket`) : ''}
       ${line('Show it from', time(offer.publishAt))}${line('Close bookings', time(offer.bookingClosesAt))}
-      ${line('Listing', offer.listingFeeFils ? fils(offer.listingFeeFils) : 'Included')}
-      ${offer.isHomepageFeatured ? line('Homepage', fils(offer.homepageFeeFils)) : ''}
+      ${line('Shown on the Activities page', offer.listingFeeFils ? fils(offer.listingFeeFils) : 'Included')}
+      ${offer.isHomepageFeatured ? line('Shown on the homepage', fils(offer.homepageFeeFils)) : ''}
       <div class="total"><dt>Publishing fee, paid once</dt><dd>${fils(fee)}</dd></div></dl>`;
   }
 
@@ -101,32 +102,40 @@
     return [`HobbyHub activity offer, version ${offer.versionNumber}`, item.title, `Organizer: ${item.submittedBusinessName}`,
       `On HobbyHub: ${time(offer.publishAt)} to ${time(offer.bookingClosesAt)} (Amman time)`,
       `Homepage: ${offer.isHomepageFeatured ? 'included' : 'not included'}`,
-      `Ticket: ${fils(offer.ticketPriceFils)}, commission: ${offer.commissionPercent}%`,
-      `Listing fee: ${fils(offer.listingFeeFils)}`, `Homepage fee: ${fils(offer.homepageFeeFils)}`, `Publishing fee: ${fils(fee)}`,
+      `Ticket: ${fils(offer.ticketPriceFils)}, HobbyHub keeps ${offer.commissionPercent}%`,
+      `Activities page fee: ${fils(offer.listingFeeFils)}`, `Homepage fee: ${fils(offer.homepageFeeFils)}`, `Publishing fee: ${fils(fee)}`,
       fee ? `Pay HobbyHub: ${accountText(offer.receivingAccountName, methodName(offer.receivingMethod), offer.receivingProvider, offer.receivingAccountNumber)}` : 'There is nothing to pay before publishing.',
       `Please answer before ${time(offer.publishAt)} (Amman time): accept, ask for a change or decline.`].join('\n');
   }
+
+  // The first session has passed, so no new date can save this activity.
+  const closeOld = () => {
+    const isClosed = item.reviewStatus === 'Declined';
+    return title(isClosed ? 'This request is closed' : 'The dates have passed',
+      `The first session was on ${time(item.sessions[0]?.startsAt)}, and the activity was never published. The organizer can send it again with new dates.`) +
+      (isClosed ? '' : button('close', 'Close this request')) + button('write', 'Write to the organizer', 'isSoft');
+  };
 
   const parts = {
     // A new request, a change the organizer asked for, or an offer they declined.
     prepare() {
       const heading = { ChangesRequested: 'Change the offer', Declined: 'They declined the offer' }[item.reviewStatus] || 'Review the activity';
-      if (item.firstSessionPassed) return title(heading, 'The first session has passed. Ask the organizer to send a new activity with new dates.');
-      if (item.listingStartPassed) return title(heading, 'The date to show it has passed. Choose new dates first.') + button('edit', 'Update the dates');
+      if (item.firstSessionPassed) return closeOld();
+      if (item.listingStartPassed) return title(heading, 'The date to show it has passed. Choose new dates first.') + button('edit', 'Choose new dates');
       return title(heading, 'Check the details on this page and change what is needed. Then prepare the offer.') +
         button('prepare', 'Prepare the offer') + hint('help', 'HobbyHub calculates the fees and saves the offer. Nothing is sent yet.');
     },
     // The date of the offer passed before everything was finished.
     expired() {
       const heading = 'The offer expired';
-      if (item.receipt) return title(heading, 'The publishing fee already arrived. Speak with the organizer before you change anything.');
+      if (item.receipt) return title('The dates passed after the fee was paid', 'Agree with the organizer on what happens next. Their answer arrives by email or in your messages.') + button('write', 'Write to the organizer');
       if (['Pending', 'Unknown'].includes(item.portalPaymentStatus)) {
         return title(heading, 'A CliQ payment for this offer was never finished. Close it before you prepare new dates.') +
           `<form id="closeForm" novalidate>${tick('confirmed', 'I checked HobbyHub’s account and the money didn’t arrive')}
           <button class="hhBtn hhBtnPrimary">Close the unpaid payment</button></form>`;
       }
-      if (item.firstSessionPassed) return title(heading, 'The first session has passed too. Ask the organizer to send a new activity.');
-      return title(heading, 'Choose new dates, then prepare a new offer.') + button('edit', 'Update the dates');
+      if (item.firstSessionPassed) return closeOld();
+      return title(heading, 'Choose new dates, then prepare a new offer.') + button('edit', 'Choose new dates');
     },
     reply() {
       if (item.portalOrganizer) {
@@ -152,7 +161,7 @@
     },
     publish() {
       const paid = fee === 0 ? 'There is no publishing fee.' : `The fee of ${fils(fee)} has arrived.`;
-      return title('Schedule the activity', `${paid} Members will see it on ${time(offer.publishAt)}.`) + button('schedule', 'Schedule the activity') + terms();
+      return title('Publish the activity', `${paid} Members will see it on ${time(offer.publishAt)}.`) + button('schedule', 'Publish the activity') + terms();
     },
     published() {
       return `<dl class="ledger"><div><dt>${item.publicationStarted ? 'On the site since' : 'Members see it from'}</dt><dd>${time(item.publishAt)}</dd></div>
@@ -164,7 +173,7 @@
 
   function showNext() {
     const receipt = item.receipt ? `<h3>Publishing fee</h3><p>${fils(item.receipt.amountFils)}, paid on ${time(item.receipt.confirmedAt)}</p>
-      <a class="hhBtn isSoft" href="/admin/invoices/fee/${id}">Open invoice</a>` : '';
+      <a class="hhBtn isSoft" href="/admin/invoices/fee/${id}">Open receipt</a>` : '';
     next.innerHTML = parts[part]() + lastReply() + receipt + '<small class="err" id="stepError"></small>';
   }
 
@@ -200,8 +209,43 @@
     form.elements.title.focus();
   }
 
+  // One window keeps one submission ID, so sending it twice is saved once.
+  function writeForm(form, submissionId) {
+    const data = new FormData();
+    data.set('text', form.elements.text.value.trim());
+    data.set('submissionId', submissionId);
+    return data;
+  }
+
   const windows = {
     edit: editWindow,
+    write: (submissionId = crypto.randomUUID()) => sheet({
+      title: 'Write to the organizer',
+      body: (item.portalOrganizer ? '<p>The organizer reads it on the activity’s page and gets it by email.</p>'
+        : `<p>It is sent to ${escapeHtml(item.submitterEmail)} from HobbyHub.</p>`) +
+        field('text', 'Your message', `About “${item.title}”: `, { area: true, extra: 'maxlength="2000"' }),
+      action: 'Send the message',
+      async save(form) {
+        const result = await send(`${url}/message`, writeForm(form, submissionId));
+        Workspace.closeSheet();
+        say(result.message);
+        return false;
+      }
+    }),
+    close: (submissionId = crypto.randomUUID()) => sheet({
+      title: 'Close this request?',
+      body: '<p>Nothing is published and nothing has to be paid. An organizer with an account sees this on the activity’s page.</p>' +
+        field('text', 'Message to the organizer', `The dates of “${item.title}” have passed, so we closed this request. You are welcome to send it again with new dates.`,
+          { area: true, help: item.portalOrganizer ? 'The organizer reads it on HobbyHub and by email. You can leave it empty.' : 'It is sent by email. Leave it empty to send nothing.', extra: 'maxlength="2000" data-optional' }),
+      action: 'Close the request',
+      async save(form) {
+        const data = writeForm(form, submissionId);
+        data.set('offerId', offer?.offerId ?? 0);
+        const result = await send(`${url}/close`, data);
+        reload(result.message);
+        return false;
+      }
+    }),
     account: () => sheet({
       title: 'Where they pay the fee',
       body: '<p>The organizer sends the publishing fee to this HobbyHub account.</p>' +
@@ -227,14 +271,14 @@
       body: `<p>Expected amount: <strong>${fils(fee)}</strong></p>` +
         field('amountJod', 'Amount received, JOD', (fee / 1000).toFixed(3), { check: 'money', extra: 'inputmode="decimal"' }) +
         field('receivedOn', 'Received on', today(), { type: 'date', check: 'date', extra: `max="${today()}"` }) +
-        field('reference', 'Transfer reference', '', { help: 'Copy it from your bank or wallet.', extra: 'maxlength="100"' }) +
+        field('reference', 'Transfer number', '', { help: 'Copy it from your bank or wallet.', extra: 'maxlength="100"' }) +
         tick('confirmed', 'I saw this amount in HobbyHub’s account'),
       action: 'Record the payment',
       save(form) {
         const date = form.elements.receivedOn;
         if (date.value > today()) { Workspace.show(date, 'This date hasn’t come yet.'); return false; }
         return step('receipt', { amountJod: form.elements.amountJod.value, receivedOn: date.value, reference: form.elements.reference.value,
-          confirmed: true }, 'Payment recorded. You can schedule the activity now.');
+          confirmed: true }, 'Payment recorded. You can publish the activity now.');
       }
     }),
     async copy() {
@@ -251,7 +295,7 @@
   const quick = {
     prepare: () => step('offer', {}, 'The offer is ready. Check the fees, then send it.'),
     send: () => step('send-offer', {}, 'Sent. The organizer can answer from their account.'),
-    schedule: () => step('schedule', {}, 'Scheduled. Members see it on the chosen date.')
+    schedule: () => step('schedule', {}, 'Done. Members see it on the chosen date.')
   };
 
   async function run(button, work) {

@@ -2,8 +2,8 @@ namespace Hobby_Hub.ViewModels.Site;
 
 public record InvoiceLine(string Name, string Detail, long AmountFils);
 
-// One printable A4 page: a publishing invoice, a payout statement or a booking receipt.
-public record InvoicePaper(string Number, string Kind, string Title, string ToLabel, string[] To,
+// One printable A4 page. PaidBy gave the money, PaidTo received it, and Reason says it in one sentence.
+public record InvoicePaper(string Number, string Kind, string Title, string Reason, string[] PaidBy, string[] PaidTo,
     IReadOnlyList<InvoiceLine> Lines, DateTime? PaidAt, DateTime? DueAt, string? Method, string? Reference, bool IsTest,
     string ContactEmail)
 {

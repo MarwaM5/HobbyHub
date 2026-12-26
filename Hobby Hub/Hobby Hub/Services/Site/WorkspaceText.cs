@@ -14,7 +14,7 @@ public static class WorkspaceText
 
     public static string Money(long fils) => "JOD " + (fils / 1000m).ToString("N3", CultureInfo.InvariantCulture);
 
-    // For lines of an invoice, where a commission is taken away.
+    // For lines of a receipt, where HobbyHub's part is taken away.
     public static string Amount(long fils) => fils < 0 ? "− " + Money(-fils) : Money(fils);
 
     public static DateTime ToAmman(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(
@@ -24,6 +24,8 @@ public static class WorkspaceText
     public static string DayAndTime(DateTime utc) => ToAmman(utc).ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
 
     public static string Picture(string hobbySlug) => $"/animation/assets/hobbies/{hobbySlug.ToLowerInvariant()}.webp";
+    // The same picture at 160 pixels, for lists.
+    public static string SmallPicture(string hobbySlug) => $"/animation/assets/hobbies/small/{hobbySlug.ToLowerInvariant()}.webp";
 
     public static string Greeting() => ToAmman(DateTime.UtcNow).Hour switch
     {
@@ -35,10 +37,13 @@ public static class WorkspaceText
     // What happens now, from the side that reads it.
     public static string NextStep(WorkspaceActivityRow row, bool admin)
     {
-        if (row.Stage is null) return "The offer was declined";
+        if (row.IsClosed) return "This request is closed";
+        if (row.Stage is null) return admin ? "The organizer declined the offer" : "You declined the offer";
         if (row.IsFinished) return "The last session has ended";
         if (row.IsLive) return "Open for booking";
-        if (row.IsExpired) return admin ? "The offer expired. Update the dates" : "The offer expired. HobbyHub updates the dates";
+        if (row.IsExpired && row.IsFeePaid) return admin ? "The fee is paid but the dates passed" : "The dates passed. HobbyHub will contact you";
+        if (row.HasMissedSession) return admin ? "The dates passed. Close this request" : "The dates passed before publishing";
+        if (row.IsExpired) return admin ? "The offer expired. Choose new dates" : "The offer expired. HobbyHub chooses new dates";
         return row.ReviewStatus switch
         {
             "Review" => admin ? "Review and prepare an offer" : "HobbyHub is checking the details",
@@ -46,7 +51,23 @@ public static class WorkspaceText
             "AwaitingReply" when !row.OfferSent => admin ? "Send the offer" : "HobbyHub is preparing your offer",
             "AwaitingReply" => admin ? "Waiting for the organizer’s reply" : "Reply to your offer",
             "AwaitingFees" => admin ? "Waiting for the publishing fee" : "Pay the publishing fee",
-            _ => admin ? "Schedule the activity" : "HobbyHub is scheduling the activity"
+            _ => admin ? "Publish the activity" : "HobbyHub is getting it ready to publish"
+        };
+    }
+
+    // Why an activity stopped, for its organizer. Null when nothing stopped it.
+    public static string? WhyStopped(WorkspaceActivityRow row)
+    {
+        if (row.IsLive || row.OrganizerDeclined) return null;
+        if (row.HasMissedSession)
+            return $"The first session was on {DayAndTime(row.FirstSession!.Value)}, and the activity was not published before it.";
+        if (!row.IsExpired) return null;
+        var limit = DayAndTime(row.OfferStartsAt!.Value);
+        return row.Stage switch
+        {
+            1 => $"HobbyHub didn’t receive your reply before {limit}.",
+            2 => $"The publishing fee payment wasn’t completed before {limit}.",
+            _ => $"The activity wasn’t published before {limit}."
         };
     }
 
@@ -54,10 +75,12 @@ public static class WorkspaceText
     {
         if (admin ? !row.NeedsAdmin : !row.NeedsOrganizer) return "View";
         if (!admin) return row.Stage == 1 ? "Reply" : "Pay";
-        if (row.IsExpired) return "Update dates";
+        if (row.IsExpired && row.IsFeePaid) return "Contact";
+        if (row.HasMissedSession) return "Close";
+        if (row.IsExpired) return "Choose dates";
         return row.ReviewStatus switch
         {
-            "ReadyToPublish" => "Schedule",
+            "ReadyToPublish" => "Publish",
             "ChangesRequested" => "Change offer",
             "AwaitingReply" => "Send offer",
             _ => "Review"

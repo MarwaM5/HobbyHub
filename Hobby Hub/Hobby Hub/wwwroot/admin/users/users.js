@@ -10,8 +10,8 @@
     const records = await load('/admin/activities/records');
     if (!records) return;
     const hosted = (organizer) => records.activities.filter((activity) => activity.organizerId === organizer.id);
-    show(records.organizers.map((organizer) => row({
-      mark: organizer.name[0], title: organizer.name, sub: organizer.email, info: count(hosted(organizer).length, 'activity', 'activities'),
+    show(['Organizer', 'Mobile', 'Activities', 'Account', 'Action'], records.organizers.map((organizer) => row({
+      photo: organizer.photo, mark: organizer.name[0], title: organizer.name, sub: organizer.email, info: [escapeHtml(organizer.phone || '–'), hosted(organizer).length],
       status: organizer.isActive ? pill('Active', 'isLive') : pill('Turned off'), actions: button('Open', 'open', organizer.id, `Open ${organizer.name}`)
     })), 'No organizers yet');
     find('#list').addEventListener('click', (event) => {
@@ -20,7 +20,7 @@
       const organizer = records.organizers.find((item) => item.id === Number(button.dataset.open));
       sheet({
         title: escapeHtml(organizer.name),
-        body: `<dl class="ledger">${line('Contact person', organizer.contactName)}${line('Email', organizer.email)}${line('Mobile', organizer.phone)}</dl>
+        body: `${organizer.photo ? `<img class="sheetPhoto" src="${escapeHtml(organizer.photo)}" alt="Photo of ${escapeHtml(organizer.name)}">` : ''}<dl class="ledger">${line('Contact person', organizer.contactName)}${line('Email', organizer.email)}${line('Mobile', organizer.phone)}</dl>
           <h3>Their activities</h3><div class="posts">${hosted(organizer).map((activity) => `<div><span><strong>${escapeHtml(activity.title)}</strong><small>${Records.day(activity.firstSession)}</small></span>
           ${activity.requestId ? `<a class="hhBtn isSoft" href="/admin/requests/${activity.requestId}" aria-label="Open ${escapeHtml(activity.title)}">Open</a>` : ''}</div>`).join('') || '<p class="myMuted">No activities yet.</p>'}</div>`
       });
@@ -34,8 +34,8 @@
   let members = await load(url);
   if (!members) return;
   const joined = (member) => Records.day(member.joinedAt + 'T00:00:00');
-  const draw = () => show(members.map((member) => row({
-    mark: member.name[0], title: member.name, sub: member.email, info: `<span>Joined</span> ${joined(member)}`,
+  const draw = () => show(['Member', 'Mobile', 'Joined', 'Account', 'Action'], members.map((member) => row({
+    photo: member.photo, mark: member.name[0], title: member.name, sub: member.email, info: [escapeHtml(member.phoneNumber || '–'), joined(member)],
     status: states[member.status], actions: button('Open', 'open', member.id, `Open ${member.name}`)
   })), 'No members yet');
   async function saved(message) {
@@ -97,7 +97,7 @@
     try {
       await open(members.find((member) => member.id === button.dataset.open));
     } catch {
-      say('This account can’t be changed right now.');
+      say('This account can’t be changed right now.', 'wrong');
     }
     button.disabled = false;
   });

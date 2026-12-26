@@ -185,8 +185,10 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             if (share > 0 && activity.LastSession is { } last && last <= now) ready++;
         }
 
-        return new DashboardSettlementTotals(
-            payments.Sum(payment => Commission(payment.AmountFils, payment.Percent)), outstanding, ready);
+        var paidToOrganizers = await database.OrganizerPayouts.Where(payout => payout.Status == "Paid")
+            .SumAsync(payout => payout.AmountFils, token);
+        return new DashboardSettlementTotals(payments.Sum(payment => payment.AmountFils), payments.Count,
+            payments.Sum(payment => Commission(payment.AmountFils, payment.Percent)), paidToOrganizers, outstanding, ready);
     }
 
     internal async Task<bool> IsPlatformIbanAsync(string identifier, int? requestId, CancellationToken token)
@@ -214,19 +216,19 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         var identifier = ActivitySubmissionRules.JordanianIban(form.Identifier) ?? form.Identifier?.Trim() ?? "";
         var reference = form.Reference?.Trim() ?? "";
         var simulated = form.Mode == "preview" && previewClock.CanPreview;
-        if (!simulated && form.Mode != "external") return "Choose an available settlement mode.";
+        if (!simulated && form.Mode != "external") return "Choose how to pay.";
         var now = simulated ? previewClock.UtcNow : DateTime.UtcNow;
         if (!form.CheckedWithOrganizer || !form.ConfirmedReview ||
             !simulated && (!form.ExternalTransferCompleted || form.PaidOn is null ||
                 form.PaidOn > AmmanDate(now) || reference.Length is < 3 or > 100) ||
             name.Length > 120 || provider.Length > 100 || (form.Notes?.Length ?? 0) > 500)
-            return "Verify the completed transfer and enter its date and reference.";
+            return "Check the transfer, then enter its date and number.";
         var accountError = ActivitySubmissionRules.ValidateReceivingDetails(name, provider, "cliq", identifier);
         if (accountError is not null) return accountError;
 
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         var activity = await ActivitySeats.LockAsync(database, activityId, token);
-        if (activity?.OrganizerId is null) return "The activity organizer is unavailable.";
+        if (activity?.OrganizerId is null) return "The organizer of this activity was not found.";
         var organizer = await database.Organizers.AsNoTracking()
             .SingleAsync(owner => owner.OrganizerId == activity.OrganizerId, token);
         var request = await database.ActivityRequests.AsNoTracking().Where(row => row.ActivityId == activityId)
@@ -235,21 +237,21 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             (!organizer.IsActive || request?.PayoutMethod != "CliQ" || name != request.PayoutAccountName?.Trim() ||
              provider != request.PayoutProvider?.Trim() || identifier !=
                  (ActivitySubmissionRules.JordanianIban(request.PayoutAccountNumber) ?? request.PayoutAccountNumber?.Trim())))
-            return "Use the payout account saved by the organizer for this activity. Ask the organizer to update it from Your Activities.";
+            return "Use the account the organizer saved for this activity. They can change it on their activity page.";
 
         if (await IsPlatformIbanAsync(identifier, request?.RequestId, token))
-            return "This IBAN belongs to HobbyHub’s publication-fee receiving account. Use the organizer’s separate payout IBAN.";
+            return "This IBAN belongs to HobbyHub. Use the organizer’s own IBAN.";
 
         var finalSession = await database.ActivitySessions.Where(session => session.ActivityId == activityId)
             .MaxAsync(session => (DateTime?)session.EndsAt, token);
         if (finalSession is not { } ended || ended > now || !simulated && form.PaidOn < AmmanDate(ended))
             return "Record the transfer after the final session ends.";
         if (await database.OrganizerPayouts.AnyAsync(row => row.ActivityId == activityId, token))
-            return "A settlement is already on record for this activity.";
+            return "This activity was already paid.";
 
         var activityPayments = await ConfirmedPayments().Where(row => row.ActivityId == activityId).ToListAsync(token);
         if (simulated && activityPayments.Any(row => row.Mode == "External"))
-            return "Review the actual booking proceeds before settling this activity.";
+            return "Check the booking payments before you pay the organizer.";
         var payments = activityPayments.Where(row => simulated ? row.Mode != "External" : row.Mode == "External").ToList();
         var payable = payments.Sum(row => row.AmountFils - Commission(row.AmountFils, row.Percent));
         if (payable <= 0 || payable != form.ExpectedAmountFils)
@@ -257,16 +259,16 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
 
         var adminId = await database.UserProfiles.Where(row => row.IdentityUserId == accountId)
             .Select(row => (int?)row.UserId).SingleOrDefaultAsync(token);
-        if (adminId is null) return "The signed-in administrator profile is unavailable.";
+        if (adminId is null) return "Your administrator account was not found. Log in again.";
 
         var sandboxBooking = simulated && SandboxPayoutEnabled ? payments
             .OrderBy(row => row.EnrollmentId).FirstOrDefault() : null;
         if (simulated && !SandboxPayoutEnabled && payments.Any(row => row.Provider == "JoPACC"))
-            return "JoPACC sandbox settlement is disabled.";
+            return "Test payments by CliQ are turned off.";
         if (sandboxBooking is not null)
         {
             if (ActivitySubmissionRules.JordanianIban(identifier) is null)
-                return "Enter the organizer's JoPACC sandbox test IBAN for this payout.";
+                return "Enter the organizer’s test IBAN.";
             if (verified is null)
             {
                 // Release the seat lock while waiting for JoPACC, then recheck settlement eligibility.
@@ -391,7 +393,8 @@ public record OrganizerProceeds(int ActivityId, string Title, int PaidBookings, 
         ShareFils <= 0 ? "No transfer due" : ActivityFinished ? "Awaiting settlement" : "Available after the final session";
 }
 
-public record DashboardSettlementTotals(long CommissionFils, long OutstandingFils, int Ready);
+public record DashboardSettlementTotals(long GrossFils, int PaidBookings, long CommissionFils, long PaidToOrganizersFils,
+    long OutstandingFils, int Ready);
 
 public record SettlementTransfer(string? Mode, string? Name, string? Provider, string? Identifier, bool CheckedWithOrganizer,
     bool ConfirmedReview, bool ExternalTransferCompleted, DateOnly? PaidOn, string? Reference,

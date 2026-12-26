@@ -27,7 +27,7 @@
                 ("Dashboard", "/organizer", "home", 0, []),
                 ("Activities", "/organizer/activities", "cal", Model.Waiting, ["/organizer/requests"]),
                 ("Payments", "/organizer/payments", "money", 0, ["/organizer/payments", "/organizer/invoices", "/organizer/statements"]))),
-            ("Good to know", Items(("How fees work", "/organizer/fees", "help", 0, [])))
+            ("Good to know", Items(("How fees work", "/organizer/fees", "help", 0, []), ("Messages", "/organizer/messages", "inbox", 0, [])))
         };
     var home = Model.IsAdmin ? "/admin/dashboard/dashboard.html" : "/organizer";
     // A detail page such as /organizer/requests/7 keeps its menu item selected.
@@ -47,7 +47,7 @@
     </div>
     @if (!Model.IsAdmin)
     {
-      <a class="hhBtn hhBtnPrimary sideNew" href="/pages/partner/partner.html" aria-current="@(path == "/pages/partner/partner.html" ? "page" : null)">
+      <a class="hhBtn hhBtnPrimary sideNew" href="/pages/partner/partner.html" data-label="New activity" aria-current="@(path == "/pages/partner/partner.html" ? "page" : null)">
         <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#plus"></use></svg><span>New activity</span>
       </a>
     }
@@ -62,6 +62,12 @@
             <a href="@item.Url" data-label="@item.Label" aria-current="@(IsHere(item.Url, item.Also) ? "page" : null)">
               <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#@item.Icon"></use></svg><span>@item.Label</span>
               @if (item.Count > 0) { <b class="count" aria-label="@item.Count waiting">@item.Count</b> }
+            </a>
+          }
+          @if (!Model.IsAdmin && title == "Good to know")
+          {
+            <a href="/pages/contact/contact.html" data-label="Write to HobbyHub" data-write="">
+              <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#mail"></use></svg><span>Write to HobbyHub</span>
             </a>
           }
         </section>

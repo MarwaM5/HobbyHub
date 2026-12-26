@@ -56,7 +56,7 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
             !ValidTheme(theme) || input.CategoryTints.Values.Any(value => !IsColor(value)) ||
             input.DefaultCommissionPercent is < 0 or > 100 ||
             decimal.Round(input.DefaultCommissionPercent, 2) != input.DefaultCommissionPercent)
-            return "Enter valid colors and a commission from 0 to 100 with at most two decimal places.";
+            return "Choose the colours, and enter a percentage from 0 to 100.";
 
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         var settings = await LockSettingsAsync(adminId, token);
@@ -76,7 +76,7 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
     public async Task<string?> SaveBillingAsync(SiteBillingInput input, int adminId, CancellationToken token)
     {
         if (input.FreeListingDailyFils is < 0 or > 1_000_000 || input.HomepageDailyFils is < 0 or > 1_000_000)
-            return "Enter a daily rate between JOD 0 and JOD 1000.";
+            return "Enter a daily price between JOD 0 and JOD 1000.";
 
         var account = input.Account;
         var name = account?.Holder?.Trim();
@@ -85,9 +85,9 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
         var hasAccount = !string.IsNullOrEmpty(name) || !string.IsNullOrEmpty(provider) || !string.IsNullOrEmpty(identifier);
         if (hasAccount)
         {
-            if (account?.Method != "cliq") return "Use CliQ for HobbyHub’s receiving account.";
+            if (account?.Method != "cliq") return "HobbyHub’s account has to be a CliQ account.";
             if (name?.Length > 120 || provider?.Length > 100 || identifier?.Length > 80)
-                return "The receiving account details exceed the allowed length.";
+                return "The account details are too long.";
             var error = ActivitySubmissionRules.ValidateReceivingDetails(name, provider, "cliq", identifier);
             if (error is not null) return error;
         }
@@ -125,13 +125,13 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
 
     public async Task<string?> SaveBlockAsync(string key, SiteBlockUpdate input, int adminId, CancellationToken token)
     {
-        if (!Catalog.Sections.TryGetValue(key, out var section)) return "This website section is unavailable.";
+        if (!Catalog.Sections.TryGetValue(key, out var section)) return "This part of the website was not found.";
         var body = input.Body?.Trim();
         var image = input.ImageUrl?.Trim();
         if (string.IsNullOrEmpty(body) || body.Length > 5000)
-            return "Enter website text of up to 5000 characters.";
+            return "Write up to 5000 characters.";
         if (!string.IsNullOrEmpty(image) && (!section.AllowsImage || !IsImageReference(image)))
-            return "Use an HTTPS image URL or a project image path for this section.";
+            return "Use a picture link that starts with https, or a picture from the site.";
 
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         var row = await LockBlockAsync(key, section.Page, section.AllowsImage ? "Image" : "Text", adminId, token);
@@ -147,7 +147,7 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
     {
         var defaults = Catalog.Faqs.FindIndex(faq => faq.Id == id);
         if (id is not null && defaults < 0 && !Regex.IsMatch(id, "^faq-[a-f0-9]{32}$"))
-            return "FAQ not found.";
+            return "This question was not found.";
         var question = input?.Question?.Trim();
         var answer = input?.Answer?.Trim();
         if (input is not null && (string.IsNullOrEmpty(question) || question.Length > 500 ||
@@ -157,7 +157,7 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
         var key = id ?? $"faq-{Guid.NewGuid():N}";
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         var row = await LockBlockAsync(key, "home", "FAQ", adminId, token);
-        if (id is not null && defaults < 0 && row.ContentBlockId == 0) return "FAQ not found.";
+        if (id is not null && defaults < 0 && row.ContentBlockId == 0) return "This question was not found.";
         if (row.ContentBlockId == 0) row.SortOrder = defaults < 0 ? Catalog.Faqs.Count : defaults;
         if (input is not null)
         {

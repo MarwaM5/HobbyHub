@@ -16,6 +16,10 @@ public static class AccountEmailTemplates
         "An administrator created your account. Sign in with the temporary password below to choose a new one.",
         "Log in to HobbyHub", "If you weren't expecting this email, you can ignore it.", temporaryPassword);
 
+    // name and text are already encoded.
+    public static string Message(string link, string name, string text) => Render(link, $"Hello {name},", text,
+        "Open HobbyHub", "To answer, log in and choose “Write to HobbyHub”, or use the Contact page.");
+
     private static string Render(string link, string title, string description, string button, string footer,
         string? temporaryPassword = null)
     {

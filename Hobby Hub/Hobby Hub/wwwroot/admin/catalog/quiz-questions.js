@@ -21,12 +21,12 @@
 
   function draw() {
     const interest = bank.questions.filter(isInterest);
-    show(bank.questions.map((question, i) => {
+    show(['Question', 'Leads to', 'Asks about', 'Action'], bank.questions.map((question, i) => {
       const place = interest.indexOf(question);
       return row({
         mark: i + 1, title: question.prompt,
-        sub: isInterest(question) ? `Leads to: ${linkedNames(question) || 'no hobby yet'}` : 'Helps to choose a good first step for any hobby',
-        status: pill(isInterest(question) ? 'Interest' : 'About them'),
+        sub: '', info: [isInterest(question) ? escapeHtml(linkedNames(question) || 'no hobby yet') : 'A good first step for any hobby'],
+        status: pill(isInterest(question) ? 'What they like' : 'About them'),
         actions: `<span class="moves">${isInterest(question) ? `
           <button type="button" class="round" data-move="${question.id}" data-by="-1" ${place ? '' : 'disabled'} aria-label="Move question ${i + 1} up">${icon('up')}</button>
           <button type="button" class="round" data-move="${question.id}" data-by="1" ${place < interest.length - 1 ? '' : 'disabled'} aria-label="Move question ${i + 1} down">${icon('down')}</button>` : ''}</span>` +
@@ -100,7 +100,7 @@
       await send(url + '/move', data({ id: move, direction: by }));
       await saved('The new order is saved.');
     } catch (error) {
-      say(error.message);
+      say(error.message, 'wrong');
       moving.disabled = false;
     }
     find(`[data-move="${move}"][data-by="${by}"]`)?.focus();

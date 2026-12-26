@@ -433,7 +433,9 @@
       return texture;
     };
     // Day and night are large, so the second one is fetched only when needed or when the page is idle.
-    const artSize = phone || renderer.capabilities.maxTextureSize < 4096 ? 2560 : 3840;
+    // The largest picture is only for screens that have the pixels to show it.
+    const smallScreen = window.innerWidth * window.devicePixelRatio <= 2560;
+    const artSize = phone || smallScreen || renderer.capabilities.maxTextureSize < 4096 ? 2560 : 3840;
     const artwork = {};
     const loadArtwork = (night) => {
       const name = night ? 'night' : 'day';

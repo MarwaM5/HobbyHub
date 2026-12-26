@@ -22,7 +22,18 @@ public record OrganizerActivitiesPage(IReadOnlyList<WorkspaceActivityRow> Activi
 
 public record OrganizerRequestDetails(WorkspaceActivityRow Row, Activity Activity, IReadOnlyList<ActivitySession> Sessions,
     ActivityOffer? Offer, PaymentTransaction? Payment, bool CanEditPayout, string? PayoutHolder, string? PayoutProvider,
-    string? PayoutIdentifier);
+    string? PayoutIdentifier, OrganizerConversation? Conversation);
+
+// Update is null when the organizer wrote the message.
+public record OrganizerMessageLine(string Subject, string Text, DateTime At, OrganizerUpdate? Update);
+
+// The lines go from the oldest to the newest.
+public record OrganizerConversation(string Subject, IReadOnlyList<OrganizerMessageLine> Lines)
+{
+    public int? RequestId => Lines.LastOrDefault(line => line.Update?.RequestId is not null)?.Update?.RequestId;
+    // What the organizer reads again in the reply window.
+    public string LastFromHobbyHub => Lines.LastOrDefault(line => line.Update is not null && line.Text != "")?.Text ?? "";
+}
 
 public record OrganizerInvoiceRow(int RequestId, string Title, ActivityOffer Offer, Invoice? Invoice,
     PaymentTransaction? Payment, string HobbySlug)

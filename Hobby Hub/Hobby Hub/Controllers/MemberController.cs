@@ -39,9 +39,7 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
         var path = ProfilePhotoStorage.ExistingPath(photo);
         if (path is null) return NotFound();
 
-        Response.Headers.CacheControl = "no-store";
-        Response.Headers["X-Content-Type-Options"] = "nosniff";
-        return PhysicalFile(path, path.EndsWith(".png") ? "image/png" : "image/jpeg");
+        return ProfilePhotoStorage.Send(this, path);
     }
 
     [HttpGet("/pages/dashboard/dashboard.html")]
@@ -60,9 +58,7 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
             .Select(profile => (int?)profile.UserId).SingleOrDefaultAsync(token);
         if (userId is null) return NotFound();
         var paper = await papers.BookingReceiptAsync(enrollmentId, userId, token);
-        if (paper is null) return NotFound();
-        ViewData["Back"] = "/pages/profile/profile.html#myEnrollments";
-        return View("InvoicePaper", paper);
+        return paper is null ? NotFound() : View("Receipt", paper);
     }
 
     [HttpPost("/pages/profile/profile.html")]

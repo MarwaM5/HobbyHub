@@ -3,9 +3,9 @@ namespace Hobby_Hub.ViewModels.Site;
 // One activity with the stage it has reached. The administrator and the organizer see the same stages.
 public record WorkspaceActivityRow(int RequestId, int ActivityId, string Title, string Organizer, string HobbySlug,
     string ReviewStatus, bool OfferSent, DateTime? OfferStartsAt, long FeeFils, int Capacity, int Booked, long PriceFils,
-    DateTime? FirstSession, DateTime? LastSession, DateTime SubmittedAt)
+    DateTime? FirstSession, DateTime? LastSession, DateTime SubmittedAt, bool OrganizerDeclined)
 {
-    public static readonly string[] StageNames = ["Under review", "Offer", "Publishing fee", "Ready to schedule", "Live"];
+    public static readonly string[] StageNames = ["Under review", "Offer", "Publishing fee", "Ready to publish", "Live"];
 
     // An offer that was only prepared is still with HobbyHub. A declined request has no stage.
     public int? Stage => ReviewStatus switch
@@ -18,11 +18,16 @@ public record WorkspaceActivityRow(int RequestId, int ActivityId, string Title, 
         _ => null
     };
 
+    // "Declined" is saved for two cases: the organizer said no to the offer, or HobbyHub closed the request.
+    public bool IsClosed => ReviewStatus == "Declined" && !OrganizerDeclined;
     public bool IsLive => ReviewStatus == "Published";
     public bool IsFinished => IsLive && LastSession <= DateTime.UtcNow;
 
     // After the listing date passes, only HobbyHub can continue: it updates the dates.
     public bool IsExpired => Stage is 1 or 2 or 3 && OfferStartsAt <= DateTime.UtcNow;
+    // No new dates can save this activity: the organizer has to send it again.
+    public bool HasMissedSession => !IsLive && FirstSession <= DateTime.UtcNow;
+    public bool IsFeePaid => Stage == 3 && FeeFils > 0;
     public bool NeedsOrganizer => Stage is 1 or 2 && !IsExpired;
     public bool NeedsAdmin => Stage is 0 or 3 || IsExpired;
 }

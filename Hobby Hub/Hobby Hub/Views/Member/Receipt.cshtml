@@ -1,0 +1,35 @@
+@* The receipt of a member's own booking, inside the member pages. *@
+@model InvoicePaper
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  @* The browser uses the title as the name of the PDF. *@
+  <title>@Model.Kind @Model.Number — HobbyHub</title>
+  @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+  @await Html.PartialAsync("~/Views/Shared/_LanguageWorkspace.cshtml")
+  <link rel="stylesheet" href="/shared/css/payment.css">
+</head>
+<body data-page="profile" data-root="../../../">
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+  <div id="hhNavbar"></div>
+  <div class="hhUserApp">
+    <div class="hhUserMain">
+      <div id="hhUserHeaderSlot"></div>
+      <main data-section="profile">
+        <div class="invoiceBar"><div class="myWrap">
+          <a class="hhBtn hhBtnOutline" href="/pages/profile/profile.html#myEnrollments">Back to my bookings</a>
+          <button type="button" class="hhBtn hhBtnPrimary" onclick="print()">Print or save as PDF</button>
+        </div></div>
+        <div class="deskTop">@await Html.PartialAsync("~/Views/Shared/Payment/_Paper.cshtml", Model)</div>
+      </main>
+      <div id="hhFooter"></div>
+    </div>
+  </div>
+  <div id="hhModals"></div>
+  @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
+  <script>mountSharedUi({ userApp: true, active: 'profile', hideHeading: true });</script>
+</body>
+</html>

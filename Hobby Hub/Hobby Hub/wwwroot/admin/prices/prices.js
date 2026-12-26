@@ -8,9 +8,9 @@
   const rates = settings.site.rates, account = settings.account;
   const inJod = (value) => (value / 1000).toFixed(3);
 
-  find('#prices').innerHTML = `<form class="myPanel isPadded s6 formBox" id="rates" novalidate><h2>Prices and commission</h2>
+  find('#prices').innerHTML = `<form class="myPanel isPadded s6 formBox" id="rates" novalidate><h2>What HobbyHub earns</h2>
       <p>New offers use these prices. Offers you already sent keep theirs.</p>
-      ${field('commission', 'Commission on each paid booking, %', rates.defaultCommissionPercent, { check: 'percent', extra: 'inputmode="decimal"' })}
+      ${field('commission', 'HobbyHub’s part of each ticket, %', rates.defaultCommissionPercent, { check: 'percent', extra: 'inputmode="decimal"' })}
       <div class="two">${field('listing', 'Free activity, JOD a day', inJod(rates.freeListingDailyFils), { check: 'dailyRate', extra: 'inputmode="decimal"' })}
       ${field('homepage', 'Homepage, JOD a day', inJod(rates.homepageDailyFils), { check: 'dailyRate', extra: 'inputmode="decimal"' })}</div>
       <div id="example"></div><small class="err" data-error></small><div class="formEnd"><button class="hhBtn hhBtnPrimary">Save changes</button></div></form>

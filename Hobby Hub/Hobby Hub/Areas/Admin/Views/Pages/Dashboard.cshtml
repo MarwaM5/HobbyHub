@@ -7,22 +7,14 @@
     var live = rows.Where(row => row.IsLive && !row.IsFinished).ToList();
     var waitingFees = rows.Where(row => row is { Stage: 2, IsExpired: false }).Sum(row => row.FeeFils);
 
-    // One line for each kind of work. A single request opens directly.
-    var jobs = new List<(int Count, string Title, string Text, string Button, string Url)>();
-    void Add(Func<WorkspaceActivityRow, bool> match, string title, string text)
-    {
-        var found = rows.Where(row => row.NeedsAdmin && match(row)).ToList();
-        if (found.Count > 0) jobs.Add((found.Count, title, text, found.Count == 1 ? WorkspaceText.Button(found[0], true) : "Open",
-            found.Count == 1 ? $"/admin/requests/{found[0].RequestId}" : "/admin/requests?view=you"));
-    }
-    Add(row => row.ReviewStatus == "Review", "Review new requests", "Check the details, then prepare an offer");
-    Add(row => row.ReviewStatus == "ChangesRequested", "Change an offer", "The organizer asked for a change");
-    Add(row => row.ReviewStatus == "AwaitingReply" && !row.IsExpired, "Send a prepared offer", "The organizer doesn’t see it yet");
-    Add(row => row.ReviewStatus == "ReadyToPublish" && !row.IsExpired, "Schedule an activity", "The organizer finished their part");
-    Add(row => row.IsExpired, "Update the dates of an offer", "Its publishing date has passed");
-    if (Model.Settlements.Ready > 0) jobs.Add((Model.Settlements.Ready, "Pay an organizer", "The last session has ended", "Open", "/admin/payments/payments.html"));
-    if (Model.NewMessages > 0) jobs.Add((Model.NewMessages, "Read new messages", "Sent from the Contact page", "Read", "/admin/messages"));
-    var total = jobs.Sum(job => job.Count);
+    // Each activity that needs an answer has its own line, so its button does exactly what the line says.
+    const int linesOnPage = 5;
+    var waiting = rows.Where(row => row.NeedsAdmin).OrderBy(row => row.SubmittedAt).ToList();
+    var total = waiting.Count + Model.Settlements.Ready + Model.NewMessages;
+    var jobs = waiting.Take(linesOnPage).ToList();
+    // When there is little to do, the free lines show what comes next.
+    var next = rows.Where(row => row.NeedsOrganizer || row is { IsLive: true, IsFinished: false })
+        .OrderBy(row => row.NeedsOrganizer ? row.OfferStartsAt : row.FirstSession).Take(Math.Max(0, linesOnPage - jobs.Count)).ToList();
     var top = Model.Statistics.Hobbies.Count > 0 ? Model.Statistics.Hobbies.Max(hobby => hobby.Bookings) : 1;
 }
 <div class="mySky isPage isDesk">
@@ -42,18 +34,52 @@
 </div>
 <div class="myWrap myBody grid">
     <section class="myPanel isPadded s7">
-        <div class="panelHead"><h2>To do</h2></div>
-        @if (jobs.Count == 0) { <p class="myMuted">You’re up to date.</p> }
+        <div class="panelHead"><h2>To do</h2>@if (waiting.Count > jobs.Count) { <a class="hhBtn isSoft" href="/admin/requests?view=you">See all @waiting.Count</a> }</div>
+        @if (total == 0)
+        {
+            <div class="allDone"><img src="/animation/assets/home/fly-compass.webp" alt=""><div><strong>You’re up to date</strong><span>New requests, payments and messages show here.</span></div></div>
+        }
         <ul class="todo">
-            @foreach (var job in jobs)
+            @if (Model.Settlements.Ready > 0)
             {
                 <li>
-                    <span class="num">@job.Count</span>
-                    <div><strong>@job.Title</strong><span>@job.Text</span></div>
-                    <a class="hhBtn hhBtnPrimary" href="@job.Url" aria-label="@job.Button: @job.Title">@job.Button</a>
+                    <span class="num">@Html.Icon("money")</span>
+                    <div><strong>Pay organizers</strong><span>@(Model.Settlements.Ready == 1 ? "1 activity has ended and is ready to pay" : $"{Model.Settlements.Ready} activities have ended and are ready to pay")</span></div>
+                    <a class="hhBtn hhBtnPrimary" href="/admin/payments/payments.html" aria-label="Pay organizers">Pay</a>
+                </li>
+            }
+            @if (Model.NewMessages > 0)
+            {
+                <li>
+                    <span class="num">@Html.Icon("mail")</span>
+                    <div><strong>Answer your messages</strong><span>@(Model.NewMessages == 1 ? "1 new message" : $"{Model.NewMessages} new messages")</span></div>
+                    <a class="hhBtn hhBtnPrimary" href="/admin/messages" aria-label="Read the messages">Read</a>
+                </li>
+            }
+            @foreach (var row in jobs)
+            {
+                <li>
+                    <img class="pic" src="@WorkspaceText.SmallPicture(row.HobbySlug)" alt="">
+                    <div><strong>@row.Title</strong><span>@WorkspaceText.NextStep(row, true)</span></div>
+                    <a class="hhBtn hhBtnPrimary" href="/admin/requests/@row.RequestId" aria-label="@WorkspaceText.Button(row, true): @row.Title">@WorkspaceText.Button(row, true)</a>
                 </li>
             }
         </ul>
+        @if (next.Count > 0)
+        {
+            <h3 class="nextHead">Coming next</h3>
+            <ul class="todo isNext">
+                @foreach (var row in next)
+                {
+                    <li>
+                        <img class="pic" src="@WorkspaceText.SmallPicture(row.HobbySlug)" alt="">
+                        <div><strong>@row.Title</strong><span>@(row.NeedsOrganizer ? WorkspaceText.NextStep(row, true) : $"{row.Booked} of {row.Capacity} seats booked")</span></div>
+                        <span class="nextDate"><small>@(row.NeedsOrganizer ? "Answer before" : "First session")</small>@((row.NeedsOrganizer ? row.OfferStartsAt : row.FirstSession) is { } date ? WorkspaceText.DayAndTime(date) : "")</span>
+                        <a class="hhBtn isSoft" href="/admin/requests/@row.RequestId" aria-label="View: @row.Title">View</a>
+                    </li>
+                }
+            </ul>
+        }
     </section>
     <section class="myPanel isPadded s5">
         <div class="panelHead"><h2>Earnings</h2><a class="hhBtn isSoft" href="/admin/payments/payments.html">See payments</a></div>
@@ -61,15 +87,27 @@
         <p class="myMuted" id="earningsPeriod"></p>
         <div class="split" id="earningsSplit" aria-hidden="true"></div>
         <dl class="ledger">
-            @{ string[] income = ["Booking commission", "Homepage placement", "Free activity listing"]; }
+            @{ string[] income = ["From paid bookings", "From the homepage", "From free activities"]; }
             @for (var i = 0; i < income.Length; i++)
             {
                 <div><dt><i class="k" style="--c:var(--c@(i + 1))"></i>@income[i]</dt><dd data-income></dd></div>
             }
             <div><dt>Publishing fees not paid yet</dt><dd>@WorkspaceText.Money(waitingFees)</dd></div>
-            <div><dt>Organizers’ share still to send</dt><dd>@WorkspaceText.Money(Model.Settlements.OutstandingFils)</dd></div>
         </dl>
-        <p class="hint">@Html.Icon("help")<span>The amounts include CliQ Sandbox test payments.</span></p>
+        <p class="hint">@Html.Icon("help")<span>The amounts include test payments.</span></p>
+    </section>
+    <section class="myPanel isPadded s12">
+        @{ var money = Model.Settlements; }
+        <div class="panelHead">
+            <div><h2>Money from bookings</h2><p>Members pay HobbyHub. HobbyHub keeps its part and sends the rest to the organizers.</p></div>
+            <a class="hhBtn isSoft" href="/admin/payments/payments.html">Pay organizers</a>
+        </div>
+        <dl class="facts">
+            <div><dt>Members paid</dt><dd><b>@WorkspaceText.Money(money.GrossFils)</b><span>@(money.PaidBookings == 1 ? "1 paid booking" : $"{money.PaidBookings} paid bookings")</span></dd></div>
+            <div><dt>HobbyHub keeps</dt><dd><b>@WorkspaceText.Money(money.CommissionFils)</b><span>from the paid bookings</span></dd></div>
+            <div><dt>Sent to organizers</dt><dd><b>@WorkspaceText.Money(money.PaidToOrganizersFils)</b><span>already paid</span></dd></div>
+            <div><dt>Still to send</dt><dd><b>@WorkspaceText.Money(money.OutstandingFils)</b><span>@(money.Ready switch { 0 => "after the last session", 1 => "1 activity is ready to pay", _ => $"{money.Ready} activities are ready to pay" })</span></dd></div>
+        </dl>
     </section>
     <section class="myPanel isPadded s12">
         <div class="panelHead">
@@ -85,7 +123,7 @@
     <section class="myPanel isPadded s7">
         <div class="panelHead"><h2 id="chartTitle"></h2></div>
         <div class="legend">
-            <span><i style="--c:var(--c1)"></i><span>Commission</span></span><span><i style="--c:var(--c2)"></i><span>Homepage</span></span><span><i style="--c:var(--c3)"></i><span>Listing</span></span>
+            <span><i style="--c:var(--c1)"></i><span>Bookings</span></span><span><i style="--c:var(--c2)"></i><span>Homepage</span></span><span><i style="--c:var(--c3)"></i><span>Free activities</span></span>
         </div>
         <div id="chart"></div>
     </section>

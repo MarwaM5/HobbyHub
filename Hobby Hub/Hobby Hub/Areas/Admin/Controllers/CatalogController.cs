@@ -88,7 +88,7 @@ public class CatalogController(ApplicationDbContext database, IWebHostEnvironmen
 
         if (!string.IsNullOrEmpty(form.HomeImagePath) && form.HomeImagePath != hobby?.HomeImagePath &&
             !GetHomeImages().Contains(form.HomeImagePath))
-            return BadRequest(new { message = "Choose an image from the homepage image list." });
+            return BadRequest(new { message = "Choose a picture from the list." });
 
         if (hobby is null)
         {

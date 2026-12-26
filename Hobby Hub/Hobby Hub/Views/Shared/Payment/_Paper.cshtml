@@ -1,0 +1,32 @@
+@* The A4 page itself. It is always black on white, on the screen and on paper. *@
+@model InvoicePaper
+@{ var date = Model.PaidAt ?? Model.DueAt; }
+<article class="paper">
+    <header>
+        <div class="paperLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")<span>Discover, learn, connect, grow</span></div>
+        <div><h1>@Model.Kind</h1><p>@Model.Number</p></div>
+    </header>
+    <p class="paperReason">@Model.Reason</p>
+    <section class="paperMove">
+        <div><h2>@(Model.IsPaid ? "Paid by" : "To be paid by")</h2><p><strong>@Model.PaidBy[0]</strong>@foreach (var line in Model.PaidBy.Skip(1)) { <br><span>@line</span> }</p></div>
+        <div class="paperArrow"><strong>@WorkspaceText.Money(Model.TotalFils)</strong><i aria-hidden="true"></i></div>
+        <div><h2>Paid to</h2><p><strong>@Model.PaidTo[0]</strong>@foreach (var line in Model.PaidTo.Skip(1)) { <br><span>@line</span> }</p></div>
+    </section>
+    <table>
+        <caption>@Model.Title</caption>
+        <thead><tr><th scope="col">What it is for</th><th scope="col">Amount</th></tr></thead>
+        <tbody>
+            @foreach (var line in Model.Lines)
+            {
+                <tr><td><strong>@line.Name</strong><br><small>@line.Detail</small></td><td>@(line.AmountFils == 0 ? "Included" : WorkspaceText.Amount(line.AmountFils))</td></tr>
+            }
+        </tbody>
+        <tfoot><tr><th scope="row">@(Model.IsPaid ? "Total paid" : "Total to pay")</th><td>@WorkspaceText.Money(Model.TotalFils)</td></tr></tfoot>
+    </table>
+    @if (Model.IsPaid)
+    {
+        <div class="paperPaid"><span class="stamp">Paid</span><p><strong>@WorkspaceText.DayAndTime(date!.Value)</strong> <span>(Amman time)</span><br><span>Paid by @(Model.Method ?? "CliQ")</span>@if (Model.Reference is not null) { <br><span>Transfer number @Model.Reference</span> }@if (Model.IsTest) { <br><span>Test payment. No real money moved.</span> }</p></div>
+    }
+    else { <p class="paperWait"><span>Not paid yet.</span> @if (date is not null) { <span>Pay before @WorkspaceText.DayAndTime(date.Value)</span> }</p> }
+    <footer><p>Questions? Write to @Model.ContactEmail and mention @Model.Number.</p></footer>
+</article>

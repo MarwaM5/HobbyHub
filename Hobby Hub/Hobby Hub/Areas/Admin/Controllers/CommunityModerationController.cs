@@ -34,7 +34,7 @@ public class CommunityModerationController(ApplicationDbContext database, Commun
         var name = input?.Name?.Trim();
         var description = input?.Description?.Trim() ?? "";
         if (name is null or { Length: < 1 or > 150 } || description.Length > 2000)
-            return BadRequest(new { message = "Enter a community name of up to 150 characters and a description of up to 2000." });
+            return BadRequest(new { message = "Write a group name of up to 150 characters and a description of up to 2000." });
 
         var count = await database.Communities.Where(item => item.CommunityId == id)
             .ExecuteUpdateAsync(update => update.SetProperty(item => item.Name, name)

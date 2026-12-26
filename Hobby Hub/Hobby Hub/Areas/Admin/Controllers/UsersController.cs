@@ -31,12 +31,26 @@ public class UsersController(ApplicationDbContext database, UserManager<Applicat
                 name = profile.FullName,
                 email = profile.IdentityUser.Email,
                 phoneNumber = profile.IdentityUser.PhoneNumber,
+                profile.ProfileImage,
                 joinedAt = profile.CreatedAt.ToString("yyyy-MM-dd"),
                 status = profile.IdentityUser.LockoutEnd == ApplicationUser.DisabledUntil ? "deactivated" :
                     profile.IdentityUser.MustChangePassword || !profile.IdentityUser.EmailConfirmed ? "pending" : "active"
             }).ToListAsync(cancellationToken);
 
-        return Json(profiles);
+        return Json(profiles.Select(profile => new
+        {
+            profile.id, profile.name, profile.email, profile.phoneNumber, profile.joinedAt, profile.status,
+            photo = ProfilePhotoStorage.AdminUrl(profile.id, profile.ProfileImage)
+        }));
+    }
+
+    // The photo that a member or an organizer uploaded.
+    [HttpGet("/admin/users/photos/{id}")]
+    public async Task<IActionResult> Photo(string id, CancellationToken token)
+    {
+        var fileName = await database.UserProfiles.Where(profile => profile.IdentityUserId == id)
+            .Select(profile => profile.ProfileImage).SingleOrDefaultAsync(token);
+        return ProfilePhotoStorage.ExistingPath(fileName) is { } path ? ProfilePhotoStorage.Send(this, path) : NotFound();
     }
 
     [HttpGet("/admin/users/accounts/{id}/status")]

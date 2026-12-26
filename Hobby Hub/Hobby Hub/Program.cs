@@ -54,6 +54,7 @@ builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<JourneyService>();
 builder.Services.AddScoped<SiteSettingsService>();
 builder.Services.AddScoped<WorkspaceActivityService>();
+builder.Services.AddScoped<OrganizerConversationService>();
 builder.Services.AddScoped<WorkspaceStatisticsService>();
 builder.Services.AddScoped<WorkspaceMenuService>();
 builder.Services.Configure<JourneyAiOptions>(builder.Configuration.GetSection("JourneyAi"));
@@ -84,6 +85,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<PaidEnrollmentService>();
 builder.Services.AddScoped<OrganizerSettlementService>();
 builder.Services.AddScoped<InvoicePaperService>();
+builder.Services.AddScoped<ContactAnswerService>();
 builder.Services.AddScoped<CliqCheckoutService>();
 builder.Services.AddHttpClient<CliqSandboxClient>(client => client.Timeout = TimeSpan.FromSeconds(12))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -141,6 +143,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseMiddleware<PictureCacheMiddleware>();
 app.UseRouting();
 
 app.UseAuthentication();

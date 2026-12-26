@@ -2,7 +2,7 @@
 @model IReadOnlyList<WorkspaceActivityRow>
 @{
     var admin = ViewData["Admin"] is true;
-    string[] who = ["HobbyHub reviews", "Organizer replies", "Organizer pays", "HobbyHub schedules", "Open for booking"];
+    string[] who = ["HobbyHub reviews", "Organizer replies", "Organizer pays", "HobbyHub publishes", "Open for booking"];
     var address = admin ? "/admin/requests/" : "/organizer/requests/";
 }
 <ol class="road">
@@ -16,7 +16,7 @@
                 @foreach (var row in rows.Take(3))
                 {
                     <a href="@address@row.RequestId" class="@((admin ? row.NeedsAdmin : row.NeedsOrganizer) ? "isYours" : null)" aria-label="@row.Title, @name" data-tip="@row.Title">
-                        <img src="@WorkspaceText.Picture(row.HobbySlug)" alt="">
+                        <img src="@WorkspaceText.SmallPicture(row.HobbySlug)" alt="">
                     </a>
                 }
                 @if (rows.Count > 3)

@@ -46,7 +46,7 @@
                     <a class="myBack" id="checkoutBack" href="../classesDetails/classesDetails.html?id=@Model.Id">← Back to activity</a>
                     <div class="coHeading">
                         <h1>@(receipt is null ? "Book your seat" : "Your seat is booked")</h1>
-                        <p class="myMuted">@(receipt is null ? "Your seat is confirmed after the payment." : "Find it any time in your profile, under My enrollments.")</p>
+                        <p class="myMuted">@(receipt is null ? "Your seat is confirmed after the payment." : "Find it any time in your profile, under My bookings.")</p>
                     </div>
                     <div class="payGrid">
                         <section class="myPanel coSummary" id="orderSummary" aria-label="Order summary">
@@ -86,7 +86,7 @@
                             {
                                 @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", receipt, new ViewDataDictionary(ViewData) { ["Fresh"] = fresh })
                                 <div class="coAfter">
-                                    <a class="hhBtn hhBtnPrimary" href="/pages/profile/profile.html#myEnrollments">My enrollments</a>
+                                    <a class="hhBtn hhBtnPrimary" href="/pages/profile/profile.html#myEnrollments">My bookings</a>
                                     <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@ViewData["EnrollmentId"]">Open receipt</a>
                                 </div>
                             }

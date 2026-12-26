@@ -40,6 +40,7 @@ namespace Hobby_Hub.Data
         public DbSet<PlatformSettings> PlatformSettings { get; set; }
         public DbSet<ContentBlock> ContentBlocks { get; set; }
         public DbSet<ContactMessage> ContactMessages { get; set; }
+        public DbSet<OrganizerUpdate> OrganizerUpdates { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -873,6 +874,24 @@ namespace Hobby_Hub.Data
             contactMessage.Property(x => x.Body).HasMaxLength(4000);
             contactMessage.Property(x => x.Status).HasMaxLength(10).IsUnicode(false);
             contactMessage.Property(x => x.SubmittedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
+
+            var update = builder.Entity<OrganizerUpdate>();
+
+            // An answer belongs to a contact message. A message or a closing belongs to an activity request.
+            update.ToTable("OrganizerUpdates", table => table.HasCheckConstraint("CK_OrganizerUpdates_Kind",
+                "(Kind = 'Answer' AND ContactMessageId IS NOT NULL AND RequestId IS NULL) OR " +
+                "(Kind IN ('Message','Closed') AND RequestId IS NOT NULL AND ContactMessageId IS NULL)"));
+
+            update.HasKey(x => x.UpdateId);
+            update.HasOne<Organizer>().WithMany().HasForeignKey(x => x.OrganizerId).OnDelete(DeleteBehavior.NoAction);
+            update.HasOne<ActivityRequest>().WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.NoAction);
+            update.HasOne<ContactMessage>().WithMany().HasForeignKey(x => x.ContactMessageId).OnDelete(DeleteBehavior.NoAction);
+            update.Property(x => x.Kind).HasMaxLength(10).IsUnicode(false);
+            update.Property(x => x.Text).HasMaxLength(2000);
+            // Milliseconds matter: an update saved just after "Mark all as read" must still show as new.
+            update.Property(x => x.CreatedAt).HasColumnType("datetime2(3)");
+            update.HasIndex(x => x.SubmissionId).IsUnique();
+            update.HasIndex(x => new { x.OrganizerId, x.CreatedAt }).IsDescending(false, true);
         }
     }
 }

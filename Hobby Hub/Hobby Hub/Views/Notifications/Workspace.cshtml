@@ -5,8 +5,8 @@
     ViewData["Title"] = "Notifications";
     var today = WorkspaceText.ToAmman(DateTime.UtcNow).Date;
     // The picture says what the news is about before anyone reads it.
-    string IconOf(string title) => title.Contains("message") ? "mail" : title.Contains("paid") ? "money"
-        : title.Contains("booking") ? "group" : title.Contains("change") || title.Contains("declined") ? "undo"
+    string IconOf(string title) => title.Contains("message") ? "mail" : title.Contains("paid") || title.Contains("fee") ? "money"
+        : title.Contains("booking") ? "group" : title.Contains("expired") || title.Contains("passed") || title.Contains("closed") ? "warn" : title.Contains("change") || title.Contains("declined") ? "undo"
         : title.Contains("accepted") || title.Contains("approved") ? "ok" : "inbox";
 }
 <div class="mySky isPage isShort">

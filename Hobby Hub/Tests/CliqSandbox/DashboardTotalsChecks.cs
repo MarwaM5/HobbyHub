@@ -20,6 +20,8 @@ internal static class DashboardTotalsChecks
         Require(booked.CommissionFils - before.CommissionFils == 1500, "The dashboard includes the 15% sandbox commission");
         Require(booked.OutstandingFils - before.OutstandingFils == 8500, "The dashboard includes the organizer's sandbox share");
         Require(booked.Ready - before.Ready == 1, "A finished activity is ready to settle");
+        Require(booked.GrossFils - before.GrossFils == 10000 && booked.PaidBookings - before.PaidBookings == 1,
+            "The dashboard includes what the member paid");
 
         database.OrganizerPayouts.Add(new OrganizerPayout
         {
@@ -32,6 +34,7 @@ internal static class DashboardTotalsChecks
         Require(settled.OutstandingFils == before.OutstandingFils && settled.Ready == before.Ready,
             "A settled activity leaves the outstanding total");
         Require(settled.CommissionFils == booked.CommissionFils, "Settling keeps the HobbyHub commission");
+        Require(settled.PaidToOrganizersFils - booked.PaidToOrganizersFils == 8500, "The transfer moves to the sent amount");
         Console.WriteLine("PASS: dashboard commission, organizer share, ready count, and settled activity.");
     }
 

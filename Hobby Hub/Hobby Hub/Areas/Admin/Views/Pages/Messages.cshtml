@@ -2,7 +2,7 @@
     Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Messages";
 }
-@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Messages", "Questions people sent from the Contact page."))
+@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Messages", "Questions from visitors, members and organizers. Answer them here."))
 <div class="myWrap myBody">@await Html.PartialAsync("~/Views/Shared/Workspace/_List.cshtml", "Search messages")</div>
 @section Scripts {
     <script src="/admin/shared/js/records.js"></script>

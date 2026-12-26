@@ -14,10 +14,13 @@ public class ContactInquiriesController(ApplicationDbContext database, TimeProvi
     public async Task<IActionResult> Submit([FromBody] ContactInquiryForm? form, [FromQuery] string? from,
         CancellationToken token)
     {
-        if (form is null || !ModelState.IsValid || string.IsNullOrWhiteSpace(form.Message) || form.Message.Trim().Length < 10)
-            return BadRequest(new { message = "Enter a message of at least 10 characters." });
+        // A reply from an account can be short, such as "Yes".
+        var shortest = from == "member" ? 2 : 10;
+        if (form is null || !ModelState.IsValid || string.IsNullOrWhiteSpace(form.Message) || form.Message.Trim().Length < shortest)
+            return BadRequest(new { message = $"Enter a message of at least {shortest} characters." });
 
         var body = form.Message.Trim();
+        var topic = string.IsNullOrWhiteSpace(form.Topic) ? "General" : form.Topic.Trim();
         var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var profile = accountId is null ? null : await database.UserProfiles.AsNoTracking()
             .Where(profile => profile.IdentityUserId == accountId)
@@ -44,11 +47,11 @@ public class ContactInquiriesController(ApplicationDbContext database, TimeProvi
         // A double click or immediate retry should leave one inbox entry.
         await database.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO dbo.ContactMessages (UserId, SenderName, SenderEmail, SubjectOrTopic, Body, Status, SubmittedAt)
-            SELECT {memberId}, {name}, {email}, 'General', {body}, 'New', {now}
+            SELECT {memberId}, {name}, {email}, {topic}, {body}, 'New', {now}
             WHERE NOT EXISTS (
                 SELECT 1 FROM dbo.ContactMessages WITH (UPDLOCK, HOLDLOCK)
                 WHERE SenderEmail = {email} AND SenderName = {name} AND Body = {body}
-                    AND SubjectOrTopic = 'General' AND SubmittedAt >= {recent}
+                    AND SubjectOrTopic = {topic} AND SubmittedAt >= {recent}
             )
             """, token);
 

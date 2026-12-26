@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Hobby_Hub.Areas.Admin.ViewModels;
+using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Activities;
+using Hobby_Hub.Services.Site;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
 using Hobby_Hub.Services.Payments;
@@ -14,7 +16,8 @@ namespace Hobby_Hub.Areas.Admin.Controllers;
 [Authorize(Roles = AccountRoles.Admin)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ActivityRequestsController(ApplicationDbContext database, ActivityOfferService offers,
-    ActivityPublicationService publication, ActivityPreviewClock clock, PublicationCheckoutService publicationCheckout) : Controller
+    ActivityPublicationService publication, ActivityPreviewClock clock, PublicationCheckoutService publicationCheckout,
+    ContactAnswerService answers) : Controller
 {
     [HttpGet("/admin/activities/records")]
     public async Task<IActionResult> Records(bool listed, CancellationToken token)
@@ -42,10 +45,20 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
         var organizerRecords = await database.Organizers.AsNoTracking().OrderBy(organizer => organizer.BusinessName)
             .Select(organizer => new
             {
-                id = organizer.OrganizerId, name = organizer.BusinessName, organizer.ContactName,
-                organizer.Email, organizer.Phone, organizer.IsActive
+                organizer.OrganizerId, organizer.BusinessName, organizer.ContactName, organizer.IdentityUserId,
+                organizer.Email, organizer.Phone, organizer.IsActive,
+                Photo = database.UserProfiles.Where(profile => profile.IdentityUserId == organizer.IdentityUserId)
+                    .Select(profile => profile.ProfileImage).FirstOrDefault()
             }).ToListAsync(token);
-        return Json(new { activities, organizers = organizerRecords });
+        return Json(new
+        {
+            activities,
+            organizers = organizerRecords.Select(organizer => new
+            {
+                id = organizer.OrganizerId, name = organizer.BusinessName, organizer.ContactName, organizer.Email,
+                organizer.Phone, organizer.IsActive, photo = ProfilePhotoStorage.AdminUrl(organizer.IdentityUserId, organizer.Photo)
+            })
+        });
     }
 
     [HttpGet("/admin/activity-requests")]
@@ -123,14 +136,21 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
                                      .OrderBy(session => session.StartsAt)
                                      .Select(session => new { session.StartsAt, session.EndsAt }).ToList()
                              }).SingleOrDefaultAsync(cancellationToken);
-        return details is null ? NotFound() : Json(details);
+        if (details is null) return NotFound();
+        var organizer = await (from request in database.ActivityRequests
+            join activity in database.Activities on request.ActivityId equals activity.ActivityId
+            join owner in database.Organizers on activity.OrganizerId equals owner.OrganizerId
+            join profile in database.UserProfiles on owner.IdentityUserId equals profile.IdentityUserId
+            where request.RequestId == id
+            select new { profile.IdentityUserId, profile.ProfileImage }).FirstOrDefaultAsync(cancellationToken);
+        return Json(new { details, organizerPhoto = ProfilePhotoStorage.AdminUrl(organizer?.IdentityUserId, organizer?.ProfileImage) });
     }
 
     [HttpPost("/admin/activity-requests/{id:int}/offer")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Prepare(int id, ActivityOfferForm form, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return Result("Check the offer’s receiving details.");
+        if (!ModelState.IsValid) return Result("Check the account details of this offer.");
         return Result(await offers.PrepareAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), form, cancellationToken));
     }
 
@@ -148,7 +168,7 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reply(int id, ActivityOfferReplyForm form, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return Result("Enter a dated reply reference up to 300 characters.");
+        if (!ModelState.IsValid) return Result("Write how and when the organizer answered, up to 300 characters.");
         return Result(await offers.ReplyAsync(id, form, cancellationToken));
     }
 
@@ -164,7 +184,7 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Receipt(int id, PublicationReceiptForm form, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return Result("Enter the received amount, date and transfer reference.");
+        if (!ModelState.IsValid) return Result("Enter the amount, the date and the transfer number.");
         return Result(await publication.RecordReceiptAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), form, cancellationToken));
     }
 
@@ -178,6 +198,27 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Schedule(int id, int offerId, CancellationToken cancellationToken)
         => Result(await publication.ScheduleAsync(id, offerId, cancellationToken));
+
+    // The dates passed and nothing was paid, so the administrator closes the request.
+    [HttpPost("/admin/activity-requests/{id:int}/close")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Close(int id, [FromForm] int offerId, [FromForm] string? text,
+        [FromForm] Guid submissionId, CancellationToken cancellationToken)
+    {
+        text = text?.Trim() ?? "";
+        if (text != "" && ContactAnswerService.CheckText(text) is { } wrong) return Result(wrong);
+        var error = await offers.CloseAsync(id, offerId, text, submissionId, cancellationToken);
+        return error is null ? Ok(new { message = await answers.EmailClosingAsync(id, text, Request) }) : Result(error);
+    }
+
+    [HttpPost("/admin/activity-requests/{id:int}/message")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Message(int id, [FromForm] string? text, [FromForm] Guid submissionId,
+        CancellationToken cancellationToken)
+    {
+        var result = await answers.WriteToOrganizerAsync(id, text?.Trim() ?? "", submissionId, Request, cancellationToken);
+        return result.Succeeded ? Ok(new { message = result.Message }) : Result(result.Message);
+    }
 
     [HttpPost("/admin/activity-requests/preview-clock")]
     [ValidateAntiForgeryToken]
