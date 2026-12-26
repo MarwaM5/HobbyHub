@@ -6,7 +6,7 @@ Open the solution in Visual Studio and run the **Hobby Hub** web project, or run
 dotnet run --project '.\Hobby Hub\Hobby Hub.csproj'
 ~~~
 
-The app redirects its root to the original Home URL and preserves query parameters. Each former HTML product URL is now served by the corresponding GET action and Razor view. The original URL depth keeps relative links and assets working. Product views retain their complete document markup and use the existing JavaScript shell. CSS, JavaScript, and media keep their original directories in wwwroot. The three standalone animation prototypes are outside the product routes. Their runtime assets are included.
+The home page is the root address `/`. Each page is served by its GET action and Razor view at a clean address such as `/Classes/Browse`. The former .html addresses redirect to the new ones through `LegacyUrlsController`. Views load their CSS, JavaScript and pictures by paths that start with `/`.
 
 | Pages | Controller and view folder |
 | --- | --- |

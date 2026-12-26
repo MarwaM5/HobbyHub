@@ -142,15 +142,10 @@ function withProfilePreview(target){
  const hashIndex=target.indexOf('#'),hash=hashIndex<0?'':target.slice(hashIndex),base=hashIndex<0?target:target.slice(0,hashIndex);
  const split=base.indexOf('?'),path=split<0?base:base.slice(0,split),params=new URLSearchParams(split<0?'':base.slice(split+1));
  if(params.get('u')!=='1' || path.includes('/admin/'))return target;
- // Only the old .html pages still carry the demo state. A new address stays clean.
- if(path && !path.endsWith('.html')){
-  params.delete('u');params.delete('preview');
-  const query=params.toString();
-  return path+(query?'?'+query:'')+hash;
- }
- const e=enrollments.filter(row=>row.userId===currentUser.id&&row.status==='confirmed').map(row=>row.activityId);
- params.set('preview',JSON.stringify({h:[...profilePreview.saved],e:[...new Set(e)]}));
- return path+'?'+params.toString()+hash;
+ // The demo state is not part of a page address.
+ params.delete('u');params.delete('preview');
+ const query=params.toString();
+ return path+(query?'?'+query:'')+hash;
 }
 // Refresh links at activation because navigation may have rendered before Save/Enroll.
 document.addEventListener('click',event=>{
