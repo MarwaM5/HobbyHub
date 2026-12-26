@@ -11,9 +11,8 @@ const routes = {
   adminSettings: "admin/settings/settings.html",
   dashboard: "pages/dashboard/dashboard.html",
   profile: "pages/profile/profile.html",
-  classesBrowse: "pages/classes/classesBrowse/classesBrowse.html",
+  classesBrowse: "Classes/Browse",
   checkout: "pages/classes/checkout/checkout.html",
-  liveSession: "pages/liveSession/liveSession.html",
   journeyApp: "pages/journey/myJourney/myJourney.html",
   aiApp: "pages/ai/aiGenerator/aiGenerator.html",
   home: "pages/home/home.html",
@@ -58,6 +57,11 @@ function buildUrl(routeKey, query = "") {
 // رابط صفحة نشاط واحد. مثال: activityUrl(11) ← /Classes/Details/11
 function activityUrl(id) {
   return "/Classes/Details/" + encodeURIComponent(id);
+}
+
+// رابط الجلسة الأونلاين لنشاط. مثال: liveSessionUrl(11) ← /Classes/LiveSession/11
+function liveSessionUrl(id) {
+  return "/Classes/LiveSession/" + encodeURIComponent(id);
 }
 
 // بيحمي النص من رموز HTML (& < >) قبل ما نحطه بالصفحة
@@ -135,6 +139,12 @@ function withProfilePreview(target){
  const hashIndex=target.indexOf('#'),hash=hashIndex<0?'':target.slice(hashIndex),base=hashIndex<0?target:target.slice(0,hashIndex);
  const split=base.indexOf('?'),path=split<0?base:base.slice(0,split),params=new URLSearchParams(split<0?'':base.slice(split+1));
  if(params.get('u')!=='1' || path.includes('/admin/'))return target;
+ // Only the old .html pages still carry the demo state. A new address stays clean.
+ if(path && !path.endsWith('.html')){
+  params.delete('u');params.delete('preview');
+  const query=params.toString();
+  return path+(query?'?'+query:'')+hash;
+ }
  const e=enrollments.filter(row=>row.userId===currentUser.id&&row.status==='confirmed').map(row=>row.activityId);
  params.set('preview',JSON.stringify({h:[...profilePreview.saved],e:[...new Set(e)]}));
  return path+'?'+params.toString()+hash;

@@ -52,7 +52,7 @@
               {
                   <p>Your hobbies are here. Find a class and give one of them some time this week.</p>
                   <div class="mySkyActions">
-                    <a class="hhBtn hhBtnPrimary" id="btnDashboardClass" href="../classes/classesBrowse/classesBrowse.html?u=1">Browse classes</a>
+                    <a class="hhBtn hhBtnPrimary" id="btnDashboardClass" href="@Url.Action("Browse", "Classes")">Browse classes</a>
                     <a class="hhBtn hhBtnOutline" id="btnDashboardQuiz" href="../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1">Discover something new</a>
                   </div>
               }
@@ -61,7 +61,7 @@
                   <p>Answer a few short questions and we will find a hobby that fits you.</p>
                   <div class="mySkyActions">
                     <a class="hhBtn hhBtnPrimary" id="btnDashboardQuiz" href="../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1">Take the quiz</a>
-                    <a class="hhBtn hhBtnOutline" id="btnDashboardClass" href="../classes/classesBrowse/classesBrowse.html?u=1">Browse classes</a>
+                    <a class="hhBtn hhBtnOutline" id="btnDashboardClass" href="@Url.Action("Browse", "Classes")">Browse classes</a>
                   </div>
               }
             </div>
@@ -97,7 +97,7 @@
               {
                   <h2>Nothing booked yet</h2>
                   <p>Find a class, event or training near you or online.</p>
-                  <a class="hhBtn hhBtnOutline" id="dashboardLearningAction" href="../classes/classesBrowse/classesBrowse.html?u=1">View classes</a>
+                  <a class="hhBtn hhBtnOutline" id="dashboardLearningAction" href="@Url.Action("Browse", "Classes")">View classes</a>
               }
               else
               {

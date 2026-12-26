@@ -115,7 +115,7 @@ button type=button id=coMyEnrollments
 button type=button id=coBackToActivity
 ~~~
 
-### /pages/classes/classesBrowse/classesBrowse.html
+### /Classes/Browse
 
 View: Views/Classes/Browse.cshtml
 
@@ -295,7 +295,7 @@ View: Views/Journey/Index.cshtml
 a id=btnCreateNewGoal data-route=journeyNewGoal data-query=?u=1
 ~~~
 
-### /pages/liveSession/liveSession.html
+### /Classes/LiveSession/{id}
 
 View: Views/Classes/LiveSession.cshtml
 

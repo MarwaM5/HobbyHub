@@ -17,7 +17,7 @@
       (hasActivityEnrollment(id) || isActivityListed(a)) && (loggedIn || isActivityFeatured(a)));
  const alreadyEnrolled = databaseData ? activity?.isEnrolled : hasActivityEnrollment(id);
  const host = document.getElementById("activityDetails");
- if(!activity){host.innerHTML=`<section class="myPanel myEmpty"><img src="/animation/assets/home/fly-compass.webp" alt=""><h1>We couldn't find this experience</h1><p>It may have been removed or is no longer available.</p><a class="hhBtn hhBtnPrimary" href="${buildUrl('classesBrowse',loggedIn?'?u=1':'')}">Browse classes & events</a></section>`;return;}
+ if(!activity){host.innerHTML=`<section class="myPanel myEmpty"><img src="/animation/assets/home/fly-compass.webp" alt=""><h1>We couldn't find this experience</h1><p>It may have been removed or is no longer available.</p><a class="hhBtn hhBtnPrimary" href="${buildUrl('classesBrowse')}">Browse classes & events</a></section>`;return;}
  const hobby = databaseData ? { name: activity.hobbyName } : hobbies.find(h => h.id === activity.hobbyId);
  const category = databaseData
   ? { name: activity.categoryName, tint: categories.find(c => c.id === activity.categoryId)?.tint || "pink" }
@@ -31,7 +31,7 @@
  const price=free?'Free':`JOD ${Number(activity.priceJod).toFixed(2)}`;
  const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
  const seats=Math.max(0,Number(activity.seats||0));
- host.innerHTML=`<a class="myBack" href="${buildUrl('classesBrowse',loggedIn?'?u=1':'')}">← Back to Classes &amp; Events</a>
+ host.innerHTML=`<a class="myBack" href="${buildUrl('classesBrowse')}">← Back to Classes &amp; Events</a>
  <article class="activity">
   <div class="activityPicture"><img class="featCardCover" src="${escapeHtml(cover)}" alt=""></div>
   <header class="activityWords">
@@ -64,7 +64,7 @@
   function showEnrollmentLink() {
    button.textContent = online ? "Continue to Live Session →" : "Go to my bookings →";
    const url = online
-    ? buildUrl("liveSession", "?id=" + encodeURIComponent(activity.id))
+    ? liveSessionUrl(activity.id)
     : buildUrl("profile", "?u=1#myEnrollments");
    button.onclick = () => location.href = url;
   }
@@ -114,7 +114,7 @@
   if(!loggedIn){showActivityLogin();return;}
   const btn=document.getElementById('btnEnroll');
   if(isEnrolled){
-   if(online){location.href=buildUrl('liveSession','?id='+encodeURIComponent(activity.id)+'&u=1');}else{location.href=buildUrl('profile','?u=1#myEnrollments');}
+   if(online){location.href=liveSessionUrl(activity.id);}else{location.href=buildUrl('profile','?u=1#myEnrollments');}
    return;
   }
   if(free){

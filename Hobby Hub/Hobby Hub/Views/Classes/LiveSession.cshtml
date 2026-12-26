@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Live Session — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="liveSession.css">
+  <link rel="stylesheet" href="/pages/liveSession/liveSession.css">
 </head>
-<body data-root="../../">
+<body data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -22,6 +22,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script type="application/json" id="onlineSessionData">@Json.Serialize(new { session = Model, enrollmentRequired = ViewData["EnrollmentRequired"] is true })</script>
-  <script src="liveSession.js"></script>
+  <script src="/pages/liveSession/liveSession.js"></script>
 </body>
 </html>

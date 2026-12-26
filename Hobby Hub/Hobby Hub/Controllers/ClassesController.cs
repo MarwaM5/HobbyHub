@@ -13,7 +13,9 @@ namespace Hobby_Hub.Controllers;
 public class ClassesController(PublishedActivityReadService activities, CatalogReadService catalog,
     FreeEnrollmentService freeEnrollment) : Controller
 {
-    [HttpGet("/pages/classes/classesBrowse/classesBrowse.html")]
+    // The pages here have no address of their own, so the route in Program.cs gives
+    // /Classes/Browse, /Classes/Details/{id} and /Classes/LiveSession/{id}.
+    [HttpGet]
     public async Task<IActionResult> Browse(CancellationToken cancellationToken)
     {
         var signedIn = User.Identity?.IsAuthenticated == true;
@@ -22,7 +24,6 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         return View(new ActivityBrowseViewModel(cards, categories));
     }
 
-    // No address here, so the route in Program.cs gives /Classes/Details/{id}.
     [HttpGet]
     public async Task<IActionResult> Details(string? id, CancellationToken cancellationToken)
     {
@@ -107,7 +108,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         return View(activity);
     }
 
-    [HttpGet("/pages/liveSession/liveSession.html")]
+    [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> LiveSession(int? id, CancellationToken cancellationToken)
     {

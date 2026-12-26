@@ -14,8 +14,8 @@
     active: loggedIn ? 'classesBrowse' : 'classes',
     hideHeading: true,
   });
-  const params = new URLSearchParams(location.search),
-    id = params.get('id'),
+  // The address is /Classes/LiveSession/11, so the ID is its last part.
+  const id = decodeURIComponent(location.pathname.split('/').pop()),
     data = JSON.parse(document.getElementById('onlineSessionData').textContent),
     activity = data.session,
     host = document.getElementById('liveSessionPage');
@@ -25,7 +25,7 @@
     return;
   }
   if (!activity && !data.enrollmentRequired) {
-    host.innerHTML = `<section class="myPanel myEmpty"><img src="/animation/assets/home/fly-compass.webp" alt=""><h1>Online session not found</h1><p>This activity does not have an online session available.</p><a class="hhBtn hhBtnPrimary" href="${buildUrl('classesBrowse', '?u=1')}">Browse classes &amp; events</a></section>`;
+    host.innerHTML = `<section class="myPanel myEmpty"><img src="/animation/assets/home/fly-compass.webp" alt=""><h1>Online session not found</h1><p>This activity does not have an online session available.</p><a class="hhBtn hhBtnPrimary" href="${buildUrl('classesBrowse')}">Browse classes &amp; events</a></section>`;
     return;
   }
   if (data.enrollmentRequired) {

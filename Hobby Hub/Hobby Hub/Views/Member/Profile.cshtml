@@ -98,7 +98,7 @@
           <section class="myPanel isPadded" id="myEnrollments" style="--tone: var(--toneClasses)" aria-labelledby="enrollmentsTitle">
             <div class="pfHead">
               <h2 id="enrollmentsTitle">My bookings <span class="myTag" id="enrollmentCountBadge">@currentEnrollments.Count</span></h2>
-              <a class="hhBtn hhBtnOutline" href="../classes/classesBrowse/classesBrowse.html?u=1">Explore classes</a>
+              <a class="hhBtn hhBtnOutline" href="@Url.Action("Browse", "Classes")">Explore classes</a>
             </div>
             <div class="pfEnrollments" id="profileEnrollmentList">
               @foreach (var enrollment in currentEnrollments)
@@ -125,7 +125,7 @@
                     <div class="pfEnrollmentActions">
                       @if (enrollment.Delivery == "Online")
                       {
-                          <a class="hhBtn hhBtnPrimary" href="../liveSession/liveSession.html?id=@enrollment.ActivityId">Join online</a>
+                          <a class="hhBtn hhBtnPrimary" href="@Url.Action("LiveSession", "Classes", new { id = enrollment.ActivityId })">Join online</a>
                       }
                       @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@enrollment.EnrollmentId">Receipt</a> }
                       <a class="hhBtn hhBtnOutline" href="@Details(enrollment)">View</a>
