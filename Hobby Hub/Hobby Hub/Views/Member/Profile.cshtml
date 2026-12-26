@@ -22,7 +22,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Profile — HobbyHub</title>
-  <meta name="description" content="Manage your HobbyHub profile, hobbies and enrollments.">
+  <meta name="description" content="Manage your HobbyHub profile, hobbies and bookings.">
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
   <link rel="stylesheet" href="profile.css">
 </head>
@@ -55,7 +55,7 @@
               </div>
             </div>
             <nav class="pfNumbers myPanel" aria-label="My HobbyHub">
-              <a href="#myEnrollments" style="--tone: var(--toneClasses)"><strong id="profileEnrollmentCount">@Model.Enrollments.Count</strong><span>Enrollments</span></a>
+              <a href="#myEnrollments" style="--tone: var(--toneClasses)"><strong id="profileEnrollmentCount">@Model.Enrollments.Count</strong><span>Bookings</span></a>
               <a href="../communities/communitiesBrowse/communitiesBrowse.html?u=1" style="--tone: var(--toneGroups)"><strong>@Model.CommunityCount</strong><span>Communities</span></a>
               <a href="../journey/myJourney/myJourney.html?u=1" style="--tone: var(--toneJourney)"><strong>@Model.GoalCount</strong><span>Goals</span></a>
             </nav>
@@ -97,7 +97,7 @@
 
           <section class="myPanel isPadded" id="myEnrollments" style="--tone: var(--toneClasses)" aria-labelledby="enrollmentsTitle">
             <div class="pfHead">
-              <h2 id="enrollmentsTitle">My enrollments <span class="myTag" id="enrollmentCountBadge">@currentEnrollments.Count</span></h2>
+              <h2 id="enrollmentsTitle">My bookings <span class="myTag" id="enrollmentCountBadge">@currentEnrollments.Count</span></h2>
               <a class="hhBtn hhBtnOutline" href="../classes/classesBrowse/classesBrowse.html?u=1">Explore classes</a>
             </div>
             <div class="pfEnrollments" id="profileEnrollmentList">
@@ -110,7 +110,7 @@
                       <h3>@enrollment.Title</h3>
                       @if (enrollment.NextStartsAt is { } start)
                       {
-                          <p><span>@Amman(start, "dddd, d MMM yyyy")</span> · <span>@Amman(start, "h:mm tt").ToLowerInvariant() (Amman time)</span></p>
+                          <p><b class="pfName">Next session</b> <span>@Amman(start, "dddd, d MMM yyyy")</span> · <span>@Amman(start, "h:mm tt").ToLowerInvariant() (Amman time)</span></p>
                       }
                       else
                       {
@@ -135,8 +135,8 @@
             </div>
             <div class="myEmpty" id="profileEnrollmentEmpty" hidden="@(currentEnrollments.Count > 0)">
               <img src="/animation/assets/home/fly-compass.webp" alt="">
-              <h3>No current enrollments</h3>
-              <p>New enrollments will appear here.</p>
+              <h3>No bookings right now</h3>
+              <p>New bookings appear here.</p>
             </div>
 
             <details class="pfHistory" id="enrollmentHistory">
@@ -152,7 +152,8 @@
                     <div class="pfEnrollmentWords">
                       <p class="pfKind"><span>@enrollment.Type</span><span>@(enrollment.Delivery == "Online" ? "Online" : "In person")</span><span>Ended</span></p>
                       <h3>@enrollment.Title</h3>
-                      <p><span>@Amman(enrollment.EndsAt!.Value, "d MMM yyyy")</span> · <span>@(enrollment.PriceFils == 0 ? "Free" : $"JOD {enrollment.PriceFils / 1000m:0.000}")</span></p>
+                      <p><b class="pfName">Ended on</b> <span>@Amman(enrollment.EndsAt!.Value, "d MMM yyyy")</span></p>
+                      <p><b class="pfName">You paid</b> <span>@(enrollment.PriceFils == 0 ? "Free" : $"JOD {enrollment.PriceFils / 1000m:0.000}")</span></p>
                     </div>
                     <div class="pfEnrollmentActions">
                       @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@enrollment.EnrollmentId">Receipt</a> }

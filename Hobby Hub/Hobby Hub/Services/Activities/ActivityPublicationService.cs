@@ -32,41 +32,41 @@ public class ActivityPublicationService(ApplicationDbContext database, IWebHostE
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, ActivitySubmissionRules.Amman));
         var reference = form.Reference.Trim();
         if (!form.Confirmed || form.ReceivedOn == default || form.ReceivedOn > today || reference.Length < 3)
-            return "Confirm the verified payment and enter its receipt date and transfer reference.";
+            return "Confirm the payment, then enter its date and transfer number.";
 
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var request = await LockRequestAsync(id, cancellationToken);
         var offer = await LatestAcceptedAsync(id, form.OfferId, cancellationToken);
         if (request?.ReviewStatus != "AwaitingFees" || offer is null || offer.ReceivingMethod is null)
-            return "This request does not have an accepted offer awaiting a receipt.";
+            return "This request is not waiting for a payment.";
         if (ActivityOfferService.HasExpired(offer.PublishAt, DateTime.UtcNow))
             return ActivityOfferService.ExpiredOffer;
 
         if (offer.ReplyChannel == "Portal" && checkout.CanStart(offer))
-            return "This organizer can pay this invoice through the portal’s CliQ checkout.";
+            return "This organizer pays by CliQ from their account.";
 
         var fee = offer.ListingFeeFils + offer.HomepageFeeFils;
         if (!MatchesFee(form.AmountJod, fee))
-            return "The received amount must match the accepted publication fees.";
+            return "The amount must be the same as the publishing fee.";
         var acceptedDay = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
             DateTime.SpecifyKind(offer.RepliedAt!.Value, DateTimeKind.Utc), ActivitySubmissionRules.Amman));
         if (form.ReceivedOn < acceptedDay)
-            return "The receipt date must be on or after the organizer accepted the offer.";
+            return "The payment date can’t be before the organizer accepted the offer.";
 
         if (await database.PaymentTransactions.AnyAsync(payment => payment.Purpose == "PublicationPayment" &&
             payment.Status == "Succeeded" && payment.TransferReference == reference, cancellationToken))
-            return "This transfer reference is already recorded for a publication receipt.";
+            return "This transfer number is already used for another payment.";
 
         var adminId = await database.UserProfiles.Where(profile => profile.IdentityUserId == accountId)
             .Select(profile => (int?)profile.UserId).SingleOrDefaultAsync(cancellationToken);
-        if (adminId is null) return "The signed-in administrator profile is unavailable.";
+        if (adminId is null) return "Your administrator account was not found. Log in again.";
 
         var invoice = await database.Invoices.SingleOrDefaultAsync(item => item.OfferId == offer.OfferId, cancellationToken);
         if (invoice is not null && await database.PaymentTransactions.AnyAsync(payment =>
             payment.InvoiceId == invoice.InvoiceId && payment.Purpose == "PublicationPayment" &&
             (payment.ExecutionMode == "Sandbox" || payment.ExecutionMode == "Demo"), cancellationToken))
-            return "This invoice already has a JoPACC payment attempt. Check its status in the organizer portal.";
-        if (invoice?.Status is "Paid" or "Void") return "This invoice already has a final status.";
+            return "The organizer already started a CliQ payment for this fee.";
+        if (invoice?.Status is "Paid" or "Void") return "This fee is already finished.";
         if (invoice is null)
         {
             invoice = new Invoice
@@ -100,11 +100,11 @@ public class ActivityPublicationService(ApplicationDbContext database, IWebHostE
         var request = await LockRequestAsync(id, cancellationToken);
         var offer = await LatestAcceptedAsync(id, offerId, cancellationToken);
         if (request?.ReviewStatus != "ReadyToPublish" || offer is null)
-            return "The latest offer must be accepted and any fees verified before scheduling.";
+            return "The organizer has to accept the offer and pay the fee before you publish.";
 
         var fee = offer.ListingFeeFils + offer.HomepageFeeFils;
         if (fee > 0 && !await HasVerifiedReceiptAsync(offer.OfferId, fee, cancellationToken))
-            return "Verify the publication receipt before scheduling.";
+            return "Check the payment of the publishing fee before you publish.";
 
         var activity = await database.Activities.SingleAsync(item => item.ActivityId == request.ActivityId, cancellationToken);
         var firstSession = await database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
@@ -118,11 +118,11 @@ public class ActivityPublicationService(ApplicationDbContext database, IWebHostE
         if (activity.OrganizerId is null ||
             activity.Delivery == "Online" && string.IsNullOrWhiteSpace(activity.ZoomLink) ||
             activity.Delivery == "InPerson" && string.IsNullOrWhiteSpace(activity.VenueAddress))
-            return "Check the organizer and the activity’s venue or online meeting details.";
+            return "Check the organizer and the place or the online meeting.";
         if (!await database.Hobbies.AnyAsync(hobby => hobby.HobbyId == activity.HobbyId && hobby.IsActive &&
             hobby.Category.IsActive && database.Categories.Any(category => category.CategoryId == activity.CategoryId &&
                 category.IsActive), cancellationToken))
-            return "The activity’s hobby and categories must be active before scheduling.";
+            return "The activity’s hobby and categories must be active before publishing.";
 
         activity.PublishAt = offer.PublishAt;
         activity.BookingClosesAt = offer.BookingClosesAt;

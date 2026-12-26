@@ -4,7 +4,7 @@
     ViewData["Title"] = "Requests";
     ViewData["Admin"] = true;
     var rows = Model.Requests.Where(row => AdminRequestsPage.Matches(row, Model.Filter)).OrderByDescending(row => row.NeedsAdmin).ToList();
-    (string Key, string Label)[] filters = [("all", "All"), ("you", "Your turn"), ("wait", "Organizer’s turn"), ("declined", "Declined")];
+    (string Key, string Label)[] filters = [("all", "All"), ("you", "Your turn"), ("wait", "Organizer’s turn"), ("declined", "Declined or closed")];
 }
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
@@ -22,7 +22,7 @@
                 }
             </nav>
         </div>
-        @foreach (var row in rows) { @await Html.PartialAsync("~/Views/Shared/Workspace/_Row.cshtml", row) }
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Rows.cshtml", rows)
         <div class="myEmpty" data-none hidden="@(rows.Count > 0)">
             <h2>No request here</h2><p>New requests appear when an organizer sends an activity.</p>
             <a class="hhBtn isSoft" href="/admin/requests">Show all</a>

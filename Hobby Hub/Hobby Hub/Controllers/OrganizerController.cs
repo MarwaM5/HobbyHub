@@ -110,7 +110,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
 
         if (ReadPayoutAccount(holder, provider, identifier) is not { } account)
         {
-            TempData["PayoutError"] = "Enter the account holder, provider and the organizer’s Jordanian IBAN.";
+            TempData["PayoutError"] = "Enter the name on the account, the bank and your Jordanian IBAN.";
             return RedirectToAction(nameof(RequestDetails), null, new { id }, "payout-details");
         }
 
@@ -118,11 +118,11 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         var activity = await ActivitySeats.LockAsync(database, activityId.Value, token);
         if (activity?.OrganizerId != organizer.OrganizerId || activity.TicketPriceFils <= 0 ||
             await database.OrganizerPayouts.AnyAsync(payout => payout.ActivityId == activityId, token))
-            return Conflict("Payout details can only be updated before settlement.");
+            return Conflict("You can change this account only before HobbyHub pays you.");
 
         if (await settlements.IsPlatformIbanAsync(account.Iban, id, token))
         {
-            TempData["PayoutError"] = "Enter your payout IBAN. This IBAN is used by HobbyHub to collect publication fees.";
+            TempData["PayoutError"] = "Enter your own IBAN. This one belongs to HobbyHub.";
             return RedirectToAction(nameof(RequestDetails), null, new { id }, "payout-details");
         }
 

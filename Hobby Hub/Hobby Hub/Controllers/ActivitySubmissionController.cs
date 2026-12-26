@@ -40,7 +40,6 @@ public class ActivitySubmissionController(ActivitySubmissionService submissions,
     }
 
     [HttpGet("/activity-covers/{key:guid}")]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Cover(Guid key, CancellationToken cancellationToken)
     {
         var url = $"/activity-covers/{key:N}";

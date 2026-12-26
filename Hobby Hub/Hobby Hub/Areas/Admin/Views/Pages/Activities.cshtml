@@ -9,7 +9,7 @@
 }
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
-    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>Activities</h1><p>Everything that is scheduled or live, and how many seats are booked.</p></div></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>Activities</h1><p>Everything that is on the site or coming soon, and how many seats are booked.</p></div></div>
     <canvas class="mySkyLife" aria-hidden="true"></canvas>
 </div>
 <div class="myWrap myBody">
@@ -23,9 +23,9 @@
                 }
             </nav>
         </div>
-        @foreach (var row in rows) { @await Html.PartialAsync("~/Views/Shared/Workspace/_Row.cshtml", row) }
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Rows.cshtml", rows)
         <div class="myEmpty" data-none hidden="@(rows.Count > 0)">
-            <h2>No activity here</h2><p>An activity appears after you schedule its request.</p>
+            <h2>No activity here</h2><p>An activity appears here after you publish its request.</p>
             <a class="hhBtn isSoft" href="/admin/requests">Open requests</a>
         </div>
     </section>

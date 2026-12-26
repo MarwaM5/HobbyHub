@@ -6,15 +6,14 @@
     var (title, text) = tab switch
     {
         "receipts" => ("Publishing fees", "What organizers pay HobbyHub before an activity goes live."),
-        "payments" => ("Member bookings", "What members paid for their seats. Each paid booking has a receipt."),
-        _ => ("Organizers’ share", "Each activity is paid once, after its last session.")
+        "payments" => ("Member bookings", "What members paid HobbyHub for their seats. Each paid booking has a receipt."),
+        _ => ("Money for organizers", "What HobbyHub pays each organizer. Each activity is paid once, after its last session. The amounts include test payments.")
     };
 }
 @await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Payments", "What members paid, and where each dinar goes."))
 <div class="myWrap myBody" id="payments" data-tab="@tab">
-    @await Html.PartialAsync("~/Views/Shared/Workspace/_Tabs.cshtml", new WorkspaceTabs("/admin/payments/payments.html", tab, new("payouts", "Organizers’ share"), new("receipts", "Publishing fees"), new("payments", "Member bookings")))
+    @await Html.PartialAsync("~/Views/Shared/Workspace/_Tabs.cshtml", new WorkspaceTabs("/admin/payments/payments.html", tab, new("payouts", "Money for organizers"), new("receipts", "Publishing fees"), new("payments", "Member bookings")))
     <div class="grid">
-        @if (tab == "payouts") { <section class="myPanel isPadded s12"><dl class="facts" id="totals"></dl><p class="hint">@Html.Icon("help")<span>The amounts include CliQ Sandbox test payments.</span></p></section> }
         <section class="myPanel s12">
             <div class="panelHead isTop">
                 <div><h2>@title</h2><p>@text</p></div>

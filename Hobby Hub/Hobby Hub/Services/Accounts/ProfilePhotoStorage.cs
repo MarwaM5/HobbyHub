@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace Hobby_Hub.Services.Accounts;
 
@@ -15,6 +17,18 @@ internal static class ProfilePhotoStorage
         var path = Path.Combine(DirectoryPath, fileName);
         return File.Exists(path) ? path : null;
     }
+
+    // Every upload has a new file name, so the name tells the browser whether its copy is still the right one.
+    public static IActionResult Send(ControllerBase controller, string path)
+    {
+        controller.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        var version = new EntityTagHeaderValue($"\"{Path.GetFileNameWithoutExtension(path)}\"");
+        return controller.PhysicalFile(path, path.EndsWith(".png") ? "image/png" : "image/jpeg", null, version);
+    }
+
+    // The address where the administrator sees the photo of an account, or null when there is no photo.
+    public static string? AdminUrl(string? accountId, string? fileName) =>
+        accountId is not null && ExistingPath(fileName) is not null ? $"/admin/users/photos/{accountId}" : null;
 
     public static async Task<string?> GetExtensionAsync(IFormFile photo, CancellationToken token)
     {

@@ -35,7 +35,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         {
             return reservation.State switch
             {
-                PaidEnrollmentState.AlreadyConfirmed => new("confirmed", "Your enrollment is already confirmed."),
+                PaidEnrollmentState.AlreadyConfirmed => new("confirmed", "Your booking is already confirmed."),
                 PaidEnrollmentState.SoldOut => new("unavailable", "This activity is sold out."),
                 PaidEnrollmentState.NeedsReconciliation => new("review", "Your previous payment needs a status check before you try again."),
                 _ => new("unavailable", "Booking is unavailable for this activity.")
@@ -44,7 +44,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
 
         var attempt = await FindAttemptAsync(activityId, accountId, token);
         if (attempt is null || attempt.TransactionId != reservation.PaymentId)
-            return new("review", "The payment attempt could not be verified.");
+            return new("review", "We could not check this payment.");
 
         if (attempt.ExecutionMode == "Demo")
             return new("pending", "Waiting for the checkout preview…");
@@ -92,20 +92,20 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
 
         return messageId is null
             ? new("review", "CliQ did not return a reference. Check the same payment again shortly.")
-            : new("pending", "CliQ received your payment request. Your enrollment has not been confirmed.");
+            : new("pending", "CliQ received your payment. Your seat is not confirmed yet.");
     }
 
     public async Task<CliqCheckoutStatus> CheckAsync(int activityId, string accountId, CancellationToken token,
         bool useLocalDemo = false, bool enableSimulation = false)
     {
         var attempt = await FindAttemptAsync(activityId, accountId, token);
-        if (attempt is null) return new("unavailable", "No CliQ attempt exists for this activity.");
+        if (attempt is null) return new("unavailable", "There is no CliQ payment for this activity.");
         if (attempt.ExecutionMode == "Demo")
             return await CheckLocalDemoAsync(activityId, attempt, token);
         if (useLocalDemo)
-            return new("review", "This attempt belongs to the academy sandbox and needs separate verification.");
+            return new("review", "This is a test payment. HobbyHub has to check it.");
         if (CanResume(attempt, timeProvider.GetUtcNow().UtcDateTime))
-            return new("retry", "Resume the existing CliQ Sandbox request.");
+            return new("retry", "Continue the CliQ payment you already started.");
         if (attempt.Status != "Pending" || attempt.ProviderMessageId is null) return CurrentStatus(attempt);
 
         try
@@ -118,7 +118,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
                 ReadIdentifier(instructions[0], "instructionId") is not { } instructionId ||
                 attempt.ProviderInstructionId is not null && instructionId != attempt.ProviderInstructionId ||
                 !MatchesAttempt(instructions[0], attempt))
-                return new("pending", "CliQ status could not be matched to this payment. Check again later.");
+                return new("pending", "CliQ’s answer doesn’t match this payment. Check again later.");
 
             // The first reply can miss the instruction ID. The amount and request key matched, so it is safe to save.
             if (attempt.ProviderInstructionId is null)
@@ -127,7 +127,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
                     .ExecuteUpdateAsync(update => update.SetProperty(payment => payment.ProviderInstructionId, instructionId), token);
             if (ReadIdentifier(root, "totalResult") != "Accepted" ||
                 ReadIdentifier(instructions[0], "result") != "Accepted")
-                return new("pending", "CliQ returned a status. Your enrollment is still awaiting payment verification.");
+                return new("pending", "CliQ answered, but your payment is not confirmed yet.");
 
             if (enableSimulation)
                 return new("simulationAvailable", "JoPACC accepted the request. Confirm your Sandbox payment below.");
@@ -137,9 +137,9 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
             var result = confirmation.RootElement;
             if (ReadIdentifier(result, "totalResult") == "Accepted" &&
                 ReadIdentifier(result, "confirmationId") is { } confirmationId)
-                return new("pending", $"JoPACC accepted the sandbox confirmation ({confirmationId}). Payment execution is still unverified.");
+                return new("pending", $"CliQ accepted the confirmation ({confirmationId}). The payment is not finished yet.");
 
-            return new("pending", "JoPACC returned a confirmation response. Payment execution is still unverified.");
+            return new("pending", "CliQ answered, but the payment is not confirmed yet.");
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or JsonException)
         {
@@ -150,9 +150,9 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
     public async Task<CliqCheckoutStatus> SimulateApprovalAsync(int activityId, string accountId, CancellationToken token)
     {
         var attempt = await FindAttemptAsync(activityId, accountId, token);
-        if (attempt is null) return new("unavailable", "No CliQ attempt exists for this activity.");
+        if (attempt is null) return new("unavailable", "There is no CliQ payment for this activity.");
         if (attempt is { ExecutionMode: "Demo", Status: "Succeeded", PaymentProvider: "JoPACC" })
-            return new("simulatedConfirmed", "Payment recorded. Your enrollment is confirmed.");
+            return new("simulatedConfirmed", "Payment recorded. Your booking is confirmed.");
         if (attempt is not { ExecutionMode: "Sandbox", Status: "Pending" })
             return CurrentStatus(attempt);
 
@@ -162,35 +162,35 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         if (await MemberAccountStatusService.LockAccountAsync(database, accountId, token) is not { IsDeactivated: false } ||
             await ActivitySeats.LockAsync(database, activityId, token) is not { } activity)
-            return new("unavailable", "This enrollment is unavailable.");
+            return new("unavailable", "This booking is not available.");
 
         var payment = await database.PaymentTransactions.SingleAsync(row => row.TransactionId == attempt.TransactionId, token);
         if (payment is { ExecutionMode: "Demo", Status: "Succeeded", PaymentProvider: "JoPACC" })
-            return new("simulatedConfirmed", "Payment recorded. Your enrollment is confirmed.");
+            return new("simulatedConfirmed", "Payment recorded. Your booking is confirmed.");
         if (payment is not { ExecutionMode: "Sandbox", Status: "Pending" })
             return CurrentStatus(payment);
 
         var enrollment = await database.Enrollments.SingleAsync(row => row.EnrollmentId == payment.EnrollmentId, token);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         if (enrollment.Status != "PendingPayment" || enrollment.HoldExpiresAt is not { } deadline)
-            return new("unavailable", "This enrollment is unavailable.");
+            return new("unavailable", "This booking is not available.");
 
         // After the hold ends, someone else may have taken the seat. Check again while the activity is locked.
         if (deadline <= now)
         {
             if (!await ActivitySeats.IsBookableAsync(database, activity, now, token))
-                return new("unavailable", "Your seat hold ended and booking has closed. Your enrollment was not confirmed.");
+                return new("unavailable", "Your seat hold ended and booking has closed. Your booking was not confirmed.");
 
             var reserved = await ActivitySeats.Reserved(database.Enrollments, now)
                 .CountAsync(row => row.ActivityId == activityId, token);
             if (reserved >= activity.Capacity)
-                return new("unavailable", "Your seat hold ended and the activity is now full. Your enrollment was not confirmed.");
+                return new("unavailable", "Your seat hold ended and the activity is now full. Your booking was not confirmed.");
         }
 
         // Keep the seat locked here, so JoPACC never confirms a payment for a seat someone else took.
         if (payment.ProviderInstructionId is null || !await sandbox.IsConfirmationAcceptedAsync(payment.AmountFils,
                 Guid.Parse(payment.PaymentRequestKey), payment.ProviderInstructionId, token))
-            return new("pending", "JoPACC did not accept the confirmation. Check the same payment again shortly.");
+            return new("pending", "CliQ did not accept the confirmation. Check this payment again in a moment.");
 
         payment.ExecutionMode = "Demo";
         payment.Status = "Succeeded";
@@ -200,7 +200,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         enrollment.HoldExpiresAt = null;
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
-        return new("simulatedConfirmed", "Payment recorded. Your enrollment is confirmed.");
+        return new("simulatedConfirmed", "Payment recorded. Your booking is confirmed.");
     }
 
     private async Task<CliqCheckoutStatus> CheckLocalDemoAsync(int activityId, PaymentTransaction attempt,
@@ -214,12 +214,12 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         var payment = await database.PaymentTransactions.SingleAsync(
             row => row.TransactionId == attempt.TransactionId, token);
         if (payment.Status == "Succeeded")
-            return new("confirmed", "Preview complete. Your enrollment is confirmed.");
+            return new("confirmed", "Preview complete. Your booking is confirmed.");
         if (payment.Status != "Pending") return CurrentStatus(payment);
 
         var enrollment = await database.Enrollments.SingleAsync(row => row.EnrollmentId == payment.EnrollmentId, token);
         if (enrollment.Status != "PendingPayment" || enrollment.HoldExpiresAt is not { } deadline)
-            return new("review", "The enrollment hold could not be verified.");
+            return new("review", "We could not check the seat we kept for you.");
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         if (deadline <= now)
@@ -243,7 +243,7 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return payment.Status == "Succeeded"
-            ? new("confirmed", "Preview complete. Your enrollment is confirmed.")
+            ? new("confirmed", "Preview complete. Your booking is confirmed.")
             : new("unavailable", "The seat hold expired. Reload checkout to try again.");
     }
 
@@ -251,9 +251,9 @@ public class CliqCheckoutService(ApplicationDbContext database, PaidEnrollmentSe
         attempt.Status switch
         {
             "Unknown" => new("review", "The previous CliQ payment result is unknown. Please do not start another payment."),
-            "Succeeded" => new("review", "A payment was recorded. Check your enrollment before trying again."),
+            "Succeeded" => new("review", "A payment is already saved. Check your bookings before you try again."),
             "Expired" or "Failed" => new("unavailable", "The previous CliQ attempt has ended. Reload the checkout to check availability."),
-            _ => new("pending", "Your payment is awaiting verification.")
+            _ => new("pending", "We are waiting for CliQ to confirm your payment.")
         };
 
     internal static bool MatchesAttempt(JsonElement instruction, PaymentTransaction attempt) =>

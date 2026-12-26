@@ -34,9 +34,9 @@
       find('#earningsSplit').hidden = !total;
       findAll('[data-income]').forEach((node, i) => { node.textContent = fils(sum(income[i])); });
       find('#chartTitle').textContent = period === 'weeks' ? 'Earnings per week, JOD' : 'Earnings per month, JOD';
-      find('#chart').innerHTML = columns(income.map(inDinars), now.labels, ['Commission', 'Homepage', 'Listing']);
+      find('#chart').innerHTML = columns(income.map(inDinars), now.labels, ['Bookings', 'Homepage', 'Free activities']);
     } else {
-      box.innerHTML = bookings + filled + fact('Your share', fils(now.shareFils), 'after the commission') +
+      box.innerHTML = bookings + filled + fact('Your earnings', fils(now.shareFils), 'after HobbyHub’s part') +
         fact('Most booked', top ? escapeHtml(top.name) : '–', top ? `${top.bookings} ${top.bookings === 1 ? 'booking' : 'bookings'} in 8 weeks` : 'no bookings yet');
       find('#chartTitle').textContent = period === 'weeks' ? 'Bookings per week' : 'Bookings per month';
       find('#chart').innerHTML = columns([now.bookings], now.labels, ['Bookings']);

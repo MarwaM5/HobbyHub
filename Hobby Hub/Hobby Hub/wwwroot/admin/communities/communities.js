@@ -1,16 +1,16 @@
 /* communities.js | Hobby groups: their text, whether members see them, and their posts. */
 (async () => {
   'use strict';
-  const { find, send, read, sheet, say, put, field, hobbyPicture } = Workspace;
+  const { find, send, read, sheet, say, put, field, smallPicture } = Workspace;
   const { row, show, load, pill, count, button } = Records;
   const url = '/admin/community-records';
   let groups = await load(url);
   if (!groups) return;
 
   const isShown = (item) => item.status === 'Active' || item.status === 'Visible';
-  const draw = () => show(groups.map((group) => row({
-    picture: hobbyPicture(group.slug), title: group.name, sub: group.category,
-    info: `${count(group.members, 'member', 'members')}, ${count(group.posts, 'post', 'posts')}`,
+  const draw = () => show(['Group', 'Members', 'Posts', 'On the site', 'Action'], groups.map((group) => row({
+    picture: smallPicture(group.slug), title: group.name, sub: group.category,
+    info: [group.members, group.posts],
     status: isShown(group) ? pill('Shown', 'isLive') : pill('Hidden'), actions: button('Open', 'open', group.id, `Open ${group.name}`)
   })));
   async function saved(message) {
@@ -68,7 +68,7 @@
     try {
       await open(groups.find((group) => group.id === Number(button.dataset.open)));
     } catch (error) {
-      say(error.message);
+      say(error.message, 'wrong');
     }
     button.disabled = false;
   });

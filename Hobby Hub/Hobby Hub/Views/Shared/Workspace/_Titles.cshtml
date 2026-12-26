@@ -1,0 +1,3 @@
+@* The titles above the columns of a list. The model is their names, from the first column to the button. *@
+@model string[]
+<div class="itemHead">@foreach (var title in Model) { <span>@title</span> }</div>

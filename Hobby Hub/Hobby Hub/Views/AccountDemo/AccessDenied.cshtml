@@ -26,7 +26,7 @@
     <div class="accessWords">
       <h1 class="placeTitle">This door needs <em>a different key.</em></h1>
       <p class="placeText">You are signed in as <strong>@account.Name</strong>, @accountType account.
-        @(isAdmin || isOrganizer ? "The quiz, communities and enrollment are for member accounts." : "This page belongs to another type of account.")</p>
+        @(isAdmin || isOrganizer ? "The quiz, communities and booking are for member accounts." : "This page belongs to another type of account.")</p>
       <div class="placeActions">
         <form method="post" action="/pages/login/logout">
           @Html.AntiForgeryToken()

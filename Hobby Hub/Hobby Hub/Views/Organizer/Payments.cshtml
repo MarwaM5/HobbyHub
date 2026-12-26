@@ -16,39 +16,54 @@
 <div class="myWrap myBody grid">
     <section class="myPanel isPadded s12"><dl class="facts">
         <div><dt>Members paid</dt><dd><b>@WorkspaceText.Money(gross)</b><span>@(bookings == 1 ? "1 paid booking" : $"{bookings} paid bookings")</span></dd></div>
-        <div><dt>HobbyHub commission</dt><dd><b>@WorkspaceText.Money(Model.Proceeds.Sum(item => item.CommissionFils))</b><span>from the paid bookings</span></dd></div>
+        <div><dt>HobbyHub keeps</dt><dd><b>@WorkspaceText.Money(Model.Proceeds.Sum(item => item.CommissionFils))</b><span>from the paid bookings</span></dd></div>
         <div><dt>Paid to you</dt><dd><b>@WorkspaceText.Money(paid.Sum(item => item.ShareFils))</b><span>@(paid.Count == 1 ? "1 activity" : $"{paid.Count} activities")</span></dd></div>
         <div><dt>On the way to you</dt><dd><b>@WorkspaceText.Money(coming)</b><span>after the last session</span></dd></div>
     </dl></section>
     <section class="myPanel s12" id="booking-proceeds">
-        <div class="panelHead isTop"><div><h2>Your share</h2><p>Each activity is paid once, after its last session.</p></div></div>
-        @if (Model.Proceeds.Count == 0) { <div class="myEmpty"><h2>No paid bookings yet</h2><p>Your share appears here after the first one.</p></div> }
+        <div class="panelHead isTop"><div><h2>Your earnings</h2><p>What HobbyHub pays you. Each activity is paid once, after its last session.</p></div></div>
+        @if (Model.Proceeds.Count == 0) { <div class="myEmpty"><h2>No paid bookings yet</h2><p>Your earnings appear here after the first one.</p></div> }
+        else
+        {
+        <div class="rows" style="--middle:3">
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Titles.cshtml", new[] { "Activity", "Members paid", "HobbyHub keeps", "You get", "Status", "Action" })
         @foreach (var item in Model.Proceeds)
         {
             var row = Model.Activities[item.ActivityId];
             <div class="item">
-                <img class="pic" src="@WorkspaceText.Picture(row.HobbySlug)" alt="">
-                <div><strong>@item.Title</strong><small><span>@(item.PaidBookings == 1 ? "1 booking" : $"{item.PaidBookings} bookings")</span>, <span>members paid @WorkspaceText.Money(item.GrossFils)</span></small></div>
-                <div class="info"><b class="cash">@WorkspaceText.Money(item.ShareFils)</b><small>commission @WorkspaceText.Money(item.CommissionFils)</small></div>
+                <img class="pic" src="@WorkspaceText.SmallPicture(row.HobbySlug)" alt="" loading="lazy">
+                <div><strong>@item.Title</strong><small>@(item.PaidBookings == 1 ? "1 paid booking" : $"{item.PaidBookings} paid bookings")</small></div>
+                <div class="info">@WorkspaceText.Money(item.GrossFils)</div>
+                <div class="info">@WorkspaceText.Money(item.CommissionFils)</div>
+                <div class="info"><b class="cash">@WorkspaceText.Money(item.ShareFils)</b></div>
                 <div class="pill">@if (item.Recorded) { <span class="turn isLive">Paid</span> } else { <span class="turn">@(row.IsFinished ? "HobbyHub’s turn" : "After last session")</span> }</div>
-                <div class="acts">@if (item.Recorded) { <a class="hhBtn isSoft" href="/organizer/statements/@item.ActivityId" aria-label="Statement: @item.Title">Statement</a> }
+                <div class="acts">@if (item.Recorded) { <a class="hhBtn isSoft" href="/organizer/statements/@item.ActivityId" aria-label="Receipt: @item.Title">Receipt</a> }
                     else { <a class="hhBtn isSoft" href="/organizer/requests/@row.RequestId" aria-label="View: @item.Title">View</a> }</div>
             </div>
         }
+        </div>
+        }
     </section>
     <section class="myPanel s12">
-        <div class="panelHead isTop"><div><h2>Publishing fees</h2><p>Paid once for each activity, before it goes live.</p></div><a class="hhBtn isSoft" href="/organizer/fees">How fees work</a></div>
-        @if (Model.Invoices.Count == 0) { <div class="myEmpty"><h2>No publishing fees yet</h2><p>An invoice appears here after you accept an offer that has a fee.</p></div> }
+        <div class="panelHead isTop"><div><h2>Publishing fees</h2><p>What you pay HobbyHub to publish an activity. Paid once, before it goes live.</p></div><a class="hhBtn isSoft" href="/organizer/fees">How fees work</a></div>
+        @if (Model.Invoices.Count == 0) { <div class="myEmpty"><h2>No publishing fees yet</h2><p>A bill appears here after you accept an offer that has a fee.</p></div> }
+        else
+        {
+        <div class="rows" style="--middle:2">
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Titles.cshtml", new[] { "Activity", "Date", "You pay HobbyHub", "Status", "Action" })
         @foreach (var bill in Model.Invoices)
         {
             <div class="item">
-                <img class="pic" src="@WorkspaceText.Picture(bill.HobbySlug)" alt="">
-                <div><strong>@bill.Title</strong><small>@bill.Number, <span>@(bill.IsPaid && bill.Payment!.ConfirmedAt is { } at ? $"paid {WorkspaceText.Day(at)}" : $"due {WorkspaceText.DayAndTime(bill.Invoice?.DueAt ?? bill.Offer.PublishAt)}")</span></small></div>
+                <img class="pic" src="@WorkspaceText.SmallPicture(bill.HobbySlug)" alt="" loading="lazy">
+                <div><strong>@bill.Title</strong><small>@bill.Number</small></div>
+                <div class="info">@(bill.IsPaid && bill.Payment!.ConfirmedAt is { } at ? $"Paid on {WorkspaceText.Day(at)}" : $"Pay before {WorkspaceText.DayAndTime(bill.Invoice?.DueAt ?? bill.Offer.PublishAt)}")</div>
                 <div class="info"><b class="cash">@WorkspaceText.Money(bill.Offer.ListingFeeFils + bill.Offer.HomepageFeeFils)</b></div>
                 <div class="pill"><span class="turn @(bill.IsPaid ? "isLive" : bill.CanStillPay ? "isYou" : null)">@(bill.IsPaid ? "Paid" : bill.CanStillPay ? "Your turn" : bill.StatusLabel)</span></div>
-                <div class="acts">@if (bill.IsPaid) { <a class="hhBtn isSoft" href="/organizer/invoices/@bill.RequestId" aria-label="Invoice: @bill.Title">Invoice</a> }
+                <div class="acts">@if (bill.IsPaid) { <a class="hhBtn isSoft" href="/organizer/invoices/@bill.RequestId" aria-label="Receipt: @bill.Title">Receipt</a> }
                     else { <a class="hhBtn @(bill.CanStillPay ? "hhBtnPrimary" : "isSoft")" href="/organizer/payments/@bill.RequestId" aria-label="@(bill.CanStillPay ? "Pay" : "View"): @bill.Title">@(bill.CanStillPay ? "Pay" : "View")</a> }</div>
             </div>
+        }
+        </div>
         }
     </section>
 </div>

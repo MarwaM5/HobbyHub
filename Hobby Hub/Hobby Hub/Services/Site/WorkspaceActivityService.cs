@@ -24,5 +24,6 @@ public class WorkspaceActivityService(ApplicationDbContext database)
              activity.TicketPriceFils, database.ActivitySessions
                  .Where(session => session.ActivityId == activity.ActivityId).Min(session => (DateTime?)session.StartsAt),
              database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId)
-                 .Max(session => (DateTime?)session.EndsAt), request.SubmittedAt)).ToListAsync(token);
+                 .Max(session => (DateTime?)session.EndsAt), request.SubmittedAt,
+             offer != null && offer.ReplyDecision == "Declined")).ToListAsync(token);
 }

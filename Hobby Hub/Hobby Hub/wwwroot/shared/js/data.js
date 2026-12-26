@@ -79,7 +79,7 @@ const howSteps = [
 // الأسئلة الشائعة
 const faqs = [
   { id: "faq1", question: "What is HobbyHub?", answer: "HobbyHub is a platform for discovering hobbies, joining learning activities, connecting with hobby communities, and tracking personal progress." },
-  { id: "faq2", question: "Do I need an account to explore HobbyHub?", answer: "No. You can browse hobbies, classes and communities without an account. A free account lets you enroll, join communities, save your quiz results and track your journey." },
+  { id: "faq2", question: "Do I need an account to explore HobbyHub?", answer: "No. You can browse hobbies, classes and communities without an account. A free account lets you book activities, join communities, save your quiz results and track your journey." },
   { id: "faq3", question: "How does Hobby Discovery work?", answer: "You answer a short quiz about your interests, free time, budget and activity style. We match your answers to hobbies and show your top matches with simple next steps." },
   { id: "faq4", question: "Can I join more than one hobby community?", answer: "Yes. Join as many communities as you like and manage them any time from the Communities page." }
 ];

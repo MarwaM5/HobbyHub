@@ -89,3 +89,6 @@
   .pfHobby { height: 190px; }
   .pfHobby div { padding-inline: 14px; }
 }
+
+/* The title in front of a date or an amount */
+.pfName { margin-inline-end: 6px; font-weight: 600; color: var(--hhText); }

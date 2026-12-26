@@ -19,7 +19,7 @@ public class ActivitySubmissionService(ApplicationDbContext database)
         var sessions = ActivitySubmissionRules.MakeSessions(form);
         if (sessions.Count == 0) return "Choose valid session dates, days and times.";
         if (form.PublishAt.Year < 2000 || form.BookingClosesAt.Year < 2000)
-            return "Choose a display start and booking deadline.";
+            return "Choose when to show the activity and when bookings close.";
         var publication = ActivitySubmissionRules.ToUtc(form.PublishAt);
         var deadline = ActivitySubmissionRules.ToUtc(form.BookingClosesAt);
         if (publication >= deadline || deadline > sessions[0].StartsAt)
@@ -27,7 +27,7 @@ public class ActivitySubmissionService(ApplicationDbContext database)
 
         var cover = form.Cover;
         if (cover is not null && !await IsPreparedCoverAsync(cover, cancellationToken))
-            return "Choose a valid JPG, PNG or WebP image up to 5 MB.";
+            return "Choose a JPG, PNG or WebP picture up to 5 MB.";
 
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var hobby = await database.Hobbies.SingleOrDefaultAsync(item => item.Slug == form.HobbyId &&

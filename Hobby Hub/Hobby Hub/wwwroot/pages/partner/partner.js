@@ -131,7 +131,7 @@
       find('#review').innerHTML = rows.map(([label, text, target]) =>
         `<div><span><small>${label}</small><strong>${escapeHtml(text)}</strong></span><button type="button" class="hhBtn isSoft" data-go="${target}" aria-label="Edit ${label.toLowerCase()}">Edit</button></div>`).join('');
       find('#timeline').innerHTML = Fees.timeline(plan(now), sum);
-      find('#termsText').textContent = (sum.price ? `HobbyHub keeps ${Fees.percent}% of each paid booking. ` : 'There is no commission on a free activity. ') +
+      find('#termsText').textContent = (sum.price ? `HobbyHub keeps ${Fees.percent}% of each paid booking. ` : 'HobbyHub takes nothing from a free ticket. ') +
         (sum.total ? `The publishing fee is about ${fils(sum.total)}. ` : 'There is no publishing fee. ') + 'HobbyHub reviews the activity with me before it goes live.';
     }
 

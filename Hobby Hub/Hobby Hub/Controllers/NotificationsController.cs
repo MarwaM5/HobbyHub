@@ -78,7 +78,7 @@ public class NotificationsController(ApplicationDbContext database) : Controller
             back = "/admin/dashboard/dashboard.html";
             await AddAsync(from message in database.ContactMessages
                 select new NotificationEntry { Id = message.MessageId, At = message.SubmittedAt,
-                    Title = "New contact message", Detail = message.SubjectOrTopic, Url = "/admin/messages" });
+                    Title = "New message", Detail = message.SubjectOrTopic == "General" ? message.SenderName : message.SubjectOrTopic, Url = "/admin/messages" });
             await AddAsync(from request in database.ActivityRequests
                 join activity in database.Activities on request.ActivityId equals activity.ActivityId
                 select new NotificationEntry { Id = request.RequestId, At = request.SubmittedAt,
@@ -118,6 +118,33 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                     later.RequestId == offer.RequestId && later.VersionNumber > offer.VersionNumber && later.SentAt != null)
                 select new NotificationEntry { Id = offer.OfferId, At = offer.SentAt!.Value, Title = "New offer from HobbyHub",
                     Detail = row.activity.Title, Url = "/organizer/requests/" + row.request.RequestId });
+            // The newest offer reached its last day without a published activity.
+            await AddAsync(from row in requests
+                join offer in database.ActivityOffers on row.request.RequestId equals offer.RequestId
+                where offer.SentAt != null && offer.ReplyDecision != "Declined" && offer.ReplyDecision != "ChangesRequested" &&
+                    row.request.ReviewStatus != "Published" && !database.ActivityOffers.Any(later =>
+                        later.RequestId == offer.RequestId && later.VersionNumber > offer.VersionNumber)
+                select new NotificationEntry { Id = offer.OfferId, At = offer.PublishAt, Title = "Your offer expired",
+                    Detail = row.activity.Title, Url = "/organizer/requests/" + row.request.RequestId });
+            // The first session passed. An organizer who declined the offer already knows the activity stopped.
+            await AddAsync(from row in requests
+                where row.request.ReviewStatus != "Published" && !database.ActivityOffers.Any(offer =>
+                    offer.RequestId == row.request.RequestId && offer.ReplyDecision == "Declined" &&
+                    !database.ActivityOffers.Any(later => later.RequestId == offer.RequestId && later.VersionNumber > offer.VersionNumber))
+                select new NotificationEntry { Id = row.request.RequestId,
+                    At = database.ActivitySessions.Where(session => session.ActivityId == row.activity.ActivityId)
+                        .Min(session => session.StartsAt),
+                    Title = row.request.ReviewStatus == "Declined" ? "Your request was closed" : "The dates passed before publishing",
+                    Detail = row.activity.Title, Url = "/organizer/requests/" + row.request.RequestId });
+            await AddAsync(from row in requests
+                join offer in database.ActivityOffers on row.request.RequestId equals offer.RequestId
+                join invoice in database.Invoices on offer.OfferId equals invoice.OfferId
+                join payment in database.PaymentTransactions on invoice.InvoiceId equals payment.InvoiceId
+                where payment.Purpose == "PublicationPayment" && payment.Status == "Succeeded" &&
+                    payment.ConfirmedAt != null && invoice.Status == "Paid"
+                select new NotificationEntry { Id = payment.TransactionId, At = payment.ConfirmedAt!.Value,
+                    Title = "Publishing fee received", Detail = row.activity.Title,
+                    Url = "/organizer/invoices/" + row.request.RequestId });
             await AddAsync(from row in requests
                 where row.activity.Status == "Published" && row.activity.PublishedAt != null
                 select new NotificationEntry { Id = row.request.RequestId, At = row.activity.PublishedAt!.Value,
@@ -135,7 +162,7 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                 where payout.Status == "Paid" && payment.Purpose == "OrganizerPayout" && payment.Status == "Succeeded" &&
                     payment.ConfirmedAt != null
                 select new NotificationEntry { Id = payout.PayoutId, At = payout.CreatedAt,
-                    Title = "Your share was paid", Detail = activity.Title,
+                    Title = "HobbyHub paid you", Detail = activity.Title,
                     Url = "/organizer/statements/" + activity.ActivityId });
         }
         else

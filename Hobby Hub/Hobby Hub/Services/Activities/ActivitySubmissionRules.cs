@@ -14,16 +14,16 @@ public static class ActivitySubmissionRules
         if (form.Type is not ("Class" or "Event" or "Training") ||
             form.Level is not ("Beginner" or "Intermediate" or "Advanced" or "All levels") ||
             form.PreferredContact is not ("email" or "whatsapp" or "phone"))
-            return "Choose a valid activity type, level and contact method.";
+            return "Choose the type, the level and how to contact you.";
         if (form.PriceJod is null or < 0 or > long.MaxValue / 1000m ||
             decimal.Round(form.PriceJod.Value, 3) != form.PriceJod)
             return "Enter a price with up to three decimal places.";
         if (form.Delivery == "inperson" && string.IsNullOrWhiteSpace(form.Location))
-            return "Enter the venue or address.";
+            return "Enter the place or the address.";
         if (form.Delivery == "online" && !ValidZoomMeeting(form))
-            return "Enter a valid HTTPS Zoom link and meeting ID.";
+            return "Enter a Zoom link that starts with https and the meeting number.";
         if (form.Delivery is not ("inperson" or "online"))
-            return "Choose a delivery method.";
+            return "Choose online or in person.";
         return form.PriceJod > 0 ? ValidatePayout(form) : null;
     }
 
@@ -91,16 +91,16 @@ public static class ActivitySubmissionRules
 
     private static string? ValidatePayout(ActivitySubmissionForm form)
     {
-        if (form.PayoutMethod != "cliq") return "Use CliQ for payouts.";
+        if (form.PayoutMethod != "cliq") return "HobbyHub pays by CliQ only.";
         var iban = JordanianIban(form.PayoutIdentifier);
-        if (iban is null) return "Enter a Jordanian payout IBAN starting with JO.";
+        if (iban is null) return "Enter a Jordanian IBAN that starts with JO.";
         return ValidateReceivingDetails(form.PayoutName, form.PayoutProvider, form.PayoutMethod, iban);
     }
 
     public static string? ValidateReceivingDetails(string? name, string? provider, string? method, string? accountNumber)
     {
         if (name?.Trim().Length is not >= 2 || provider?.Trim().Length is not >= 2)
-            return "Enter the payout account holder and provider.";
+            return "Enter the name on the account and the bank.";
 
         var identifier = accountNumber?.Trim() ?? "";
         if (method == "cliq" && Regex.IsMatch(identifier, @"^\+?[0-9]+$"))
@@ -114,6 +114,6 @@ public static class ActivitySubmissionRules
             "cliq" => Regex.IsMatch(identifier, @"^[a-zA-Z0-9._@+-]{3,80}$"),
             _ => false
         };
-        return valid ? null : "Enter receiving details that match the selected payout method.";
+        return valid ? null : "Check the account details.";
     }
 }

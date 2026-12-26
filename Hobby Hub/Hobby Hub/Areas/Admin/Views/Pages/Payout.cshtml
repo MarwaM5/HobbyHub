@@ -5,7 +5,7 @@
     var id = ViewData["ActivityId"];
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/payment.css"> }
-@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", (Model is null ? "Pay the organizer" : "Organizer paid", Model is null ? "Send the organizer’s share of the paid bookings." : "This payment is complete."))
+@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", (Model is null ? "Pay the organizer" : "Organizer paid", Model is null ? "Send the organizer what they earned from the paid bookings." : "This payment is complete."))
 <div class="myWrap myBody payGrid" id="payout" data-id="@id" data-paid="@(Model is null ? "false" : "true")">
     <section class="myPanel isPadded order" id="order">
         @if (Model is null) { <p class="myMuted">Loading the amounts…</p> }
@@ -22,7 +22,7 @@
     <section class="tillBox" aria-label="Payment">
         <div class="till @(Model is null ? "is-ready" : "is-paid")" id="till">
             <div class="tillTop"><span class="brass"></span><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div><span class="brass"></span></div>
-            <div class="tillScreen" role="status"><small>Payout by CliQ</small><b id="tillAmount">@(Model is null ? "JOD" : WorkspaceText.Money(Model.TotalFils))</b><span class="tillLamp">@(Model is null ? "Ready when you are" : "Paid")</span></div>
+            <div class="tillScreen" role="status"><small>Pay by CliQ</small><b id="tillAmount">@(Model is null ? "JOD" : WorkspaceText.Money(Model.TotalFils))</b><span class="tillLamp">@(Model is null ? "Ready when you are" : "Paid")</span></div>
             <div id="payoutForm"></div>
             <div class="tillSlot"></div>
         </div>
@@ -31,7 +31,7 @@
             @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", Model)
             <p class="tillDone" role="status">Paid. The organizer gets a notification.</p>
             <div class="pair">
-                <a class="hhBtn hhBtnPrimary" href="/admin/invoices/payout/@id">@Html.Icon("print")<span>Open statement</span></a>
+                <a class="hhBtn hhBtnPrimary" href="/admin/invoices/payout/@id">@Html.Icon("print")<span>Open receipt</span></a>
                 <a class="hhBtn isSoft" href="/admin/payments/payments.html">Back to payments</a>
             </div>
         }

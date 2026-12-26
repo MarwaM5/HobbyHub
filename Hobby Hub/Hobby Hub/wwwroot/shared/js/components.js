@@ -117,7 +117,7 @@ function renderLoginModal() {
           <div class="modal-body text-center p-4 p-md-5">
             <div class="hhModalIcon" aria-hidden="true">🌱</div>
             <h2 class="hhModalTitle" id="loginRequiredTitle">Create a free account to continue</h2>
-            <p class="hhModalText">You need an account to enroll, join communities and save your progress.</p>
+            <p class="hhModalText">You need an account to book, join communities and save your progress.</p>
             <a class="hhBtn hhBtnPrimary" id="btnModalSignup" href="${buildUrl("signup")}">Sign up</a>
             <a class="hhBtn hhBtnOutline" id="btnModalLogin" href="${buildUrl("login")}">Log in</a>
             <button type="button" class="hhLinkBtn" id="btnModalLater" data-bs-dismiss="modal">Maybe later</button>

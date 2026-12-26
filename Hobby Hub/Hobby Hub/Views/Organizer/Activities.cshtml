@@ -27,7 +27,7 @@
                 }
             </nav>
         </div>
-        @foreach (var row in rows) { @await Html.PartialAsync("~/Views/Shared/Workspace/_Row.cshtml", row) }
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Rows.cshtml", rows)
         <div class="myEmpty" data-none hidden="@(rows.Count > 0)">
             <h2>@(Model.Activities.Count == 0 ? "No activities yet" : "No activity matches")</h2>
             <p>@(Model.Activities.Count == 0 ? "Send your first activity. HobbyHub reviews it with you." : "Try another word or show all activities.")</p>

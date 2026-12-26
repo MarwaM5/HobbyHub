@@ -4,7 +4,8 @@
     var admin = ViewData["Admin"] is true;
     var mine = admin ? Model.NeedsAdmin : Model.NeedsOrganizer;
 }
-@if (Model.Stage is null) { <span class="turn">Declined</span> }
+@if (Model.IsClosed) { <span class="turn">Closed</span> }
+else if (Model.Stage is null) { <span class="turn">Declined</span> }
 else if (Model.IsFinished) { <span class="turn">Finished</span> }
 else if (Model.IsLive) { <span class="turn isLive">@(Model.Booked >= Model.Capacity ? "Live · full" : "Live")</span> }
 else if (mine) { <span class="turn isYou">Your turn</span> }

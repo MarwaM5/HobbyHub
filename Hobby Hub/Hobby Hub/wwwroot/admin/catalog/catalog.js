@@ -1,7 +1,7 @@
 /* catalog.js | Hobbies and categories. The tab in the address decides which list is open. */
 (async () => {
   'use strict';
-  const { find, findAll, icon, send, sheet, say, field, hobbyPicture } = Workspace;
+  const { find, findAll, icon, send, sheet, say, field, smallPicture } = Workspace;
   const { row, show, load, pill, count, button, hint, choose } = Records;
   const kind = find('#catalog').dataset.tab;
   const isHobby = kind === 'hobbies';
@@ -17,11 +17,12 @@
 
   function draw() {
     const items = catalog[kind];
-    show(items.map((item, i) => isHobby ? row({
-      picture: hobbyPicture(item.slug), title: item.name, sub: item.category, info: escapeHtml(item.definition.split('.')[0]),
+    const titles = isHobby ? ['Hobby', 'What it is', 'On the site', 'Action'] : ['Category', 'Hobbies', 'On the site', 'Order and details'];
+    show(titles, items.map((item, i) => isHobby ? row({
+      picture: smallPicture(item.slug), title: item.name, sub: item.category, info: [escapeHtml(item.definition.split('.')[0])],
       status: item.isActive ? pill('Shown', 'isLive') : pill('Hidden'), actions: button('Edit', 'edit', item.id, `Edit ${item.name}`)
     }) : row({
-      picture: islandPicture(islandOf(item)), tint: item.tintColor, title: item.name, sub: count(item.count, 'hobby', 'hobbies'),
+      picture: islandPicture(islandOf(item)), tint: item.tintColor, title: item.name, sub: '', info: [item.count],
       status: item.isActive ? pill('Shown', 'isLive') : pill('Hidden'),
       actions: `<span class="moves"><button type="button" class="round" data-move="${item.id}" data-by="-1" ${i ? '' : 'disabled'} aria-label="Move ${escapeHtml(item.name)} up">${icon('up')}</button>
         <button type="button" class="round" data-move="${item.id}" data-by="1" ${i < items.length - 1 ? '' : 'disabled'} aria-label="Move ${escapeHtml(item.name)} down">${icon('down')}</button></span>` +

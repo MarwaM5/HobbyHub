@@ -21,7 +21,7 @@
   order.innerHTML = `<img class="cover" src="${hobbyPicture(item.hobby)}" alt=""><h2>${escapeHtml(item.title)}</h2><p class="myMuted">${escapeHtml(item.organizer)}</p>
     <dl class="ledger">
       <div><dt>Bookings<small>${count(item.bookings, 'paid booking', 'paid bookings')}</small></dt><dd>${fils(item.grossFils)}</dd></div>
-      <div><dt>HobbyHub commission<small>Taken from each paid booking</small></dt><dd>− ${fils(item.commissionFils)}</dd></div>
+      <div><dt>HobbyHub keeps<small>Taken from each paid booking</small></dt><dd>− ${fils(item.commissionFils)}</dd></div>
       <div class="total"><dt>To pay</dt><dd>${amount}</dd></div></dl>
     <h3>Pay to this account</h3>${saved ? `<dl class="ledger"><div><dt>Account holder</dt><dd>${escapeHtml(account.name || '–')}</dd></div>
       <div><dt>Bank or wallet</dt><dd>${escapeHtml(account.provider || '–')}</dd></div><div><dt>IBAN</dt><dd class="isIban">${escapeHtml(account.identifier || '–')}</dd></div></dl>`
@@ -69,7 +69,7 @@
       title: 'Record the transfer you sent',
       body: `<p>Use this after you sent <strong>${amount}</strong> from your bank or wallet. HobbyHub doesn’t send it again.</p>` +
         field('paidOn', 'Sent on', today(), { type: 'date', check: 'date', extra: `max="${today()}"` }) +
-        field('reference', 'Transfer reference', '', { help: 'Copy it from your bank or wallet.', extra: 'minlength="3" maxlength="100"' }) +
+        field('reference', 'Transfer number', '', { help: 'Copy it from your bank or wallet.', extra: 'minlength="3" maxlength="100"' }) +
         tick('sent', 'The money left HobbyHub’s account'),
       action: 'Record the transfer',
       save(form) {

@@ -9,6 +9,8 @@
     var fees = (offer?.ListingFeeFils ?? 0) + (offer?.HomepageFeeFils ?? 0);
     var replying = row is { Stage: 1, IsExpired: false } && offer is not null;
     var paying = row is { Stage: 2, IsExpired: false } && offer is not null;
+    // CliQ hasn’t answered, so the money may have left the organizer’s account.
+    var paymentIsOpen = Model.Payment is { Status: "Pending" or "Unknown" };
     var payoutIban = ActivitySubmissionRules.JordanianIban(Model.PayoutIdentifier);
     var payoutError = TempData["PayoutError"] as string;
     var when = row.FirstSession is { } first ? WorkspaceText.DayAndTime(first) : "";
@@ -47,8 +49,8 @@
         @if (Model.CanEditPayout)
         {
             <div class="myPanel isPadded formBox" id="payout-details">
-                <h2>Where we send your share</h2>
-                <p>We send the share of this activity to this account by CliQ, after the last session.</p>
+                <h2>Where we send your earnings</h2>
+                <p>We send what this activity earned to this account by CliQ, after the last session.</p>
                 @if (payoutError is not null) { <p class="said isWrong" role="alert">@Html.Icon("warn")<span>@payoutError</span></p> }
                 @if (TempData["PayoutMessage"] is string payoutMessage) { <p class="said" role="status">@Html.Icon("ok")<span>@payoutMessage</span></p> }
                 <form method="post" action="/organizer/requests/@row.RequestId/payout-details" data-checked novalidate>
@@ -71,8 +73,8 @@
                 <h2>@row.Booked of @row.Capacity seats booked</h2>
                 @await Html.PartialAsync("~/Views/Shared/Workspace/_Seats.cshtml", row)
                 <dl class="ledger"><div><dt>Bookings close</dt><dd>@WorkspaceText.DayAndTime(activity.BookingClosesAt)</dd></div></dl>
-                @if (price > 0) { <a class="hhBtn hhBtnPrimary" href="/organizer/payments#booking-proceeds">See your share</a> }
-                @if (fees > 0) { <a class="hhBtn isSoft" href="/organizer/invoices/@row.RequestId">Publishing invoice</a> }
+                @if (price > 0) { <a class="hhBtn hhBtnPrimary" href="/organizer/payments#booking-proceeds">See your earnings</a> }
+                @if (fees > 0) { <a class="hhBtn isSoft" href="/organizer/invoices/@row.RequestId">Publishing fee receipt</a> }
             }
             else if (replying)
             {
@@ -81,7 +83,7 @@
                 {
                     <p>For every <b>@WorkspaceText.Money(price)</b> ticket, you receive <strong>@WorkspaceText.Money(price - kept)</strong> and HobbyHub keeps <span>@WorkspaceText.Money(kept)</span> (@percent.ToString("0.##")%).</p>
                 }
-                else { <p>Members join for free, so there is no commission.</p> }
+                else { <p>Members join for free, so HobbyHub takes nothing from the ticket.</p> }
                 @await Html.PartialAsync("~/Views/Organizer/_OfferTerms.cshtml", offer)
                 @if (fees > 0)
                 {
@@ -111,22 +113,38 @@
             else if (paying)
             {
                 <h2>Pay the publishing fee</h2>
-                <p>Pay before @WorkspaceText.DayAndTime(offer!.PublishAt) (Amman time). HobbyHub schedules your activity after the payment arrives.</p>
+                <p>Pay before @WorkspaceText.DayAndTime(offer!.PublishAt) (Amman time). HobbyHub publishes your activity after the payment arrives.</p>
                 @await Html.PartialAsync("~/Views/Organizer/_OfferTerms.cshtml", offer)
                 <a class="hhBtn hhBtnPrimary" href="/organizer/payments/@row.RequestId">Go to payment</a>
             }
             else
             {
                 <h2>@WorkspaceText.NextStep(row, false)</h2>
-                @if (row.Stage is null) { <p>Nothing is published and there is nothing to pay. HobbyHub can still send you a new offer.</p> }
+                @if (WorkspaceText.WhyStopped(row) is { } reason) { <p>@reason</p> }
+                @if (row.IsFeePaid && (row.HasMissedSession || row.IsExpired))
+                {
+                    <p>Your publishing fee was received. HobbyHub will contact you about it, so you don’t need to do anything now.</p>
+                }
+                else if (paymentIsOpen && (row.HasMissedSession || row.IsExpired))
+                {
+                    <p>Your CliQ payment has no final answer yet. Don’t pay again. HobbyHub checks it first.</p>
+                }
+                else if (row.HasMissedSession)
+                {
+                    <p>There is nothing to pay. If you still want to offer it, send it again with new dates.</p>
+                    <a class="hhBtn hhBtnPrimary" href="/pages/partner/partner.html">Send a new activity</a>
+                }
+                else if (row.IsExpired) { <p>You don’t need to do anything now. HobbyHub chooses new dates and sends you a new offer.</p> }
+                else if (row.Stage is null) { <p>Nothing is published and there is nothing to pay. HobbyHub can still send you a new offer.</p> }
                 else { <p>You don’t need to do anything now. We’ll send a notification when it’s your turn.</p> }
                 @if (offer is not null && offer.ReplyChannel == "Portal" && !string.IsNullOrWhiteSpace(offer.ReplyReference))
                 {
                     <div class="quiet"><span><strong>@(offer.ReplyDecision == "ChangesRequested" ? "You asked for this change" : "Your reply")</strong><br><span class="asWritten">@offer.ReplyReference</span></span></div>
                 }
                 @if (offer is not null && row.Stage is 2 or 3) { @await Html.PartialAsync("~/Views/Organizer/_OfferTerms.cshtml", offer) }
-                @if (Model.Payment is { Status: "Succeeded" }) { <a class="hhBtn isSoft" href="/organizer/invoices/@row.RequestId">Publishing invoice</a> }
+                @if (Model.Payment is { Status: "Succeeded" }) { <a class="hhBtn isSoft" href="/organizer/invoices/@row.RequestId">Publishing fee receipt</a> }
             }
+            <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="@activity.Title">@Html.Icon("mail")<span>Ask HobbyHub</span></a>
         </div>
     </section>
 </div>

@@ -45,7 +45,7 @@ cliqButton?.addEventListener('click', async () => {
       show('slow', 'Not available', result.message, 'Not available', 'status');
       cliqButton.disabled = true;
     } else if (result.state === 'simulationAvailable') {
-      show('ready', 'CliQ Sandbox is ready', 'CliQ accepted the test request. Confirm it to finish your booking.', 'Confirm the Sandbox payment', 'simulate');
+      show('ready', 'CliQ is ready. Confirm the payment', 'CliQ accepted the test request. Confirm it to finish your booking.', 'Confirm the test payment', 'simulate');
     } else if (result.state === 'retry') {
       show('slow', 'CliQ hasn’t answered yet', result.message, 'Continue this payment', 'start');
     } else {

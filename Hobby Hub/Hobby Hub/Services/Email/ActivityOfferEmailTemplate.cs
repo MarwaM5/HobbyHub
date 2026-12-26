@@ -13,17 +13,17 @@ public static class ActivityOfferEmailTemplate
         var details = new (string Label, string Value)[]
         {
             ("Organizer", request.SubmittedBusinessName),
-            ("Listing opens (Amman)", Amman(offer.PublishAt)),
+            ("Shown on HobbyHub from (Amman)", Amman(offer.PublishAt)),
             ("Bookings close (Amman)", Amman(offer.BookingClosesAt)),
-            ("Homepage placement", offer.IsHomepageFeatured ? "Included" : "Not included"),
+            ("Shown on the homepage", offer.IsHomepageFeatured ? "Included" : "Not included"),
             ("Ticket price", offer.TicketPriceFils == 0 ? "Free" : Jod(offer.TicketPriceFils)),
-            ("Booking commission", offer.CommissionPercent.ToString("0.##", CultureInfo.InvariantCulture) + "%"),
-            ("Listing fee", Jod(offer.ListingFeeFils)),
-            ("Homepage placement fee", Jod(offer.HomepageFeeFils))
+            ("HobbyHub keeps from each ticket", offer.CommissionPercent.ToString("0.##", CultureInfo.InvariantCulture) + "%"),
+            ("Fee for the Activities page", Jod(offer.ListingFeeFils)),
+            ("Fee for the homepage", Jod(offer.HomepageFeeFils))
         };
         var receiving = fees > 0
             ? $"Pay HobbyHub: {offer.ReceivingAccountName} · {offer.ReceivingMethod} · {offer.ReceivingProvider} · {offer.ReceivingAccountNumber}"
-            : "No fixed publication payment is due.";
+            : "There is nothing to pay before publishing.";
         var reply = $"Reply before {Amman(offer.PublishAt)} (Amman) to confirm, request changes, or decline this offer. Include the offer version in your reply.";
         var plainDetails = string.Join("\n", details.Select(row => $"{row.Label}: {row.Value}"));
         var plainText = $"""
@@ -33,7 +33,7 @@ public static class ActivityOfferEmailTemplate
 
             Activity: {title}
             {plainDetails}
-            Total publication fees: {Jod(fees)}
+            Publishing fee, paid once: {Jod(fees)}
             {receiving}
 
             {reply}
@@ -64,7 +64,7 @@ public static class ActivityOfferEmailTemplate
                         {rows}
                       </table>
                       <div style="margin:20px 0;padding:14px;background:#edf2e8;border-radius:8px;overflow-wrap:anywhere;">
-                        <strong>Total publication fees: {H(Jod(fees))}</strong>
+                        <strong>Publishing fee, paid once: {H(Jod(fees))}</strong>
                         <p style="margin:4px 0 0;font-size:14px;">{H(receiving)}</p>
                       </div>
                       <p style="margin:0;font-size:14px;">{H(reply)}</p>

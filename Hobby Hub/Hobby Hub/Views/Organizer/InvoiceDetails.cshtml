@@ -13,20 +13,21 @@
     var slow = !paper.IsPaid && (Model.CanCheck || Model.CanResume);
     var manual = !paper.IsPaid && !Model.CanStart && !slow && bill.Payment is null or { Status: "Expired" } && !expired && offer.ReceivingMethod is not null;
     var operation = Model.CanSimulate ? "simulate" : Model.CanStart || Model.CanResume ? "start" : "check";
-    var button = Model.CanSimulate ? "Confirm the Sandbox payment" : Model.CanStart ? $"Pay {total}" : Model.CanResume ? "Continue this payment" : "Check this payment";
-    var lamp = paper.IsPaid ? "Paid" : Model.CanSimulate ? "CliQ Sandbox is ready" : slow ? "CliQ hasn’t answered yet" : Model.CanStart ? "Ready when you are" : bill.StatusLabel;
+    var button = Model.CanSimulate ? "Confirm the test payment" : Model.CanStart ? $"Pay {total}" : Model.CanResume ? "Continue this payment" : "Check this payment";
+    var lamp = paper.IsPaid ? "Paid" : Model.CanSimulate ? "CliQ is ready. Confirm the payment" : slow ? "CliQ hasn’t answered yet" : Model.CanStart ? "Ready when you are" : bill.StatusLabel;
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/payment.css"> }
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
-    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>@(paper.IsPaid ? "Publishing fee" : "Pay the publishing fee")</h1><p>@(paper.IsPaid ? "This payment is complete." : "Your activity is scheduled after the payment arrives.")</p></div></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>@(paper.IsPaid ? "Publishing fee" : "Pay the publishing fee")</h1><p>@(paper.IsPaid ? "This payment is complete." : "HobbyHub publishes your activity after the payment arrives.")</p></div></div>
     <canvas class="mySkyLife" aria-hidden="true"></canvas>
 </div>
 <div class="myWrap myBody payGrid">
     <section class="myPanel isPadded order">
         <img class="cover" src="@WorkspaceText.Picture(bill.HobbySlug)" alt="">
         <h2>@bill.Title</h2>
-        <p class="myMuted"><span>@paper.Kind</span> @(paper.Number)@if (!paper.IsPaid) {<text>, <span>due @WorkspaceText.DayAndTime(paper.DueAt!.Value)</span></text>}</p>
+        <p>@paper.Reason</p>
+        <p class="myMuted"><span>@paper.Kind</span> @(paper.Number)@if (!paper.IsPaid) {<text>, <span>Pay before @WorkspaceText.DayAndTime(paper.DueAt!.Value)</span></text>}</p>
         <dl class="ledger">
             @foreach (var line in paper.Lines)
             {
@@ -34,6 +35,7 @@
             }
             <div class="total"><dt>Total</dt><dd>@total</dd></div>
         </dl>
+        <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="Payment: @bill.Title">@Html.Icon("mail")<span>Ask HobbyHub about this payment</span></a>
     </section>
     <section class="tillBox" aria-label="Payment">
         <div class="till @(paper.IsPaid ? "is-paid" : slow && !Model.CanSimulate ? "is-slow" : "is-ready")" id="till">
@@ -53,7 +55,7 @@
             }
             else if (!paper.IsPaid && expired)
             {
-                <p class="tillNote">@Html.Icon("warn")<span>The deadline passed. HobbyHub sends you an offer with new dates.</span></p>
+                <p class="tillNote">@Html.Icon("warn")<span><span>The deadline passed, so this fee can’t be paid now.</span> <a href="/organizer/requests/@bill.RequestId">See what happens next</a></span></p>
             }
             @if (Model.CanStart || slow)
             {
@@ -80,9 +82,9 @@
         @if (paper.IsPaid)
         {
             @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", paper, new ViewDataDictionary(ViewData) { ["Fresh"] = message is not null })
-            <p class="tillDone" role="status">@(message is not null ? "Paid. HobbyHub sets the publish date next." : "This invoice is paid.")</p>
+            <p class="tillDone" role="status">@(message is not null ? "Paid. HobbyHub sets the publish date next." : "This fee is paid.")</p>
             <div class="pair">
-                <a class="hhBtn hhBtnPrimary" href="/organizer/invoices/@bill.RequestId">@Html.Icon("print")Open invoice</a>
+                <a class="hhBtn hhBtnPrimary" href="/organizer/invoices/@bill.RequestId">@Html.Icon("print")<span>Open receipt</span></a>
                 <a class="hhBtn isSoft" href="/organizer/requests/@bill.RequestId">Back to the activity</a>
             </div>
         }

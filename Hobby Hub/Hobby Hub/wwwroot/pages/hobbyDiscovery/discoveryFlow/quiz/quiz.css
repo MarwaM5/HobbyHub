@@ -59,7 +59,7 @@ html[data-theme='dark'] .quizPanel { box-shadow: 0 22px 60px rgba(0, 0, 0, .4); 
 .discoveryResultActions { display: grid; gap: 10px; margin-top: auto; padding-top: 8px; }
 .quizShell .discoveryNotice { margin: 16px 0; padding: 14px 18px; border-radius: 12px; background: color-mix(in srgb, var(--tone) 12%, var(--hhSurface)); font-size: 1rem; }
 .quizShell > .discoveryHint { margin: 24px 0 0; color: var(--hhText); }
-.quizShell #quizToast { position: fixed; left: 50%; bottom: calc(24px + var(--memberNavSpace, 0px)); z-index: 1050; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 14px 24px; transform: translateX(-50%); border-radius: 24px; background: var(--hhText); font-size: 1rem; font-weight: 600; color: var(--hhBg); }
+.quizShell #quizToast { position: fixed; left: 50%; bottom: calc(24px + var(--memberNavSpace, 0px)); z-index: 1050; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 14px 24px; transform: translateX(-50%); border: 1px solid color-mix(in srgb, var(--hhPrimary) 40%, var(--hhBorder)); border-radius: 18px; background: color-mix(in srgb, var(--hhPrimary) 9%, var(--hhSurface)); font-size: 1rem; font-weight: 600; color: var(--hhText); box-shadow: 0 18px 44px rgba(60, 38, 16, .24); }
 .quizShell > .quizActions { justify-content: flex-start; margin-top: 20px; }
 .quizNextBlock { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 40px; padding: 28px; border: 1px solid var(--hhBorder); border-radius: 24px; background: var(--hhSurface); }
 .quizNextBlock div { flex: 1 1 320px; }

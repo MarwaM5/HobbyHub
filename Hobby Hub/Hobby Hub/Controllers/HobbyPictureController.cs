@@ -11,6 +11,7 @@ public class HobbyPictureController(ApplicationDbContext database) : Controller
     private const string AnyPicture = "/animation/assets/featured-weekend.webp";
 
     [HttpGet("/animation/assets/hobbies/{slug}.webp")]
+    [HttpGet("/animation/assets/hobbies/small/{slug}.webp")]
     public async Task<IActionResult> Picture(string slug, CancellationToken token)
     {
         var picture = await database.Hobbies.Where(hobby => hobby.Slug == slug)

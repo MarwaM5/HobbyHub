@@ -37,7 +37,7 @@
    <p class="activityHost">Hosted by <strong>${escapeHtml(activity.organizer||'HobbyHub partner')}</strong></p>
    <p class="myMuted activityFacts"><span>Category: ${escapeHtml(category?category.name:'Activities')}</span><span>Hobby: ${escapeHtml(hobby?hobby.name:'Various')}</span><span>Level: ${escapeHtml(activity.level||'All levels')}</span></p>
   </header>
-  <aside class="myPanel isPadded activityPrice"><p class="myMuted">Price</p><p class="activityCost">${price}</p>${alreadyEnrolled?'':`<p class="myMuted">${free?'No payment needed to enroll.':'Secure checkout for paid activities.'}</p>`}<button class="hhBtn hhBtnPrimary adEnroll" id="btnEnroll">${alreadyEnrolled&&online?'Continue to Live Session':alreadyEnrolled?'Continue to my enrollments':free?'Enroll for free':'Enroll now'} <span>→</span></button><p class="adCardNote" role="status">${alreadyEnrolled?(online?'Your enrollment is confirmed. Open your online session when it is time to join.':'Your enrollment is confirmed. Check the venue and schedule for your session.'):(online?'Your online session will be available after enrollment.':'Review the venue and schedule before booking.')}</p></aside>
+  <aside class="myPanel isPadded activityPrice"><p class="myMuted">Price</p><p class="activityCost">${price}</p>${alreadyEnrolled?'':`<p class="myMuted">${free?'No payment needed to book.':'Secure checkout for paid activities.'}</p>`}<button class="hhBtn hhBtnPrimary adEnroll" id="btnEnroll">${alreadyEnrolled&&online?'Continue to Live Session':alreadyEnrolled?'Go to my bookings':free?'Book for free':'Book your seat'} <span>→</span></button><p class="adCardNote" role="status">${alreadyEnrolled?(online?'Your booking is confirmed. Open your online session when it is time to join.':'Your booking is confirmed. Check the venue and schedule for your session.'):(online?'Your online session opens after you book.':'Review the venue and schedule before booking.')}</p></aside>
   <section class="myPanel activityPlan" aria-label="Details">
    ${!online?`<div>${icon('<path d="M12 21s-7-6.200-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11Z"/><circle cx="12" cy="10" r="2.500"/>')}<span>Location</span><strong>${alreadyEnrolled && activityVenue(activity)
     ? '<a href="https://www.google.com/maps/search/?api=1&amp;query=' + escapeHtml(encodeURIComponent(activityVenue(activity))) +
@@ -57,7 +57,7 @@
    return;
   }
   function showEnrollmentLink() {
-   button.textContent = online ? "Continue to Live Session →" : "Continue to my enrollments →";
+   button.textContent = online ? "Continue to Live Session →" : "Go to my bookings →";
    const url = online
     ? buildUrl("liveSession", "?id=" + encodeURIComponent(activity.id))
     : buildUrl("profile", "?u=1#myEnrollments");
@@ -90,9 +90,9 @@
     }
     if (response.status !== 204) {
      const failure = await response.json().catch(() => null);
-     throw Error(failure?.message || "Could not confirm your enrollment. Try again.");
+     throw Error(failure?.message || "Your booking could not be confirmed. Try again.");
     }
-    note.textContent = "Your enrollment is confirmed.";
+    note.textContent = "Your booking is confirmed.";
     note.classList.add("adSuccessNote");
     showEnrollmentLink();
    } catch (error) {
@@ -116,11 +116,11 @@
    try { enrollInActivity(activity.id); } catch(error) { document.querySelector('.adCardNote').textContent=error.message; return; }
    isEnrolled=true;
    const note=document.querySelector('.adCardNote');
-   note.textContent=online?'You’re enrolled! Your online session is ready to open.':'You’re enrolled! Your enrollment is confirmed.';
+   note.textContent=online?'You’re booked! Your online session is ready to open.':'You’re booked! Your booking is confirmed.';
    note.classList.add('adSuccessNote');
    history.replaceState({},'',buildUrl('activityDetails','?id='+encodeURIComponent(activity.id)+'&u=1&enrolled=1'));
    if(online){btn.disabled=false;btn.innerHTML='Continue to Live Session <span>→</span>';}
-   else {btn.innerHTML='Continue to my enrollments <span>→</span>';btn.disabled=false;}
+   else {btn.innerHTML='Go to my bookings <span>→</span>';btn.disabled=false;}
    return;
   }
   location.href=buildUrl('checkout','?id='+encodeURIComponent(activity.id)+'&u=1');
