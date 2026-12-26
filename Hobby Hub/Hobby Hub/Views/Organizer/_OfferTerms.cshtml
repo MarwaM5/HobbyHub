@@ -1,8 +1,13 @@
+@using Hobby_Hub.Services.Activities
 @model Hobby_Hub.Models.ActivityOffer
+@{
+    var changes = ViewData["Changes"] as IReadOnlyList<ActivityChange> ?? [];
+    string? Mark(string field) => changes.Any(change => change.Field == field) ? "isChanged" : null;
+}
 <dl class="ledger">
-    <div><dt>Shown from</dt><dd>@WorkspaceText.DayAndTime(Model.PublishAt)</dd></div>
-    <div><dt>Bookings close</dt><dd>@WorkspaceText.DayAndTime(Model.BookingClosesAt)</dd></div>
-    <div><dt>Shown on the homepage</dt><dd>@(Model.IsHomepageFeatured ? WorkspaceText.Money(Model.HomepageFeeFils) : "Not included")</dd></div>
+    <div class="@Mark("Shown from")"><dt>Shown from</dt><dd>@WorkspaceText.DayAndTime(Model.PublishAt)</dd></div>
+    <div class="@Mark("Bookings close")"><dt>Bookings close</dt><dd>@WorkspaceText.DayAndTime(Model.BookingClosesAt)</dd></div>
+    <div class="@Mark("Shown on the homepage")"><dt>Shown on the homepage</dt><dd>@(Model.IsHomepageFeatured ? WorkspaceText.Money(Model.HomepageFeeFils) : "Not included")</dd></div>
     <div><dt>Shown on the Activities page</dt><dd>@(Model.ListingFeeFils > 0 ? WorkspaceText.Money(Model.ListingFeeFils) : "Included")</dd></div>
     <div class="total"><dt>Publishing fee, paid once</dt><dd>@WorkspaceText.Money(Model.ListingFeeFils + Model.HomepageFeeFils)</dd></div>
 </dl>

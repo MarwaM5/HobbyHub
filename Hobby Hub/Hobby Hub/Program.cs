@@ -70,6 +70,10 @@ builder.Services.AddRateLimiter(options =>
             PermitLimit = Math.Clamp(builder.Configuration.GetValue("JourneyAi:RequestsPerMinute", 4), 1, 20),
             Window = TimeSpan.FromMinutes(1)
         }));
+    // The map asks while someone types. This stops one account from flooding the search.
+    options.AddPolicy("Places", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 240, Window = TimeSpan.FromMinutes(1) }));
 });
 builder.Services.AddScoped<DiscoveryQuestionReadService>();
 builder.Services.AddScoped<DiscoverySavedHobbies>();
@@ -77,6 +81,13 @@ builder.Services.Configure<DiscoveryAiOptions>(builder.Configuration.GetSection(
 builder.Services.AddHttpClient<DiscoveryAiService>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<PublishedActivityReadService>();
 builder.Services.AddScoped<ActivitySubmissionService>();
+builder.Services.AddSingleton<JordanPlaces>();
+builder.Services.AddHttpClient<PlaceSearchService>(client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(4);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("StudentCapstone/1.0");
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<ActivityOfferService>();
 builder.Services.AddScoped<ActivityPublicationService>();
 builder.Services.AddScoped<PublicationCheckoutService>();

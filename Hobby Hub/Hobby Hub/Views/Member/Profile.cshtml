@@ -118,7 +118,7 @@
                       }
                       @if (enrollment.Delivery != "Online" && !string.IsNullOrWhiteSpace(enrollment.VenueAddress))
                       {
-                          <a class="pfMap" href="@("https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(enrollment.VenueAddress))"
+                          <a class="pfMap" href="@Hobby_Hub.Services.Activities.VenuePlace.MapLink(enrollment.VenueLatitude, enrollment.VenueLongitude, enrollment.VenueAddress)"
                              target="_blank" rel="noopener noreferrer">@enrollment.VenueAddress ↗</a>
                       }
                     </div>

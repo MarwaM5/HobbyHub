@@ -54,7 +54,7 @@
             <div data-step="1" hidden>
                 <div class="two">
                     <div class="field"><label for="date">First session</label><input id="date" name="date" type="date" aria-describedby="dateError"><small class="err" id="dateError"></small></div>
-                    <div class="field"><label for="endDate">Last session</label><input id="endDate" name="endDate" type="date" aria-describedby="endDateError"><small class="err" id="endDateError"></small></div>
+                    <div class="field"><label for="endDate">Last session</label><input id="endDate" name="endDate" type="date" aria-describedby="endDateHelp endDateError"><small id="endDateHelp">For one session, choose the same day.</small><small class="err" id="endDateError"></small></div>
                 </div>
                 <fieldset class="field"><legend>On which days?</legend><div class="pick isDays">
                     @for (var i = 0; i < days.Length; i++) { <label><input type="checkbox" name="sessionDays" value="@i"><span>@days[i]</span></label> }
@@ -63,13 +63,14 @@
                     <div class="field"><label for="time">Starts at</label><input id="time" name="time" type="time" aria-describedby="timeHelp timeError"><small id="timeHelp">Amman time</small><small class="err" id="timeError"></small></div>
                     <div class="field"><label for="endTime">Ends at</label><input id="endTime" name="endTime" type="time" aria-describedby="endTimeHelp endTimeError"><small id="endTimeHelp">Amman time</small><small class="err" id="endTimeError"></small></div>
                 </div>
-                <p class="said" id="schedule" aria-live="polite"></p>
+                <p class="said schedule" id="schedule" aria-live="polite"></p>
                 <fieldset class="field"><legend>Where is it?</legend><div class="pick">
                     <label><input type="radio" name="delivery" value="inperson" checked><span>In person</span></label>
                     <label><input type="radio" name="delivery" value="online"><span>Online</span></label>
                 </div></fieldset>
                 <div data-place="inperson">
-                    <div class="field"><label for="location">Address</label><input id="location" name="location" maxlength="300" placeholder="Venue, street and city" aria-describedby="locationHelp locationError"><small id="locationHelp">People who booked can open it in Google Maps.</small><small class="err" id="locationError"></small></div>
+                    @await Html.PartialAsync("~/Views/Shared/Workspace/_PlacePicker.cshtml")
+                    <div class="field"><label for="location">Address people will read</label><input id="location" name="location" maxlength="300" placeholder="Building, street and city" aria-describedby="locationHelp locationError"><small id="locationHelp">We write it from the map. Add the floor or the door if it helps.</small><small class="err" id="locationError"></small></div>
                 </div>
                 <div data-place="online" hidden>
                     <div class="field"><label for="zoomUrl">Zoom link</label><input id="zoomUrl" name="zoomUrl" type="url" placeholder="https://zoom.us/j/12345678901" aria-describedby="zoomUrlHelp zoomUrlError"><small id="zoomUrlHelp">Create the meeting in your Zoom account. Only people who booked can see it.</small><small class="err" id="zoomUrlError"></small></div>
@@ -122,8 +123,9 @@
     </section>
     <aside class="myPanel live" id="live" aria-label="Preview"></aside>
 </div>
+@section Styles { @await Html.PartialAsync("~/Views/Shared/_MapFiles.cshtml") }
 @section Scripts {
     <script type="application/json" id="rates">@Json.Serialize(ViewData["Rates"])</script>
     <script src="/shared/js/workspace-fees.js"></script>
-    <script src="/pages/partner/partner.js"></script>
+    <script src="/pages/partner/partner.js" defer></script>
 }

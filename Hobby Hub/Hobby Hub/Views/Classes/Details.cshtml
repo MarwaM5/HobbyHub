@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Activity details — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+  @await Html.PartialAsync("~/Views/Shared/_MapFiles.cshtml")
   <link rel="stylesheet" href="classesDetails.css">
 </head>
 <body data-root="../../../">
@@ -26,6 +27,6 @@
   {
       <script type="application/json" id="databaseActivity">@Json.Serialize(Model)</script>
   }
-  <script src="classesDetails.js"></script>
+  <script src="classesDetails.js" defer></script>
 </body>
 </html>

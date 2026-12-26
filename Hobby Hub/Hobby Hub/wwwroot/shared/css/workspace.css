@@ -3353,3 +3353,44 @@ html[dir='rtl'] #tip.isBeside {
     text-align: start;
   }
 }
+/* What HobbyHub changed: one list, and the same colour on the changed lines */
+.changes {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--c2) 55%, var(--hhSurface));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c2) 13%, var(--hhSurface));
+}
+.next .changes h3 {
+  padding: 0;
+  border: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 1rem;
+}
+.changes dl { margin: 0; }
+.changes dl > div { margin-top: 10px; }
+.changes dt {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--hhMuted);
+}
+.changes dd { margin: 0; overflow-wrap: anywhere; }
+.changes small { display: block; color: var(--hhMuted); }
+.changes ins { font-weight: 700; text-decoration: none; }
+.isChanged {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c2) 13%, var(--hhSurface));
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--c2) 13%, var(--hhSurface));
+}
+.ledger .isChanged {
+  border-radius: 0;
+  box-shadow: -8px 0 0 color-mix(in srgb, var(--c2) 13%, var(--hhSurface)), 8px 0 0 color-mix(in srgb, var(--c2) 13%, var(--hhSurface));
+}
+.askFirst { margin: 18px 0 0; text-align: center; }
+.askFirst a { font-weight: 600; color: var(--hhPrimary); }
+.askNote { margin: 0 0 10px; }
+.said.schedule { margin: 0 0 24px; line-height: 1.6; }
+.said.schedule span span { font-weight: 500; }

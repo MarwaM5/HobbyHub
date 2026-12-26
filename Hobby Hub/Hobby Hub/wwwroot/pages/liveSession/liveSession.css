@@ -15,6 +15,14 @@
 .lsCopyText { display: grid; min-width: 0; }
 .lsCopyText span { font-size: .875rem; color: var(--hhMuted); }
 .lsCopyText strong { font-weight: 600; overflow-wrap: anywhere; }
+.lsWhen { margin-top: 4px; font-weight: 600; }
+.lsGrid > :first-child:nth-last-child(3) { grid-column: 1 / -1; }   /* the meeting details, while the room is open */
+.lsDates { display: grid; max-height: 320px; margin: 0 0 12px; padding: 0; overflow-y: auto; list-style: none; }
+.lsDates li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--hhBorder); }
+.lsDates li:first-child { border-top: 0; }
+.lsDates li > span:first-child { display: grid; }
+.lsDates strong { font-weight: 600; }
+.lsDates small, .lsDates .isOver { color: var(--hhMuted); }
 .lsTipList { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .lsTip { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
 .lsTip::before { content: '✓'; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 16%, transparent); font-size: .875rem; font-weight: 700; color: var(--tone); }

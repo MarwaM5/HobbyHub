@@ -48,6 +48,7 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
             select new MemberEnrollmentViewModel(activity.ActivityId, activity.Title,
                 activity.ActivityType, activity.Delivery, enrollment.ConfirmedAt ?? enrollment.CreatedAt,
                 endsAt, enrollment.BookedPriceFils, endsAt != null && endsAt <= now, activity.VenueAddress,
+                activity.VenueLatitude, activity.VenueLongitude,
                 nextStartsAt, activity.CoverImage ?? hobby.HomeImagePath, enrollment.EnrollmentId))
             .ToListAsync(cancellationToken);
 

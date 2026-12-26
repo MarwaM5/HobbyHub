@@ -20,6 +20,8 @@ public static class ActivitySubmissionRules
             return "Enter a price with up to three decimal places.";
         if (form.Delivery == "inperson" && string.IsNullOrWhiteSpace(form.Location))
             return "Enter the place or the address.";
+        if (form.Delivery == "inperson" && !VenuePlace.IsInJordan(form.Latitude, form.Longitude))
+            return VenuePlace.Missing;
         if (form.Delivery == "online" && !ValidZoomMeeting(form))
             return "Enter a Zoom link that starts with https and the meeting number.";
         if (form.Delivery is not ("inperson" or "online"))

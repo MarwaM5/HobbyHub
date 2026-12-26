@@ -21,11 +21,24 @@
   function schedule(now) {
     try {
       const found = calculateRequestSchedule(now.date, now.endDate, now.sessionDays);
-      return `${found.sessions}, ${now.sessionDays.map((day) => DAYS[day].slice(0, 3)).join(' and ')}, ${Fees.day(now.date)}${now.endDate === now.date ? '' : ` to ${Fees.day(now.endDate)}`}`;
+      const dates = now.endDate === now.date ? Fees.day(now.date) : `${Fees.day(now.date)} to ${Fees.day(now.endDate)}`;
+      const hours = now.time && now.endTime > now.time ? `${now.time} to ${now.endTime}` : '';
+      return { count: found.sessions, days: now.endDate === now.date ? '' : dayNames(now.sessionDays), dates, hours };
     } catch {
-      return '';
+      return null;
     }
   }
+  // [0,1,2,3,4] is "Sunday to Thursday", and [0,2,4] is "Sunday, Tuesday, Thursday".
+  function dayNames(days) {
+    if (days.length === 7) return 'Every day';
+    // The week is a circle, so Friday to Sunday is also one run.
+    const first = days.find((day) => !days.includes((day + 6) % 7));
+    const inOneRun = days.every((day, i) => days.includes((first + i) % 7));
+    if (days.length > 2 && inOneRun) return `${DAYS[first]} to ${DAYS[(first + days.length - 1) % 7]}`;
+    return days.map((day) => DAYS[day]).join(', ');
+  }
+  // Each part is its own piece, so Arabic can translate it.
+  const lines = (parts) => parts.filter(Boolean).map((part) => `<span>${part}</span>`).join('<br>');
 
   /* ---------- The checks of each step ---------- */
   // Returns { fieldName: message } for what is still wrong. The server checks everything again.
@@ -48,7 +61,10 @@
       if (now.delivery === 'online') {
         need('zoomUrl', !now.zoomUrl ? 'Paste the Zoom link.' : isZoomLink(now.zoomUrl) ? '' : 'Use a link that starts with https://zoom.us/');
         need('zoomMeetingId', /^\d{9,11}$/.test(now.zoomMeetingId) ? '' : /\D/.test(now.zoomMeetingId) ? 'Use digits only.' : `A meeting ID has 9 to 11 digits. You have ${now.zoomMeetingId.length}.`);
-      } else need('location', now.location.length < 3 ? 'Write the venue, street and city.' : '');
+      } else {
+        need('latitude', now.latitude ? '' : 'Choose the place: search for it, or click the map.');
+        need('location', now.location.length < 3 ? 'Write the building, street and city.' : '');
+      }
     }
     if (number === 2) {
       const sum = Fees.bill(plan(now)), firstSession = `${now.date}T${now.time}`;
@@ -93,7 +109,7 @@
     const now = read(), wrong = errors(step, now);
     if (all) Object.keys(wrong).forEach((name) => visited.add(name));
     for (const input of findAll(`[data-step="${step}"] [name]`, form)) {
-      if (['type', 'delivery', 'level', 'message', 'isFeatured', 'zoomPasscode'].includes(input.name)) continue;
+      if (['type', 'delivery', 'level', 'message', 'isFeatured', 'zoomPasscode', 'longitude'].includes(input.name)) continue;
       const chosen = CHOSEN.includes(input.name) && (input.name === 'sessionDays' ? now.sessionDays.length : input.value);
       const text = chosen || visited.has(input.name) ? wrong[input.name] || '' : '';
       if (input.name === 'sessionDays') put(find('#daysError'), text);
@@ -107,16 +123,25 @@
     return wrong;
   }
 
+  // The map is drawn the first time its step is open.
+  let picker = null;
+  function showMap() {
+    if (picker) { picker.refresh(); return; }
+    picker = { refresh() { } };   // choose() sends an input event, which draws again
+    picker = VenueMap.choose(find('[data-place-picker]', form));
+  }
+
   /* ---------- Drawing ---------- */
   function draw() {
     const now = read(), sum = Fees.bill(plan(now)), sessions = schedule(now);
     const hobby = form.hobbyId.selectedOptions[0];
     const place = now.delivery === 'online' ? 'Online' : now.location || 'In person';
     findAll('[data-place]', form).forEach((box) => { box.hidden = box.dataset.place !== now.delivery; });
+    if (step === 1 && now.delivery === 'inperson') showMap();
 
     const line = find('#schedule');
     line.classList.toggle('isWrong', !sessions && Boolean(now.date && now.endDate && now.sessionDays.length));
-    line.innerHTML = sessions ? `${icon('cal')}<span>${sessions}</span>` : `${icon('cal')}<span>Choose the dates and days to see your sessions.</span>`;
+    line.innerHTML = sessions ? `${icon('cal')}<span><strong>${sessions.count}</strong><br>${lines([sessions.days, sessions.dates, sessions.hours])}</span>` : `${icon('cal')}<span>Choose the dates and days to see your sessions.</span>`;
 
     find('#featuredHelp').textContent = `Adds ${fils(Fees.rates.homepageDailyFils)} a day until bookings close.`;
     find('#rules').innerHTML = Fees.rules(plan(now), sum);
@@ -125,11 +150,11 @@
     find('#payoutBox').hidden = !sum.price;
 
     if (step === 3) {
-      const rows = [['Activity', `${now.title}, ${now.type}, ${now.level}`, 0], ['Sessions', sessions, 1], ['Place', now.delivery === 'online' ? 'Online, on Zoom' : now.location, 1],
+      const rows = [['Activity', `${now.title}, ${now.type}, ${now.level}`, 0], ['Sessions', lines([sessions?.count, sessions?.days, sessions?.dates, sessions?.hours]), 1, true], ['Place', now.delivery === 'online' ? 'Online, on Zoom' : now.location, 1],
         ['Price and seats', `${sum.price ? fils(sum.price) : 'Free'}, ${now.seats} seats`, 2],
         ['Publishing fee', sum.total ? `${fils(sum.total)}, ${now.isFeatured ? 'with' : 'without'} the homepage` : 'Nothing to pay', 2]];
-      find('#review').innerHTML = rows.map(([label, text, target]) =>
-        `<div><span><small>${label}</small><strong>${escapeHtml(text)}</strong></span><button type="button" class="hhBtn isSoft" data-go="${target}" aria-label="Edit ${label.toLowerCase()}">Edit</button></div>`).join('');
+      find('#review').innerHTML = rows.map(([label, text, target, isReady]) =>
+        `<div><span><small>${label}</small><strong>${isReady ? text : escapeHtml(text)}</strong></span><button type="button" class="hhBtn isSoft" data-go="${target}" aria-label="Edit ${label.toLowerCase()}">Edit</button></div>`).join('');
       find('#timeline').innerHTML = Fees.timeline(plan(now), sum);
       find('#termsText').textContent = (sum.price ? `HobbyHub keeps ${Fees.percent}% of each paid booking. ` : 'HobbyHub takes nothing from a free ticket. ') +
         (sum.total ? `The publishing fee is about ${fils(sum.total)}. ` : 'There is no publishing fee. ') + 'HobbyHub reviews the activity with me before it goes live.';
@@ -141,7 +166,7 @@
         : '<div><dt>Ticket</dt><dd>Free</dd></div>') + `<div><dt>Publishing fee</dt><dd>${sum.hours > 0 ? fils(sum.total) : 'Choose the dates'}</dd></div>`;
     find('#live').innerHTML = `<img src="${coverUrl || hobbyPicture(now.hobbyId || 'drawing')}" alt=""><div>
       <small class="myMuted">Members will see</small><h3>${escapeHtml(now.title || 'Your activity’s name')}</h3>
-      <p class="myMuted"><span>${now.type}</span>, <span>${now.level}</span>${now.hobbyId ? `, <span>${escapeHtml(hobby.textContent)}</span>` : ''}<br><span>${sessions || 'Dates come in step 2'}</span><br><span>${escapeHtml(place)}</span></p>
+      <p class="myMuted"><span>${now.type}</span>, <span>${now.level}</span>${now.hobbyId ? `, <span>${escapeHtml(hobby.textContent)}</span>` : ''}<br>${sessions ? lines([sessions.count, sessions.days, sessions.dates]) : '<span>Dates come in step 2</span>'}<br><span>${escapeHtml(place)}</span></p>
       <small class="myMuted liveOwn">Only you see this</small><dl class="ledger">${money}</dl><a class="hhBtn isSoft" href="/organizer/fees">How fees work</a></div>`;
   }
 
@@ -186,7 +211,7 @@
     let draft;
     try { draft = JSON.parse(sessionStorage.getItem(draftKey)); } catch { return; }
     if (!draft?.values?.title && !draft?.values?.description && !draft?.values?.date) return;
-    for (const input of findAll('input:not([type=hidden],[type=file]),select,textarea', form)) {
+    for (const input of findAll('input:not([type=hidden],[type=file],[type=search]),select,textarea', form)) {
       const value = draft.values[input.name];
       if (value === undefined) continue;
       if (input.name === 'sessionDays') input.checked = value.includes(Number(input.value));
@@ -194,6 +219,8 @@
       else if (input.type === 'radio') input.checked = input.value === value;
       else input.value = value;
     }
+    form.latitude.value = draft.values.latitude || '';
+    form.longitude.value = draft.values.longitude || '';
     const note = find('#draftNote');
     note.hidden = false;
     note.innerHTML = `${icon('ok')}<span>We kept what you wrote.${draft.hadCover ? ' Choose the picture again.' : ''}${draft.values.delivery === 'online' ? ' Add the Zoom details again.' : ''}</span>`;
@@ -236,7 +263,6 @@
     const input = event.target;
     if (input.name === 'date' && input.value) {
       form.endDate.min = input.value;
-      if (!form.endDate.value) form.endDate.value = input.value;
       if (!find('[name=sessionDays]:checked', form)) find(`[name=sessionDays][value="${weekday(input.value)}"]`, form).checked = true;
     }
     if (input.name === 'zoomMeetingId') input.value = input.value.replace(/[\s-]/g, '');
@@ -286,7 +312,7 @@
       const hobbies = findAll('option', form.hobbyId).map((option) => option.value).filter(Boolean);
       const activity = validateActivityRequest(now, hobbies);
       // An activity in a venue has no meeting details, and the other way round.
-      for (const name of now.delivery === 'online' ? ['location'] : ['zoomUrl', 'zoomMeetingId', 'zoomPasscode', 'onlineProvider']) delete activity[name];
+      for (const name of now.delivery === 'online' ? ['location', 'latitude', 'longitude'] : ['zoomUrl', 'zoomMeetingId', 'zoomPasscode', 'onlineProvider']) delete activity[name];
       for (const name of ['payoutName', 'payoutProvider', 'payoutIdentifier']) delete activity[name];
       if (activity.priceJod > 0) {
         const payout = validateActivityPayout({ name: now.payoutName, method: 'cliq', provider: now.payoutProvider, identifier: now.payoutIdentifier });

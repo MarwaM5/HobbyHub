@@ -179,6 +179,10 @@ namespace Hobby_Hub.Data
                     "Status <> 'Published' OR OrganizerId IS NOT NULL");
                 table.HasCheckConstraint("CK_Activities_PublishedVenue",
                     "Status <> 'Published' OR Delivery <> 'InPerson' OR (VenueAddress IS NOT NULL AND LEN(VenueAddress) > 0)");
+                table.HasCheckConstraint("CK_Activities_VenuePin",
+                    "(VenueLatitude IS NULL AND VenueLongitude IS NULL) OR " +
+                    "(VenueLatitude BETWEEN -90 AND 90 AND VenueLongitude BETWEEN -180 AND 180 AND " +
+                    "VenueLatitude IS NOT NULL AND VenueLongitude IS NOT NULL)");
                 table.HasCheckConstraint("CK_Activities_PublishedZoom",
                     "Status <> 'Published' OR Delivery <> 'Online' OR (ZoomLink IS NOT NULL AND LEN(ZoomLink) > 0)");
             });
@@ -200,6 +204,8 @@ namespace Hobby_Hub.Data
             activity.Property(x => x.CommissionPercent).HasPrecision(5, 2);
             activity.Property(x => x.Delivery).HasMaxLength(10).IsUnicode(false);
             activity.Property(x => x.VenueAddress).HasMaxLength(1000);
+            activity.Property(x => x.VenueLatitude).HasPrecision(9, 6);
+            activity.Property(x => x.VenueLongitude).HasPrecision(9, 6);
             activity.Property(x => x.ZoomLink).HasMaxLength(500);
             activity.Property(x => x.ZoomMeetingId).HasMaxLength(11).IsUnicode(false);
             activity.Property(x => x.ZoomPasscode).HasMaxLength(120);

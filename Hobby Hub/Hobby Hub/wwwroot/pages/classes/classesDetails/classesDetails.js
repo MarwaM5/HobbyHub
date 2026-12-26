@@ -23,6 +23,8 @@
   : categories.find(c => c.id === (activity.categoryId || hobby?.categoryId));
  const free = Number(activity.priceJod || 0) === 0;
  const online = String(activity.delivery || "").toLowerCase().startsWith("online");
+ // The server sends the pin only to people who booked.
+ const hasPin = !online && activity.latitude != null;
  const cover = ActivityMedia.resolveCatalogCover(activity);
  const schedule = databaseData ? databaseSchedule(activity.scheduledSessions) : activitySchedule(activity);
  const price=free?'Free':`JOD ${Number(activity.priceJod).toFixed(2)}`;
@@ -35,21 +37,23 @@
    <p class="activityTags"><span class="myTag">${escapeHtml(activity.type)}</span><span class="myTag">${online?escapeHtml(activity.delivery):'In person'}</span></p>
    <h1>${escapeHtml(activity.title)}</h1>
    <p class="activityHost">Hosted by <strong>${escapeHtml(activity.organizer||'HobbyHub partner')}</strong></p>
-   <p class="myMuted activityFacts"><span>Category: ${escapeHtml(category?category.name:'Activities')}</span><span>Hobby: ${escapeHtml(hobby?hobby.name:'Various')}</span><span>Level: ${escapeHtml(activity.level||'All levels')}</span></p>
+   <p class="myMuted activityFacts"><span>Category: ${escapeHtml(category?category.name:'Activities')}</span><span>Hobby: ${escapeHtml(hobby?hobby.name:'Various')}</span><span>Level: ${escapeHtml(activity.level==='AllLevels'?'All levels':activity.level||'All levels')}</span></p>
   </header>
   <aside class="myPanel isPadded activityPrice"><p class="myMuted">Price</p><p class="activityCost">${price}</p>${alreadyEnrolled?'':`<p class="myMuted">${free?'No payment needed to book.':'Secure checkout for paid activities.'}</p>`}<button class="hhBtn hhBtnPrimary adEnroll" id="btnEnroll">${alreadyEnrolled&&online?'Continue to Live Session':alreadyEnrolled?'Go to my bookings':free?'Book for free':'Book your seat'} <span>→</span></button><p class="adCardNote" role="status">${alreadyEnrolled?(online?'Your booking is confirmed. Open your online session when it is time to join.':'Your booking is confirmed. Check the venue and schedule for your session.'):(online?'Your online session opens after you book.':'Review the venue and schedule before booking.')}</p></aside>
   <section class="myPanel activityPlan" aria-label="Details">
-   ${!online?`<div>${icon('<path d="M12 21s-7-6.200-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11Z"/><circle cx="12" cy="10" r="2.500"/>')}<span>Location</span><strong>${alreadyEnrolled && activityVenue(activity)
-    ? '<a href="https://www.google.com/maps/search/?api=1&amp;query=' + escapeHtml(encodeURIComponent(activityVenue(activity))) +
+   ${!online?`<div>${icon('<path d="M12 21s-7-6.200-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11Z"/><circle cx="12" cy="10" r="2.500"/>')}<span>Location</span><strong>${activityVenue(activity)
+    ? '<a href="' + escapeHtml(VenueMap.link(activity.latitude, activity.longitude, activityVenue(activity))) +
       '" target="_blank" rel="noopener noreferrer">' + escapeHtml(activityVenue(activity)) + ' ↗</a>'
     : escapeHtml(activityVenue(activity)||(alreadyEnrolled?'Venue details are currently unavailable. Contact HobbyHub for directions.':'Venue details are currently unavailable. Contact HobbyHub for the location.'))}</strong></div>`:''}
    <div>${icon('<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/>')}<span>Activity dates &amp; session times</span><strong>${escapeHtml(schedule.dates)}<br>${escapeHtml(schedule.hours)}<br>${escapeHtml(schedule.days)}</strong>${schedule.individual?.length ? '<details><summary>View session times</summary><ul>' + schedule.individual.map(value => '<li>' + escapeHtml(value) + '</li>').join('') + '</ul></details>' : ''}</div>
    <div>${icon('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>')}<span>Duration</span><strong>${escapeHtml([...new Set([schedule.duration || activity.duration,activity.sessions].filter(Boolean))].join(' · ')||'Details provided by host')}</strong></div>
    <div>${icon('<path d="M6 12V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v6M4 12h16v5H4ZM6 17v3M18 17v3"/>')}<span>Spots available</span><strong>${seats===1?'1 spot left':seats+' spots left'}</strong></div>
+   ${hasPin ? `<div class="activityWay"><div class="venueMap" id="venueMap" dir="ltr" role="application" aria-label="Map"></div><a class="hhBtn hhBtnPrimary" href="${VenueMap.link(activity.latitude, activity.longitude)}" target="_blank" rel="noopener noreferrer">Get directions ↗</a></div>` : ''}
   </section>
   <section class="activityAbout"><h2>About this experience</h2><p>${escapeHtml(activity.description||'A welcoming experience to explore your interests and build new skills.')}</p><h2>What you will learn</h2><p>${escapeHtml(activity.whatYouLearn||'Explore the activity, practice at your own pace, and build confidence.')}</p></section>
  </article>`;
  ActivityMedia.bind(host);
+ if (hasPin) VenueMap.show(document.getElementById("venueMap"), activity.latitude, activity.longitude);
  if (databaseData) {
   const button = document.getElementById("btnEnroll");
   if (!loggedIn) {
