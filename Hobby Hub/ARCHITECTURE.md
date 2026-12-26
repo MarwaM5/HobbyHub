@@ -17,7 +17,7 @@ HobbyHub began as HTML, CSS, JavaScript and static assets. The migration added a
 | wwwroot | Existing CSS, JavaScript, illustrations and browser assets |
 | Program.cs | Dependency injection, authentication, middleware and app startup |
 
-The route can retain an old .html suffix while the actual response is rendered by a controller and Razor. Trace the route attribute before editing. Browser JavaScript also consumes authorized JSON endpoints. Keep account ownership and business rules enforced on the server.
+The route can retain an old .html suffix while the actual response is rendered by a controller and Razor. Trace the route attribute before editing. These addresses move to `Controller/Action/Id` in small batches. The first one is `/Classes/Details/{id}`: the action has no address of its own, so the default route in Program.cs finds it, and `LegacyUrlsController` sends the old .html address to it. A moved page loads its CSS and JavaScript by paths that start with `/`. Browser JavaScript also consumes authorized JSON endpoints. Keep account ownership and business rules enforced on the server.
 
 ## Workflows
 

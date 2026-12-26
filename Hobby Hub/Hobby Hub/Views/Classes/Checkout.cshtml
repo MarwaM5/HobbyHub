@@ -44,7 +44,7 @@
                 else
                 {
                     var first = Model.ScheduledSessions.OrderBy(session => session.StartsAt).FirstOrDefault();
-                    <a class="myBack" id="checkoutBack" href="../classesDetails/classesDetails.html?id=@Model.Id">← Back to activity</a>
+                    <a class="myBack" id="checkoutBack" href="@Url.Action("Details", "Classes", new { id = Model.Id })">← Back to activity</a>
                     <div class="coHeading">
                         <h1>@(receipt is null ? "Book your seat" : "Your seat is booked")</h1>
                         <p class="myMuted">@(receipt is null ? "Your seat is confirmed after the payment." : "Find it any time in your profile, under My bookings.")</p>

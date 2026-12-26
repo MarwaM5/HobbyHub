@@ -76,7 +76,7 @@ function renderFeatured() {
   grid.innerHTML = filters + activityList.map((activity, index) => `
       <div class="featStop reveal" data-feat-type="${escapeHtml(activity.type)}" style="--delay:${index % 3 * 90}ms">
         <a class="featCard" id="${activity.id}Card" data-activity-id="${activity.id}" data-activity-type="${escapeHtml(String(activity.type || "Class").toLowerCase())}"
-           href="${buildUrl("activity", "?id=" + encodeURIComponent(activity.id))}">
+           href="${activityUrl(activity.id)}">
           <span class="featStage">
             <span class="featShape">
               <span class="featPhoto"><img class="featCardCover" src="${escapeHtml(ActivityMedia.resolve(activity))}" alt="" width="1536" height="1024" loading="lazy" decoding="async"></span>

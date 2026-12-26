@@ -22,7 +22,8 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         return View(new ActivityBrowseViewModel(cards, categories));
     }
 
-    [HttpGet("/pages/classes/classesDetails/classesDetails.html")]
+    // No address here, so the route in Program.cs gives /Classes/Details/{id}.
+    [HttpGet]
     public async Task<IActionResult> Details(string? id, CancellationToken cancellationToken)
     {
         // Existing demo enrollments still link here by their original IDs.

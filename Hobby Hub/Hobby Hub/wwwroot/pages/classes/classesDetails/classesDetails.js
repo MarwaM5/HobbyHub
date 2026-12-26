@@ -9,7 +9,8 @@
   if (isLoggedIn()) location.href = "/pages/login/access-denied?ReturnUrl=" + encodeURIComponent(returnHere);
   else showLoginModal(returnHere);
  };
- const id = new URLSearchParams(location.search).get("id");
+ // The address is /Classes/Details/11, so the ID is its last part.
+ const id = decodeURIComponent(location.pathname.split("/").pop());
  const activity = databaseData
   ? JSON.parse(databaseData.textContent)
   : activities.find(a => a.id === id && (a.status || "published") === "published" &&
@@ -122,7 +123,7 @@
    const note=document.querySelector('.adCardNote');
    note.textContent=online?'You’re booked! Your online session is ready to open.':'You’re booked! Your booking is confirmed.';
    note.classList.add('adSuccessNote');
-   history.replaceState({},'',buildUrl('activityDetails','?id='+encodeURIComponent(activity.id)+'&u=1&enrolled=1'));
+   history.replaceState({},'',activityUrl(activity.id));
    if(online){btn.disabled=false;btn.innerHTML='Continue to Live Session <span>→</span>';}
    else {btn.innerHTML='Go to my bookings <span>→</span>';btn.disabled=false;}
    return;

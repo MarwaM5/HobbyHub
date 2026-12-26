@@ -124,7 +124,7 @@ input id=activitySearch type=search aria-label=Search classes or events
 button id=clearFilters
 ~~~
 
-### /pages/classes/classesDetails/classesDetails.html
+### /Classes/Details/{id}
 
 View: Views/Classes/Details.cshtml
 

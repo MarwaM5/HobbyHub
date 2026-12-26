@@ -13,7 +13,7 @@
 
     string Amman(DateTime utc, string format) => TimeZoneInfo.ConvertTimeFromUtc(
         DateTime.SpecifyKind(utc, DateTimeKind.Utc), ActivitySubmissionRules.Amman).ToString(format, CultureInfo.InvariantCulture);
-    string Details(MemberEnrollmentViewModel enrollment) => $"../classes/classesDetails/classesDetails.html?id={enrollment.ActivityId}&u=1";
+    string? Details(MemberEnrollmentViewModel enrollment) => Url.Action("Details", "Classes", new { id = enrollment.ActivityId });
     string HobbyPicture(MemberHobbyViewModel hobby) => $"/animation/assets/hobbies/{hobby.Slug.ToLowerInvariant()}.webp";
     const string spare = "this.onerror=null;this.src='/animation/assets/featured-pottery.jpg'";
 }<!DOCTYPE html>

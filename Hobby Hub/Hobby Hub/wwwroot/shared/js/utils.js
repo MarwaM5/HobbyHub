@@ -12,7 +12,6 @@ const routes = {
   dashboard: "pages/dashboard/dashboard.html",
   profile: "pages/profile/profile.html",
   classesBrowse: "pages/classes/classesBrowse/classesBrowse.html",
-  activityDetails: "pages/classes/classesDetails/classesDetails.html",
   checkout: "pages/classes/checkout/checkout.html",
   liveSession: "pages/liveSession/liveSession.html",
   journeyApp: "pages/journey/myJourney/myJourney.html",
@@ -35,7 +34,6 @@ const routes = {
   ai: "pages/ai/introAI/aiIntro.html",
   aiGenerator: "pages/ai/aiGenerator/aiGenerator.html",
   category: "pages/category/category.html",
-  activity: "pages/classes/classesDetails/classesDetails.html",
   login: "pages/login/login.html",
   signup: "pages/signup/signup.html",
   about: "pages/about/about.html",
@@ -55,6 +53,11 @@ function getRoot() {
 function buildUrl(routeKey, query = "") {
   const target=getRoot() + routes[routeKey] + query;
   return withProfilePreview(target);
+}
+
+// رابط صفحة نشاط واحد. مثال: activityUrl(11) ← /Classes/Details/11
+function activityUrl(id) {
+  return "/Classes/Details/" + encodeURIComponent(id);
 }
 
 // بيحمي النص من رموز HTML (& < >) قبل ما نحطه بالصفحة
