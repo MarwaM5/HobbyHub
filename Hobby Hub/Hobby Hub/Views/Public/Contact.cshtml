@@ -9,10 +9,10 @@
   <meta name="description" content="Send the HobbyHub team a question, an idea or feedback.">
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
   <link rel="stylesheet" href="/shared/css/member.css">
-  <link rel="stylesheet" href="../dashboard/dashboard.css">
-  <link rel="stylesheet" href="contact.css">
+  <link rel="stylesheet" href="/pages/dashboard/dashboard.css">
+  <link rel="stylesheet" href="/pages/contact/contact.css">
 </head>
-<body data-page="contact" data-root="../../">
+<body data-page="contact" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div id="contactApp"><div id="contactMain"><div id="hhUserHeaderSlot" hidden></div>
@@ -103,7 +103,7 @@
             </button>
             <p class="formPrivacy">
               We use your contact details to respond to your enquiry.
-              <a data-route="privacy" href="../../pages/privacy/privacy.html">Privacy Policy</a>
+              <a data-route="privacy" href="/Privacy">Privacy Policy</a>
             </p>
             <div
               class="contactFormFeedback"
@@ -131,6 +131,6 @@
   <div id="hhFooter"></div></div></div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
-  <script src="contact.js"></script>
+  <script src="/pages/contact/contact.js"></script>
 </body>
 </html>

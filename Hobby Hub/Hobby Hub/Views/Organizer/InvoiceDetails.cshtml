@@ -37,7 +37,7 @@
             }
             <div class="total"><dt>Total</dt><dd>@total</dd></div>
         </dl>
-        <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="Payment: @bill.Title">@Html.Icon("mail")<span>Ask HobbyHub about this payment</span></a>
+        <a class="hhBtn isSoft" href="/Contact" data-write="Payment: @bill.Title">@Html.Icon("mail")<span>Ask HobbyHub about this payment</span></a>
     </section>
     <section class="tillBox" aria-label="Payment">
         <div class="till @(paper.IsPaid ? "is-paid" : slow && !Model.CanSimulate ? "is-slow" : "is-ready")" id="till" data-way="@(payPal?.IsStarted == true && message is null ? "paypal" : "cliq")">

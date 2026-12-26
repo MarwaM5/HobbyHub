@@ -25,7 +25,7 @@
       <div class="hhUserAccountPanel">
         <p class="hhUserAccountName">@Model.Name<small>@(Model.IsAdmin ? "Administrator" : "Organizer")</small></p>
         <a href="@(Model.IsAdmin ? "/admin/profile" : "/organizer/profile")">My profile</a>
-        <a href="/pages/home/home.html" data-account-logout>Log out</a>
+        <a href="/" data-account-logout>Log out</a>
       </div>
     </details>
   </div>

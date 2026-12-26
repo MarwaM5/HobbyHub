@@ -25,7 +25,7 @@
     <div class="signupShell">
       <section class="signupFormPanel" aria-labelledby="signupTitle">
         <div class="authTop">
-        <a class="signupBackLink" id="btnSignupBackHome" data-route="home" href="../../pages/home/home.html">
+        <a class="signupBackLink" id="btnSignupBackHome" data-route="home" href="/">
           <span aria-hidden="true">←</span><img src="../../shared/assets/logo/logo-icon.svg" alt=""> Back to Home
         </a>
         <div class="authTools" id="authTools"></div>
@@ -137,7 +137,7 @@
 
             <div class="signupTermsGroup">
               <input id="signupTerms" name="terms" type="checkbox" value="true" checked="@Model.Terms" required aria-describedby="termsError">
-              <label for="signupTerms">I agree to the <a data-route="terms" href="../../pages/terms/terms.html">Terms &amp; Conditions</a> and <a data-route="privacy" href="../../pages/privacy/privacy.html">Privacy Policy</a>.</label>
+              <label for="signupTerms">I agree to the <a data-route="terms" href="/Terms">Terms &amp; Conditions</a> and <a data-route="privacy" href="/Privacy">Privacy Policy</a>.</label>
             </div>
             <small class="signupError signupTermsError" id="termsError" aria-live="polite">@FieldError("Terms")</small>
 

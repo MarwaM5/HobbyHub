@@ -8,12 +8,12 @@ namespace Hobby_Hub.Controllers
     {
         public IActionResult Index()
         {
-            return LocalRedirect("~/pages/home/home.html" + Request.QueryString);
+            return LocalRedirect("~/" + Request.QueryString);
         }
 
         public IActionResult Privacy()
         {
-            return LocalRedirect("~/pages/privacy/privacy.html" + Request.QueryString);
+            return LocalRedirect("~/Privacy" + Request.QueryString);
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

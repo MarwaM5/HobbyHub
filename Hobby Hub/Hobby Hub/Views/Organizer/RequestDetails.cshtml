@@ -169,9 +169,9 @@
             @* While an offer waits, the three buttons are the answers. A question is not an answer, so it is a small link. *@
             @if (replying)
             {
-                <p class="askFirst"><span>Not sure yet?</span> <a href="/pages/contact/contact.html" data-write="@activity.Title">Send us a question</a><br><small>A question doesn’t accept or decline the offer.</small></p>
+                <p class="askFirst"><span>Not sure yet?</span> <a href="/Contact" data-write="@activity.Title">Send us a question</a><br><small>A question doesn’t accept or decline the offer.</small></p>
             }
-            else { <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="@activity.Title">@Html.Icon("mail")<span>Write to HobbyHub</span></a> }
+            else { <a class="hhBtn isSoft" href="/Contact" data-write="@activity.Title">@Html.Icon("mail")<span>Write to HobbyHub</span></a> }
         </div>
         @if (Model.Conversation is not null)
         {

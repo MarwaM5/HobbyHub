@@ -53,7 +53,7 @@ View: Areas/Admin/Views/Pages/Users.cshtml
 ~~~text
 ~~~
 
-### /pages/about/about.html
+### /About
 
 View: Views/Public/About.cshtml
 
@@ -76,7 +76,7 @@ button type=button id=btnSaveIdea
 button type=button id=btnRegenerateIdea
 ~~~
 
-### /pages/ai/introAI/aiIntro.html
+### /Ideas
 
 View: Views/Public/Ideas.cshtml
 
@@ -87,7 +87,7 @@ a data-route=signup id=btnAiCtaSignup
 a data-route=login id=btnAiCtaLogin
 ~~~
 
-### /pages/category/category.html
+### /Category/{id}
 
 View: Views/Public/Category.cshtml
 
@@ -131,7 +131,7 @@ View: Views/Classes/Details.cshtml
 ~~~text
 ~~~
 
-### /pages/classes/classesIntro/classesIntro.html
+### /Classes
 
 View: Views/Public/Classes.cshtml
 
@@ -152,7 +152,7 @@ button id=clearCommunityFilters type=button
 button type=button id=manageCommunityJoins
 ~~~
 
-### /pages/communities/introCommunities/introCommunities.html
+### /Communities
 
 View: Views/Public/Communities.cshtml
 
@@ -177,7 +177,7 @@ a id=relatedClassesLink href=#
 a id=relatedJourneyLink href=#
 ~~~
 
-### /pages/contact/contact.html
+### /Contact
 
 View: Views/Public/Contact.cshtml
 
@@ -222,7 +222,7 @@ View: Views/Discovery/Quiz.cshtml
 ~~~text
 ~~~
 
-### /pages/hobbyDiscovery/hobbyDiscovery.html
+### /Discover
 
 View: Views/Public/Discover.cshtml
 
@@ -232,7 +232,7 @@ a id=btnDiscoveryLogin data-route=login
 a id=btnDiscoverySignup data-route=signup
 ~~~
 
-### /pages/home/home.html
+### /
 
 View: Views/Public/Home.cshtml
 
@@ -246,7 +246,7 @@ a id=btnPanelAi data-route=ai
 a id=btnChapterSignup data-route=signup href=../signup/signup.html
 ~~~
 
-### /pages/journey/introJourney/journeyIntro.html
+### /Journey
 
 View: Views/Public/Journey.cshtml
 
@@ -375,7 +375,7 @@ button type=submit
 a data-route=privacy href=../../pages/privacy/privacy.html
 ~~~
 
-### /pages/privacy/privacy.html
+### /Privacy
 
 View: Views/Public/Privacy.cshtml
 
@@ -426,7 +426,7 @@ button id=btnCreateAccount type=submit
 a id=linkSignupLogin data-route=login href=../../pages/login/login.html
 ~~~
 
-### /pages/terms/terms.html
+### /Terms
 
 View: Views/Public/Terms.cshtml
 

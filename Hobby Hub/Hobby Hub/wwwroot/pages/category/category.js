@@ -1,4 +1,4 @@
-/* Category template: the URL query (?c=creative) selects which category to display. */
+/* Category template: the address (/Category/creative) selects which category to display. */
 const categoryContent = {
   creative: {
     description: "Make room for imagination. Try something with your hands, find your style, and let small ideas become something wonderful.",

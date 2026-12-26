@@ -28,7 +28,7 @@ function renderCategories() {
     return `
       <div class="realm reveal" style="--delay:${index % 2 * 90}ms">
         <a class="catCard ${tintClass}${customTint ? " catalogCustomTint" : ""}" id="${escapeHtml(category.id)}Card" data-category-id="${escapeHtml(category.id)}"${customTint}
-           href="${buildUrl("category", "?c=" + encodeURIComponent(category.id))}">
+           href="${buildUrl("category", "/" + encodeURIComponent(category.id))}">
           <img class="catCardPicture" src="${homePicture("realm-" + picture)}" alt="" width="1200" height="800" loading="lazy" decoding="async">
           <span class="catCardCloth">
             <h3 class="catCardName">${escapeHtml(category.name)}</h3>

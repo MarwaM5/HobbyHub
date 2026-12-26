@@ -9,7 +9,7 @@
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
   <link rel="stylesheet" href="/shared/css/policy.css">
 </head>
-<body data-page="terms" data-root="../../">
+<body data-page="terms" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <main>
@@ -72,6 +72,6 @@
   <div id="hhFooter"></div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
-  <script src="terms.js"></script>
+  <script src="/pages/terms/terms.js"></script>
 </body>
 </html>

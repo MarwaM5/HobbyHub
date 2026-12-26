@@ -15,32 +15,32 @@ const routes = {
   checkout: "pages/classes/checkout/checkout.html",
   journeyApp: "pages/journey/myJourney/myJourney.html",
   aiApp: "pages/ai/aiGenerator/aiGenerator.html",
-  home: "pages/home/home.html",
-  discover: "pages/hobbyDiscovery/hobbyDiscovery.html",
+  home: "", // الصفحة الرئيسية هي جذر الموقع /
+  discover: "Discover",
   discoveryFlow: "pages/hobbyDiscovery/discoveryFlow/discoveryFlow.html",
   quiz: "pages/hobbyDiscovery/discoveryFlow/quiz/quiz.html",
-  classes: "pages/classes/classesIntro/classesIntro.html",
-  classesIntro: "pages/classes/classesIntro/classesIntro.html",
+  classes: "Classes",
+  classesIntro: "Classes",
   groups: "pages/communities/communitiesBrowse/communitiesBrowse.html",
   communitiesBrowse: "pages/communities/communitiesBrowse/communitiesBrowse.html",
   communityFeed: "pages/community/communityFeed/communityFeed.html",
-  groupsIntro: "pages/communities/introCommunities/introCommunities.html",
-  journey: "pages/journey/introJourney/journeyIntro.html",
-  journeyIntro: "pages/journey/introJourney/journeyIntro.html",
+  groupsIntro: "Communities",
+  journey: "Journey",
+  journeyIntro: "Journey",
   myJourney: "pages/journey/myJourney/myJourney.html",
   journeyGoal: "pages/journey/journeyGoal/journeyGoal.html",
   journeyNewGoal: "pages/journey/journeyNewGoal/journeyNewGoal.html",
-  ai: "pages/ai/introAI/aiIntro.html",
+  ai: "Ideas",
   aiGenerator: "pages/ai/aiGenerator/aiGenerator.html",
-  category: "pages/category/category.html",
+  category: "Category",
   login: "pages/login/login.html",
   signup: "pages/signup/signup.html",
-  about: "pages/about/about.html",
-  contact: "pages/contact/contact.html",
+  about: "About",
+  contact: "Contact",
   partner: "pages/partner/partner.html",
   organizerDashboard: "organizer",
-  privacy: "pages/privacy/privacy.html",
-  terms: "pages/terms/terms.html"
+  privacy: "Privacy",
+  terms: "Terms"
 };
 
 // كل صفحة بتحدد مكانها بـ <body data-root="../../"> (المسافة لجذر المشروع)
@@ -48,7 +48,7 @@ function getRoot() {
   return document.body.dataset.root || "./";
 }
 
-// رابط صفحة كامل. مثال: buildUrl("category", "?c=creative")
+// رابط صفحة كامل. مثال: buildUrl("category", "/creative")
 function buildUrl(routeKey, query = "") {
   const target=getRoot() + routes[routeKey] + query;
   return withProfilePreview(target);

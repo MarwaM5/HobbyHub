@@ -9,9 +9,8 @@
 
   const PAGES = [['home', 'Home'], ['about', 'About'], ['hobbyDiscovery', 'Discover'], ['classes', 'Classes'], ['communities', 'Groups'],
     ['journey', 'Journey'], ['ai', 'AI ideas'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms']];
-  const ADDRESS = { home: 'home/home', about: 'about/about', hobbyDiscovery: 'hobbyDiscovery/hobbyDiscovery', classes: 'classes/classesIntro/classesIntro',
-    communities: 'communities/introCommunities/introCommunities', journey: 'journey/introJourney/journeyIntro', ai: 'ai/introAI/aiIntro',
-    contact: 'contact/contact', privacy: 'privacy/privacy', terms: 'terms/terms' };
+  const ADDRESS = { home: '/', about: '/About', hobbyDiscovery: '/Discover', classes: '/Classes', communities: '/Communities',
+    journey: '/Journey', ai: '/Ideas', contact: '/Contact', privacy: '/Privacy', terms: '/Terms' };
   const COLOURS = [['primary', 'Main', 'Buttons and links', '#1E6B52'], ['secondary', 'Accent', 'Small highlights', '#E0A83A'],
     ['background', 'Background', 'Behind every page', '#FAF3E8'], ['text', 'Text', 'Titles and paragraphs', '#403A34'],
     ['success', 'Success', '“Saved” and “Paid”', '#2F7D4F'], ['warning', 'Warning', '“Almost full”', '#B7791F'],
@@ -20,7 +19,7 @@
   let page = 'home', key = '', onPhone = false;
 
   /* ---------- Layout ---------- */
-  const address = () => `/pages/${ADDRESS[page]}.html`;
+  const address = () => ADDRESS[page];
   const pageName = () => PAGES.find(([id]) => id === page)[1];
   const preview = () => `<div class="browser"><div class="browserBar"><i></i><i></i><i></i><span id="siteName">${pageName()}</span>
     <div class="seg" role="group" aria-label="Screen"><button type="button" data-screen="computer" aria-pressed="true" aria-label="Computer">${icon('screen')}</button>
