@@ -38,7 +38,7 @@
                 <div class="info"><b class="cash">@WorkspaceText.Money(item.ShareFils)</b></div>
                 <div class="pill">@if (item.Recorded) { <span class="turn isLive">Paid</span> } else { <span class="turn">@(row.IsFinished ? "HobbyHub’s turn" : "After last session")</span> }</div>
                 <div class="acts">@if (item.Recorded) { <a class="hhBtn isSoft" href="/organizer/statements/@item.ActivityId" aria-label="Receipt: @item.Title">Receipt</a> }
-                    else { <a class="hhBtn isSoft" href="/organizer/requests/@row.RequestId" aria-label="View: @item.Title">View</a> }</div>
+                    else { <a class="hhBtn isSoft" href="/organizer/activities/@row.RequestId" aria-label="View: @item.Title">View</a> }</div>
             </div>
         }
         </div>

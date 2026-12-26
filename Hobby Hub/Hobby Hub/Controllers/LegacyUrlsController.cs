@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Hobby_Hub.Controllers;
 
-// Old .html addresses in bookmarks and emails. Each one sends the visitor to the new address of the same page.
+// Old addresses in bookmarks and emails. Each one sends the visitor to the new address of the same page.
 public class LegacyUrlsController : Controller
 {
     [HttpGet("/pages/classes/classesBrowse/classesBrowse.html")]
@@ -103,4 +103,7 @@ public class LegacyUrlsController : Controller
 
     [HttpGet("/pages/partner/partner.html")]
     public IActionResult NewActivity() => RedirectToAction("NewActivity", "Organizer");
+
+    [HttpGet("/organizer/requests/{id:int}")]
+    public IActionResult OrganizerRequest(int id) => RedirectToAction("RequestDetails", "Organizer", new { id });
 }

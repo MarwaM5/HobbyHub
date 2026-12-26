@@ -25,12 +25,12 @@
         {
             ("Work", Items(
                 ("Dashboard", "/organizer", "home", 0, []),
-                ("Activities", "/organizer/activities", "cal", Model.Waiting, ["/organizer/requests"]),
+                ("Activities", "/organizer/activities", "cal", Model.Waiting, []),
                 ("Payments", "/organizer/payments", "money", 0, ["/organizer/payments", "/organizer/invoices", "/organizer/statements"]))),
             ("Good to know", Items(("How fees work", "/organizer/fees", "help", 0, []), ("Messages", "/organizer/messages", "inbox", 0, [])))
         };
     var home = Model.IsAdmin ? "/admin/dashboard" : "/organizer";
-    // A detail page such as /organizer/requests/7 keeps its menu item selected.
+    // A detail page such as /organizer/activities/7 keeps its menu item selected.
     // The New activity page has its own button, so the Activities item stays unselected there.
     const string newActivity = "/organizer/activities/new";
     bool IsHere(string url, string[] also) => path != newActivity && (path == url ||

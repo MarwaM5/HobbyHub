@@ -311,7 +311,7 @@ const Workspace = (() => {
     openDrawer(false);
     const { write: subject, reply: quote } = writer.dataset;
     const isReply = quote !== undefined, shortest = isReply ? 2 : 10;
-    const showsMessages = /^\/organizer\/(messages|requests)/.test(location.pathname);
+    const showsMessages = /^\/organizer\/(messages|activities\/\d)/.test(location.pathname);
     sheet({
       title: isReply ? 'Reply to HobbyHub' : 'Write to HobbyHub',
       body: (isReply

@@ -16,6 +16,14 @@ namespace Hobby_Hub.Controllers
             return LocalRedirect("~/Privacy" + Request.QueryString);
         }
 
+        // Program.cs shows this page when an address has no page.
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult PageNotFound()
+        {
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return View();
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

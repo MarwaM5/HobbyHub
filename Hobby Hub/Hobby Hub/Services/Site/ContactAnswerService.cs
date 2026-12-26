@@ -54,7 +54,7 @@ public class ContactAnswerService(ApplicationDbContext database, SmtpEmailSender
             Text = text, SubmissionId = submissionId, CreatedAt = DateTime.UtcNow
         };
         return await SaveAndEmailAsync(update, row.Email, row.Name, $"HobbyHub: {row.Title}", text,
-            update is null ? "" : $"/organizer/requests/{requestId}", request, token);
+            update is null ? "" : $"/organizer/activities/{requestId}", request, token);
     }
 
     // The request is already closed and saved, so a failed email is only mentioned.
@@ -64,7 +64,7 @@ public class ContactAnswerService(ApplicationDbContext database, SmtpEmailSender
         if (text == "" || row is null) return "The request is closed.";
         var hasAccount = row.AccountOrganizerId is not null;
         var sent = await EmailAsync(row.Email, row.Name, $"HobbyHub: {row.Title}", text,
-            hasAccount ? $"/organizer/requests/{requestId}" : "", request, CancellationToken.None);
+            hasAccount ? $"/organizer/activities/{requestId}" : "", request, CancellationToken.None);
         if (sent) return "The request is closed.";
         return hasAccount
             ? "The request is closed, but the email could not be sent. The organizer still sees it on HobbyHub."

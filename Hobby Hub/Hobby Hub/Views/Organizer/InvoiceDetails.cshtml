@@ -59,7 +59,7 @@
             }
             else if (!paper.IsPaid && expired)
             {
-                <p class="tillNote">@Html.Icon("warn")<span><span>The deadline passed, so this fee can’t be paid now.</span> <a href="/organizer/requests/@bill.RequestId">See what happens next</a></span></p>
+                <p class="tillNote">@Html.Icon("warn")<span><span>The deadline passed, so this fee can’t be paid now.</span> <a href="/organizer/activities/@bill.RequestId">See what happens next</a></span></p>
             }
             @if (Model.CanStart || slow)
             {
@@ -91,7 +91,7 @@
             <p class="tillDone" role="status">@(isNew ? "Paid. HobbyHub sets the publish date next." : "This fee is paid.")</p>
             <div class="pair">
                 <a class="hhBtn hhBtnPrimary" href="/organizer/invoices/@bill.RequestId">@Html.Icon("print")<span>Open receipt</span></a>
-                <a class="hhBtn isSoft" href="/organizer/requests/@bill.RequestId">Back to the activity</a>
+                <a class="hhBtn isSoft" href="/organizer/activities/@bill.RequestId">Back to the activity</a>
             </div>
         }
     </section>

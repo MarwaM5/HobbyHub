@@ -159,6 +159,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseMiddleware<PictureCacheMiddleware>();
+// A visitor who opens a wrong address sees the HobbyHub "not found" page. Requests from JavaScript keep their plain answer.
+app.UseWhen(context => HttpMethods.IsGet(context.Request.Method) && context.Request.Headers.Accept.ToString().Contains("text/html"),
+    pages => pages.UseStatusCodePagesWithReExecute("/Home/PageNotFound"));
 app.UseRouting();
 
 app.UseAuthentication();

@@ -3,7 +3,7 @@
 @{
     var admin = ViewData["Admin"] is true;
     string[] who = ["HobbyHub reviews", "Organizer replies", "Organizer pays", "HobbyHub publishes", "Open for booking"];
-    var address = admin ? "/admin/requests/" : "/organizer/requests/";
+    var address = admin ? "/admin/requests/" : "/organizer/activities/";
 }
 <ol class="road">
     @for (var stage = 0; stage < who.Length; stage++)

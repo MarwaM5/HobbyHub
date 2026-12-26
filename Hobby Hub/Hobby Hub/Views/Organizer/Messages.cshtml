@@ -21,7 +21,7 @@
     {
         <article class="myPanel isPadded note">
             <header class="noteHead"><h2>@(conversation.Subject == "General" ? "Contact page" : conversation.Subject)</h2>
-                @if (conversation.RequestId is { } requestId) { <a class="hhBtn isSoft" href="/organizer/requests/@requestId">Open the activity</a> }</header>
+                @if (conversation.RequestId is { } requestId) { <a class="hhBtn isSoft" href="/organizer/activities/@requestId">Open the activity</a> }</header>
             @await Html.PartialAsync("~/Views/Shared/Workspace/_Conversation.cshtml", conversation)
         </article>
     }

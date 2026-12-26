@@ -5,7 +5,7 @@
     var mine = admin ? Model.NeedsAdmin : Model.NeedsOrganizer;
     var button = WorkspaceText.Button(Model, admin);
     var pays = !admin && Model is { Stage: 2, IsExpired: false };
-    var url = pays ? $"/organizer/payments/{Model.RequestId}" : (admin ? "/admin/requests/" : "/organizer/requests/") + Model.RequestId;
+    var url = pays ? $"/organizer/payments/{Model.RequestId}" : (admin ? "/admin/requests/" : "/organizer/activities/") + Model.RequestId;
 }
 <div class="item" data-row="@Model.Title @Model.Organizer">
     <img class="pic" src="@WorkspaceText.SmallPicture(Model.HobbySlug)" alt="" loading="lazy">
