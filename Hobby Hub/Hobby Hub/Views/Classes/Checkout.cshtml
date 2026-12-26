@@ -91,8 +91,8 @@
                             {
                                 @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", receipt, new ViewDataDictionary(ViewData) { ["Fresh"] = fresh })
                                 <div class="coAfter">
-                                    <a class="hhBtn hhBtnPrimary" href="/pages/profile/profile.html#myEnrollments">My bookings</a>
-                                    <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@ViewData["EnrollmentId"]">Open receipt</a>
+                                    <a class="hhBtn hhBtnPrimary" href="/Member/Profile#myEnrollments">My bookings</a>
+                                    <a class="hhBtn hhBtnOutline" href="/Member/Receipt/@ViewData["EnrollmentId"]">Open receipt</a>
                                 </div>
                             }
                             else if (payPal is not null) { <p class="coTest">Test payment. No real money moves.</p> }

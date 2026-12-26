@@ -65,7 +65,7 @@
    button.textContent = online ? "Continue to Live Session →" : "Go to my bookings →";
    const url = online
     ? liveSessionUrl(activity.id)
-    : buildUrl("profile", "?u=1#myEnrollments");
+    : buildUrl("profile", "#myEnrollments");
    button.onclick = () => location.href = url;
   }
   if (alreadyEnrolled) {
@@ -114,7 +114,7 @@
   if(!loggedIn){showActivityLogin();return;}
   const btn=document.getElementById('btnEnroll');
   if(isEnrolled){
-   if(online){location.href=liveSessionUrl(activity.id);}else{location.href=buildUrl('profile','?u=1#myEnrollments');}
+   if(online){location.href=liveSessionUrl(activity.id);}else{location.href=buildUrl('profile','#myEnrollments');}
    return;
   }
   if(free){

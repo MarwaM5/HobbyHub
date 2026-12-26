@@ -57,7 +57,7 @@ public class NotificationsController(ApplicationDbContext database) : Controller
         var entries = new List<NotificationEntry>();
         var readThrough = account.NotificationsReadThrough?.UtcDateTime;
         var unread = 0;
-        var back = "/pages/dashboard/dashboard.html";
+        var back = "/Member/Dashboard";
 
         async Task AddAsync(IQueryable<NotificationEntry> source)
         {
@@ -192,7 +192,7 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                 join activity in database.Activities on enrollment.ActivityId equals activity.ActivityId
                 where enrollment.UserId == memberId && enrollment.Status == "Confirmed" && enrollment.ConfirmedAt != null
                 select new NotificationEntry { Id = enrollment.EnrollmentId, At = enrollment.ConfirmedAt!.Value,
-                    Title = "Booking confirmed", Detail = activity.Title, Url = "/pages/profile/profile.html#myEnrollments" });
+                    Title = "Booking confirmed", Detail = activity.Title, Url = "/Member/Profile#myEnrollments" });
             await AddAsync(from reply in database.CommunityPostReplies
                 join post in database.CommunityPosts on reply.PostId equals post.PostId
                 join community in database.Communities on post.CommunityId equals community.CommunityId

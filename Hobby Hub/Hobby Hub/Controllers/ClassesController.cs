@@ -86,7 +86,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
             // A paid booking shows its receipt. A free booking has nothing to show here.
             var enrollmentId = await papers.FindEnrollmentAsync(id, accountId, cancellationToken);
             var receipt = enrollmentId is null ? null : await papers.BookingReceiptAsync(enrollmentId.Value, null, cancellationToken);
-            if (receipt is null) return LocalRedirect("/pages/profile/profile.html#myEnrollments");
+            if (receipt is null) return RedirectToAction("Profile", "Member", null, "myEnrollments");
             ViewData["Receipt"] = receipt;
             ViewData["EnrollmentId"] = enrollmentId;
             return View(activity);

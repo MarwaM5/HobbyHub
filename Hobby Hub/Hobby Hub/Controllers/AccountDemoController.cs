@@ -64,7 +64,7 @@ public class AccountDemoController(
         }
 
         var isAdmin = await users.IsInRoleAsync(user, AccountRoles.Admin);
-        return Redirect(isAdmin ? "/admin/dashboard/dashboard.html" : "/pages/dashboard/dashboard.html?u=1");
+        return Redirect(isAdmin ? "/admin/dashboard/dashboard.html" : "/Member/Dashboard");
     }
 
     [HttpGet("/pages/login/access-denied")]

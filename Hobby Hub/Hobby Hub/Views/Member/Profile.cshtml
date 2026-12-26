@@ -24,9 +24,9 @@
   <title>My Profile — HobbyHub</title>
   <meta name="description" content="Manage your HobbyHub profile, hobbies and bookings.">
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="/pages/profile/profile.css">
 </head>
-<body data-page="profile" data-root="../../" data-member-name="@Model.Name" data-member-email="@Model.Email">
+<body data-page="profile" data-root="/" data-member-name="@Model.Name" data-member-email="@Model.Email">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -127,7 +127,7 @@
                       {
                           <a class="hhBtn hhBtnPrimary" href="@Url.Action("LiveSession", "Classes", new { id = enrollment.ActivityId })">Join online</a>
                       }
-                      @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@enrollment.EnrollmentId">Receipt</a> }
+                      @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="@Url.Action("Receipt", "Member", new { id = enrollment.EnrollmentId })">Receipt</a> }
                       <a class="hhBtn hhBtnOutline" href="@Details(enrollment)">View</a>
                     </div>
                   </article>
@@ -156,7 +156,7 @@
                       <p><b class="pfName">You paid</b> <span>@(enrollment.PriceFils == 0 ? "Free" : $"JOD {enrollment.PriceFils / 1000m:0.000}")</span></p>
                     </div>
                     <div class="pfEnrollmentActions">
-                      @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@enrollment.EnrollmentId">Receipt</a> }
+                      @if (enrollment.PriceFils > 0) { <a class="hhBtn hhBtnOutline" href="@Url.Action("Receipt", "Member", new { id = enrollment.EnrollmentId })">Receipt</a> }
                       <a class="hhBtn hhBtnOutline" href="@Details(enrollment)">View</a>
                     </div>
                   </article>
@@ -200,6 +200,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/living-sky.js"></script>
-  <script src="profile.js"></script>
+  <script src="/pages/profile/profile.js"></script>
 </body>
 </html>

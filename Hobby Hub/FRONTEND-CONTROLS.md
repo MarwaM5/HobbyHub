@@ -193,7 +193,7 @@ button type=submit
 a data-route=privacy href=../../pages/privacy/privacy.html
 ~~~
 
-### /pages/dashboard/dashboard.html
+### /Member/Dashboard
 
 View: Views/Member/Dashboard.cshtml
 
@@ -388,7 +388,7 @@ a href=#children
 a href=#changes
 ~~~
 
-### /pages/profile/profile.html
+### /Member/Profile
 
 View: Views/Member/Profile.cshtml
 
@@ -692,7 +692,7 @@ No controls. Greeting by time of day and the living sky (living-sky.js). Links a
 
 ~~~text
 a href=${escape(buildUrl('classesBrowse', '?u=1'))}
-a href=${escape(buildUrl('profile', '?u=1'))}
+a href=${escape(buildUrl('profile'))}
 button id=quizStart
 input type=${q.type === 'multi' ? 'checkbox' : 'radio'} name=${escape(q.id)}
 form id=discoveryForm

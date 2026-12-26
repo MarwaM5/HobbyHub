@@ -18,7 +18,7 @@ public class ChangePasswordController(UserManager<ApplicationUser> users,
         var user = await users.GetUserAsync(User);
         if (user?.MustChangePassword != true)
         {
-            return Redirect("/pages/dashboard/dashboard.html");
+            return RedirectToAction("Dashboard", "Member");
         }
 
         return View(new ChangePasswordViewModel());
@@ -31,7 +31,7 @@ public class ChangePasswordController(UserManager<ApplicationUser> users,
         var user = await users.GetUserAsync(User);
         if (user?.MustChangePassword != true)
         {
-            return Redirect("/pages/dashboard/dashboard.html");
+            return RedirectToAction("Dashboard", "Member");
         }
 
         if (!ModelState.IsValid)
@@ -58,6 +58,6 @@ public class ChangePasswordController(UserManager<ApplicationUser> users,
         }
 
         await signIn.RefreshSignInAsync(user);
-        return Redirect("/pages/dashboard/dashboard.html");
+        return RedirectToAction("Dashboard", "Member");
     }
 }

@@ -12,7 +12,7 @@
   @await Html.PartialAsync("~/Views/Shared/_LanguageWorkspace.cshtml")
   <link rel="stylesheet" href="/shared/css/payment.css">
 </head>
-<body data-page="profile" data-root="../../../">
+<body data-page="profile" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -20,7 +20,7 @@
       <div id="hhUserHeaderSlot"></div>
       <main data-section="profile">
         <div class="invoiceBar"><div class="myWrap">
-          <a class="hhBtn hhBtnOutline" href="/pages/profile/profile.html#myEnrollments">Back to my bookings</a>
+          <a class="hhBtn hhBtnOutline" href="/Member/Profile#myEnrollments">Back to my bookings</a>
           <button type="button" class="hhBtn hhBtnPrimary" onclick="print()">Print or save as PDF</button>
         </div></div>
         <div class="deskTop">@await Html.PartialAsync("~/Views/Shared/Payment/_Paper.cshtml", Model)</div>

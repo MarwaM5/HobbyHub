@@ -70,4 +70,13 @@ public class LegacyUrlsController : Controller
 
     [HttpGet("/pages/ai/aiGenerator/aiGenerator.html")]
     public IActionResult IdeaGenerator() => RedirectToAction("IdeaGenerator", "Journey");
+
+    [HttpGet("/pages/dashboard/dashboard.html")]
+    public IActionResult Dashboard() => RedirectToAction("Dashboard", "Member");
+
+    [HttpGet("/pages/profile/profile.html")]
+    public IActionResult Profile() => RedirectToAction("Profile", "Member");
+
+    [HttpGet("/pages/profile/receipts/{id:int}")]
+    public IActionResult Receipt(int id) => RedirectToAction("Receipt", "Member", new { id });
 }

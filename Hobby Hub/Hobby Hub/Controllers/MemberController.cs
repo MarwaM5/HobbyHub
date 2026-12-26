@@ -42,25 +42,28 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
         return ProfilePhotoStorage.Send(this, path);
     }
 
-    [HttpGet("/pages/dashboard/dashboard.html")]
+    // No address is written here, so the default route in Program.cs opens it: /Member/Dashboard, /Member/Profile and /Member/Receipt/5.
+    [HttpGet]
     public async Task<IActionResult> Dashboard(CancellationToken cancellationToken) => View(await overview.GetAsync(User, cancellationToken));
 
-    [HttpGet("/pages/profile/profile.html")]
+    [HttpGet]
     public async Task<IActionResult> Profile(CancellationToken cancellationToken) => View(await overview.GetAsync(User, cancellationToken));
 
     // The printable receipt of the member's own paid booking.
     [Authorize(Roles = AccountRoles.User)]
-    [HttpGet("/pages/profile/receipts/{enrollmentId:int}")]
-    public async Task<IActionResult> Receipt(int enrollmentId, [FromServices] InvoicePaperService papers, CancellationToken token)
+    [HttpGet]
+    public async Task<IActionResult> Receipt(int id, [FromServices] InvoicePaperService papers, CancellationToken token)
     {
         var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var userId = await database.UserProfiles.Where(profile => profile.IdentityUserId == accountId)
             .Select(profile => (int?)profile.UserId).SingleOrDefaultAsync(token);
         if (userId is null) return NotFound();
-        var paper = await papers.BookingReceiptAsync(enrollmentId, userId, token);
+        var paper = await papers.BookingReceiptAsync(id, userId, token);
         return paper is null ? NotFound() : View("Receipt", paper);
     }
 
+    // A page that was open before the change still sends the form to the old address.
+    [HttpPost("/Member/Profile")]
     [HttpPost("/pages/profile/profile.html")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(3 * 1024 * 1024)]

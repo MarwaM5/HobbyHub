@@ -26,9 +26,9 @@
   <title>Dashboard — HobbyHub</title>
   <meta name="description" content="Your HobbyHub overview: discover hobbies, continue learning and keep growing.">
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="memberDashboard.css">
+  <link rel="stylesheet" href="/pages/dashboard/memberDashboard.css">
 </head>
-<body data-page="dashboard" data-root="../../" data-member-name="@Model.Name" data-member-email="@Model.Email">
+<body data-page="dashboard" data-root="/" data-member-name="@Model.Name" data-member-email="@Model.Email">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -69,7 +69,7 @@
             <div class="myIslands" data-count="@hobbies.Count">
               @foreach (var hobby in hobbies)
               {
-                  <a class="myIsland" href="@(hobby.HasCommunity ? Url.Action("Feed", "Communities", new { id = hobby.Slug }) : "../profile/profile.html?u=1")">
+                  <a class="myIsland" href="@(hobby.HasCommunity ? Url.Action("Feed", "Communities", new { id = hobby.Slug }) : Url.Action("Profile", "Member"))">
                     <img src="/animation/assets/home/island-@(Island(hobby.CategoryIcon, hobby.CategorySlug)).webp" alt="" width="512" height="512">
                     <span>@hobby.Name</span>
                   </a>
@@ -185,7 +185,7 @@
   </div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
-  <script src="dashboard.js"></script>
+  <script src="/pages/dashboard/dashboard.js"></script>
   <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>
