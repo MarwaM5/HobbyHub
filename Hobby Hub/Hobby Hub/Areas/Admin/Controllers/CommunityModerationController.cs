@@ -1,5 +1,6 @@
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Communities;
 using Hobby_Hub.ViewModels.Communities;
 using Microsoft.AspNetCore.Authorization;
@@ -20,12 +21,23 @@ public class CommunityModerationController(ApplicationDbContext database, Commun
         {
             id = item.CommunityId, item.Name, slug = item.Hobby.Slug, hobby = item.Hobby.Name, category = item.Hobby.Category.Name, item.Status, item.Description,
             members = database.CommunityMemberships.Count(row => row.CommunityId == item.CommunityId),
-            posts = database.CommunityPosts.Count(row => row.CommunityId == item.CommunityId)
+            posts = database.CommunityPosts.Count(row => row.CommunityId == item.CommunityId && row.Status != "Removed")
         }).ToListAsync(token));
 
     [HttpGet("/admin/community-records/{id:int}/posts")]
     public async Task<IActionResult> Posts(int id, CancellationToken token) =>
         Json(await communities.ModerationAsync(id, token));
+
+    [HttpGet("/admin/community-posts/{id:int}/photo")]
+    [HttpGet("/admin/community-replies/{id:int}/photo")]
+    public async Task<IActionResult> Photo(int id, CancellationToken token)
+    {
+        var imageFile = Request.Path.StartsWithSegments("/admin/community-replies")
+            ? await database.CommunityPostReplies.Where(item => item.ReplyId == id).Select(item => item.ImageFile).SingleOrDefaultAsync(token)
+            : await database.CommunityPosts.Where(item => item.PostId == id).Select(item => item.ImageFile).SingleOrDefaultAsync(token);
+        var path = CommunityPhotoStorage.ExistingPath(imageFile);
+        return path is null ? NotFound() : ProfilePhotoStorage.Send(this, path);
+    }
 
     [HttpPost("/admin/community-records/{id:int}/details")]
     [ValidateAntiForgeryToken]
@@ -59,10 +71,11 @@ public class CommunityModerationController(ApplicationDbContext database, Commun
     {
         if (input is null || !ModelState.IsValid) return BadRequest();
         var status = input.Visible ? "Visible" : "Hidden";
+        // What a member deleted stays deleted.
         var count = Request.Path.StartsWithSegments("/admin/community-replies")
-            ? await database.CommunityPostReplies.Where(item => item.ReplyId == id)
+            ? await database.CommunityPostReplies.Where(item => item.ReplyId == id && item.Status != "Removed")
                 .ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, status), token)
-            : await database.CommunityPosts.Where(item => item.PostId == id)
+            : await database.CommunityPosts.Where(item => item.PostId == id && item.Status != "Removed")
                 .ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, status), token);
         return count == 0 ? NotFound() : NoContent();
     }

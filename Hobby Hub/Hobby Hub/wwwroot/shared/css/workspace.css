@@ -1675,6 +1675,16 @@ a {
 .posts small {
   color: var(--hhMuted);
 }
+.posts .postPhoto {
+  width: fit-content;
+  margin-top: 8px;
+}
+.postPhoto img {
+  display: block;
+  max-width: 160px;
+  max-height: 120px;
+  border-radius: 12px;
+}
 .review .hhBtn,
 .posts .hhBtn {
   flex: none;

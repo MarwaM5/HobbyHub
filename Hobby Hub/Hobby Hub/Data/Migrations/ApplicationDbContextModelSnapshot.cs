@@ -595,6 +595,11 @@ namespace Hobby_Hub.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<string>("ImageFile")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -614,7 +619,7 @@ namespace Hobby_Hub.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_CommunityPosts_BodyLength", "LEN(LTRIM(RTRIM(Body))) BETWEEN 1 AND 500");
 
-                            t.HasCheckConstraint("CK_CommunityPosts_Status", "Status IN ('Visible','Hidden')");
+                            t.HasCheckConstraint("CK_CommunityPosts_Status", "Status IN ('Visible','Hidden','Removed')");
                         });
                 });
 
@@ -639,6 +644,11 @@ namespace Hobby_Hub.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<string>("ImageFile")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
                     b.Property<int>("PostId")
                         .HasColumnType("int");
 
@@ -658,7 +668,7 @@ namespace Hobby_Hub.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_CommunityPostReplies_BodyLength", "LEN(LTRIM(RTRIM(Body))) BETWEEN 1 AND 500");
 
-                            t.HasCheckConstraint("CK_CommunityPostReplies_Status", "Status IN ('Visible','Hidden')");
+                            t.HasCheckConstraint("CK_CommunityPostReplies_Status", "Status IN ('Visible','Hidden','Removed')");
                         });
                 });
 
@@ -675,11 +685,22 @@ namespace Hobby_Hub.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("Helpful");
+
                     b.HasKey("ReplyId", "UserId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("CommunityReplyReactions", (string)null);
+                    b.ToTable("CommunityReplyReactions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CommunityReplyReactions_Kind", "Kind IN ('Love','Clap','Laugh','Helpful','Fire')");
+                        });
                 });
 
             modelBuilder.Entity("Hobby_Hub.Models.ContactMessage", b =>
@@ -1701,11 +1722,22 @@ namespace Hobby_Hub.Data.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("Helpful");
+
                     b.HasKey("PostId", "UserId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("PostReactions", (string)null);
+                    b.ToTable("PostReactions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PostReactions_Kind", "Kind IN ('Love','Clap','Laugh','Helpful','Fire')");
+                        });
                 });
 
             modelBuilder.Entity("Hobby_Hub.Models.PracticeSession", b =>

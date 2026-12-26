@@ -19,9 +19,15 @@
     say(message);
   }
 
-  // One post or reply with its own button.
-  const line = (item, kind) => `<div class="${kind === 'replies' ? 'isReply' : ''}"><span><strong>${escapeHtml(item.author)}</strong><small class="asWritten">${escapeHtml(item.body)}</small></span>
-    <button type="button" class="hhBtn isSoft" data-kind="${kind}" data-item="${item.id}" data-shown="${isShown(item)}" aria-label="${isShown(item) ? 'Hide' : 'Show'} the ${kind === 'posts' ? 'post' : 'reply'} from ${escapeHtml(item.author)}">${label(kind, isShown(item))}</button></div>`;
+  // One post or reply with its photo and its own button. What a member deleted has no button.
+  const line = (item, kind) => {
+    const name = kind === 'posts' ? 'post' : 'reply', shown = isShown(item);
+    const photo = item.hasPhoto ? `<a class="postPhoto" href="/admin/community-${kind}/${item.id}/photo" target="_blank" rel="noopener" aria-label="Open the photo"><img src="/admin/community-${kind}/${item.id}/photo" alt="" loading="lazy"></a>` : '';
+    const action = item.status === 'Removed'
+      ? '<small>Deleted by the member</small>'
+      : `<button type="button" class="hhBtn isSoft" data-kind="${kind}" data-item="${item.id}" data-shown="${shown}" aria-label="${shown ? 'Hide' : 'Show'} the ${name} from ${escapeHtml(item.author)}">${label(kind, shown)}</button>`;
+    return `<div class="${kind === 'replies' ? 'isReply' : ''}"><span><strong>${escapeHtml(item.author)}</strong><small class="asWritten">${escapeHtml(item.body)}</small>${photo}</span>${action}</div>`;
+  };
   const label = (kind, shown) => (shown ? 'Hide ' : 'Show ') + (kind === 'posts' ? 'post' : 'reply');
 
   async function open(group) {
