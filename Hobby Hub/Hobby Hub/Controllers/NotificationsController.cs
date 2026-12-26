@@ -76,7 +76,7 @@ public class NotificationsController(ApplicationDbContext database) : Controller
 
         if (User.IsInRole(AccountRoles.Admin))
         {
-            back = "/admin/dashboard/dashboard.html";
+            back = "/admin/dashboard";
             await AddAsync(from message in database.ContactMessages
                 select new NotificationEntry { Id = message.MessageId, At = message.SubmittedAt,
                     Title = "New message", Detail = message.SubjectOrTopic == "General" ? message.SenderName : message.SubjectOrTopic, Url = "/admin/messages" });

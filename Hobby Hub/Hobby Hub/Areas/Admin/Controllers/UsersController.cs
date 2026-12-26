@@ -14,7 +14,7 @@ namespace Hobby_Hub.Areas.Admin.Controllers;
 public class UsersController(ApplicationDbContext database, UserManager<ApplicationUser> users,
     AdminAccountService accounts, MemberAccountStatusService accountStatus, IConfiguration configuration) : Controller
 {
-    [HttpGet("/admin/users/users.html")]
+    [HttpGet("/admin/users")]
     public IActionResult Index() => View("~/Areas/Admin/Views/Pages/Users.cshtml");
 
     [HttpGet("/admin/users/accounts")]

@@ -12,7 +12,7 @@
 }
 @await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Payments", "What members paid, and where each dinar goes."))
 <div class="myWrap myBody" id="payments" data-tab="@tab">
-    @await Html.PartialAsync("~/Views/Shared/Workspace/_Tabs.cshtml", new WorkspaceTabs("/admin/payments/payments.html", tab, new("payouts", "Money for organizers"), new("receipts", "Publishing fees"), new("payments", "Member bookings")))
+    @await Html.PartialAsync("~/Views/Shared/Workspace/_Tabs.cshtml", new WorkspaceTabs("/admin/payments", tab, new("payouts", "Money for organizers"), new("receipts", "Publishing fees"), new("payments", "Member bookings")))
     <div class="grid">
         <section class="myPanel s12">
             <div class="panelHead isTop">

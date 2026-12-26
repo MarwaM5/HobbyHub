@@ -19,7 +19,7 @@ public class PagesController(ApplicationDbContext database, WorkspaceActivitySer
     WorkspaceStatisticsService statistics, OrganizerSettlementService settlements, InvoicePaperService papers,
     ActivityPreviewClock clock) : Controller
 {
-    [HttpGet("/admin/dashboard/dashboard.html")]
+    [HttpGet("/admin/dashboard")]
     public async Task<IActionResult> Dashboard(string? tab, int? request, CancellationToken token)
     {
         // Saved links of the old inbox still open the right page.
@@ -47,23 +47,23 @@ public class PagesController(ApplicationDbContext database, WorkspaceActivitySer
     [HttpGet("/admin/messages")]
     public IActionResult Messages() => View();
 
-    [HttpGet("/admin/activities/activities.html")]
+    [HttpGet("/admin/activities")]
     public async Task<IActionResult> Activities(string? tab, string? view, int? activity, CancellationToken token)
     {
-        if (tab == "organizers") return Redirect("/admin/users/users.html?tab=organizers");
+        if (tab == "organizers") return Redirect("/admin/users?tab=organizers");
         var rows = await activities.ReadAsync(null, token);
         var linked = rows.FirstOrDefault(row => row.ActivityId == activity);
         if (linked is not null) return Redirect($"/admin/requests/{linked.RequestId}");
         return View(new AdminActivitiesPage(rows, view is "open" or "finished" ? view : "all"));
     }
 
-    [HttpGet("/admin/catalog/catalog.html")]
+    [HttpGet("/admin/catalog")]
     public IActionResult Catalog() => View();
 
-    [HttpGet("/admin/communities/communities.html")]
+    [HttpGet("/admin/communities")]
     public IActionResult Communities() => View();
 
-    [HttpGet("/admin/payments/payments.html")]
+    [HttpGet("/admin/payments")]
     public IActionResult Payments() => View();
 
     [HttpGet("/admin/payments/payout/{activityId:int}")]
@@ -84,12 +84,12 @@ public class PagesController(ApplicationDbContext database, WorkspaceActivitySer
             _ => await papers.BookingReceiptAsync(id, null, token)
         };
         if (paper is null) return NotFound();
-        ViewData["Back"] = "/admin/payments/payments.html?tab=" +
+        ViewData["Back"] = "/admin/payments?tab=" +
             (kind == "fee" ? "receipts" : kind == "payout" ? "payouts" : "payments");
         return View("~/Views/Shared/InvoicePaper.cshtml", paper);
     }
 
-    [HttpGet("/admin/settings/settings.html")]
+    [HttpGet("/admin/settings")]
     public IActionResult Settings() => View();
 
     [HttpGet("/admin/prices")]

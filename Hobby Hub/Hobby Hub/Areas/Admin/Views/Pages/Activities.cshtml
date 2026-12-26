@@ -19,7 +19,7 @@
             <nav class="myChips" aria-label="Show">
                 @foreach (var (key, label) in filters)
                 {
-                    <a class="myChip" href="/admin/activities/activities.html@(key == "all" ? "" : "?view=" + key)" aria-current="@(key == Model.Filter ? "true" : null)"><span>@label</span> · @Model.Activities.Count(row => AdminActivitiesPage.Matches(row, key))</a>
+                    <a class="myChip" href="/admin/activities@(key == "all" ? "" : "?view=" + key)" aria-current="@(key == Model.Filter ? "true" : null)"><span>@label</span> · @Model.Activities.Count(row => AdminActivitiesPage.Matches(row, key))</a>
                 }
             </nav>
         </div>

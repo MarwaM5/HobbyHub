@@ -7,7 +7,7 @@
     var isAdmin = User.IsInRole(AccountRoles.Admin);
     var isOrganizer = User.IsInRole(AccountRoles.Organizer);
     var accountType = isAdmin ? "an admin" : isOrganizer ? "an organizer" : "a member";
-    var workspace = isAdmin ? "/admin/dashboard/dashboard.html" : isOrganizer ? "/organizer" : "/Member/Dashboard";
+    var workspace = isAdmin ? "/admin/dashboard" : isOrganizer ? "/organizer" : "/Member/Dashboard";
     var returnUrl = ViewData["ReturnUrl"] as string;
 }<!DOCTYPE html>
 <html lang="en">

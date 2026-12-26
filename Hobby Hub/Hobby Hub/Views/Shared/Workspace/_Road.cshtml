@@ -21,7 +21,7 @@
                 }
                 @if (rows.Count > 3)
                 {
-                    <a class="more" href="@(admin ? (stage == 4 ? "/admin/activities/activities.html" : "/admin/requests") : "/organizer/activities")" aria-label="@(rows.Count - 3) more: @name">+@(rows.Count - 3)</a>
+                    <a class="more" href="@(admin ? (stage == 4 ? "/admin/activities" : "/admin/requests") : "/organizer/activities")" aria-label="@(rows.Count - 3) more: @name">+@(rows.Count - 3)</a>
                 }
             </div>
             <span class="dot">@(stage + 1)</span><strong>@name</strong><small><span>@who[stage]</span> · @rows.Count</small>

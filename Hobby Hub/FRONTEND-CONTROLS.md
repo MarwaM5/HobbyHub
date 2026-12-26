@@ -4,49 +4,49 @@ Extracted from the migrated views and local frontend scripts. Templates and even
 
 ## Product route mapping
 
-### /admin/activities/activities.html
+### /admin/activities
 
 View: Areas/Admin/Views/Pages/Activities.cshtml
 
 ~~~text
 ~~~
 
-### /admin/catalog/catalog.html
+### /admin/catalog
 
 View: Areas/Admin/Views/Pages/Catalog.cshtml
 
 ~~~text
 ~~~
 
-### /admin/communities/communities.html
+### /admin/communities
 
 View: Areas/Admin/Views/Pages/Communities.cshtml
 
 ~~~text
 ~~~
 
-### /admin/dashboard/dashboard.html
+### /admin/dashboard
 
 View: Areas/Admin/Views/Pages/Dashboard.cshtml
 
 ~~~text
 ~~~
 
-### /admin/payments/payments.html
+### /admin/payments
 
 View: Areas/Admin/Views/Pages/Payments.cshtml
 
 ~~~text
 ~~~
 
-### /admin/settings/settings.html
+### /admin/settings
 
 View: Areas/Admin/Views/Pages/Settings.cshtml
 
 ~~~text
 ~~~
 
-### /admin/users/users.html
+### /admin/users
 
 View: Areas/Admin/Views/Pages/Users.cshtml
 
@@ -321,7 +321,7 @@ input id=forgotEmail type=email
 button type=submit
 ~~~
 
-### /pages/partner/partner.html
+### /organizer/activities/new
 
 View: Views/Public/Partner.cshtml
 

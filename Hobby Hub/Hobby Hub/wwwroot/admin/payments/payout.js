@@ -9,7 +9,7 @@
   if (!records) return;
   const item = records.settlements.find((row) => row.id === id);
   if (!item || !item.ready) {
-    order.innerHTML = '<h2>Nothing to pay yet</h2><p>An organizer is paid after the last session, when there are paid bookings.</p><a class="hhBtn isSoft" href="/admin/payments/payments.html">Back to payments</a>';
+    order.innerHTML = '<h2>Nothing to pay yet</h2><p>An organizer is paid after the last session, when there are paid bookings.</p><a class="hhBtn isSoft" href="/admin/payments">Back to payments</a>';
     find('#till').closest('section').hidden = true;
     return;
   }

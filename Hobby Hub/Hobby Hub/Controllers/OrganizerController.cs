@@ -407,7 +407,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         return RedirectToAction(nameof(Profile));
     }
 
-    [HttpGet("/pages/partner/partner.html")]
+    [HttpGet("/organizer/activities/new")]
     public async Task<IActionResult> NewActivity(CancellationToken token)
     {
         var organizer = await FindOrganizerAsync(token);

@@ -79,4 +79,28 @@ public class LegacyUrlsController : Controller
 
     [HttpGet("/pages/profile/receipts/{id:int}")]
     public IActionResult Receipt(int id) => RedirectToAction("Receipt", "Member", new { id });
+
+    [HttpGet("/admin/dashboard/dashboard.html")]
+    public IActionResult AdminDashboard(string? tab, string? request) => RedirectToAction("Dashboard", "Pages", new { area = "Admin", tab, request });
+
+    [HttpGet("/admin/activities/activities.html")]
+    public IActionResult AdminActivities(string? tab, string? view, string? activity) => RedirectToAction("Activities", "Pages", new { area = "Admin", tab, view, activity });
+
+    [HttpGet("/admin/catalog/catalog.html")]
+    public IActionResult AdminCatalog(string? tab) => RedirectToAction("Catalog", "Pages", new { area = "Admin", tab });
+
+    [HttpGet("/admin/communities/communities.html")]
+    public IActionResult AdminCommunities() => RedirectToAction("Communities", "Pages", new { area = "Admin" });
+
+    [HttpGet("/admin/payments/payments.html")]
+    public IActionResult AdminPayments(string? tab, string? activity) => RedirectToAction("Payments", "Pages", new { area = "Admin", tab, activity });
+
+    [HttpGet("/admin/settings/settings.html")]
+    public IActionResult AdminSettings(string? tab) => RedirectToAction("Settings", "Pages", new { area = "Admin", tab });
+
+    [HttpGet("/admin/users/users.html")]
+    public IActionResult AdminUsers(string? tab) => RedirectToAction("Index", "Users", new { area = "Admin", tab });
+
+    [HttpGet("/pages/partner/partner.html")]
+    public IActionResult NewActivity() => RedirectToAction("NewActivity", "Organizer");
 }

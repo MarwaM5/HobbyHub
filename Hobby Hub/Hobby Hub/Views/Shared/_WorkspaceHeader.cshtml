@@ -4,7 +4,7 @@
   <button class="plain onPhone" type="button" data-drawer aria-label="Open menu" aria-controls="side">
     <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#menu"></use></svg>
   </button>
-  <a class="topLogo onPhone" href="@(Model.IsAdmin ? "/admin/dashboard/dashboard.html" : "/organizer")" aria-label="HobbyHub, dashboard">
+  <a class="topLogo onPhone" href="@(Model.IsAdmin ? "/admin/dashboard" : "/organizer")" aria-label="HobbyHub, dashboard">
     <img src="/shared/assets/logo/logo-icon.svg" alt="">
   </a>
   <strong class="topTitle" aria-hidden="true">@ViewData["Title"]</strong>
