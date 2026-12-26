@@ -28,6 +28,8 @@ public class PictureCacheMiddleware(RequestDelegate next)
     {
         // A profile photo keeps its address when it changes, so the browser asks whether it is still the same.
         if (path.StartsWithSegments("/pages/profile/photo") || path.StartsWithSegments("/admin/users/photos")) return AskFirst;
+        // Photos and faces in a community: the browser asks each time, and the server checks the membership again.
+        if (path.StartsWithSegments("/communities") && (path.Value!.EndsWith("/photo") || path.Value.Contains("/avatars/"))) return AskFirst;
         // A new activity picture always gets a new address.
         if (path.StartsWithSegments("/activity-covers")) return OneDay;
         return PictureTypes.Contains(Path.GetExtension(path.Value)) ? OneDay : null;

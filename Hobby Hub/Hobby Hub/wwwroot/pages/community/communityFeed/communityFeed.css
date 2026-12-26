@@ -13,25 +13,93 @@
 .communityComposer { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 16px; padding: 24px; }
 :is(.composerAvatar, .postAvatar) { position: relative; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--tone) 18%, var(--hhSurface)); font-weight: 700; color: var(--tone); }
 .postAvatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.composerBody label { display: block; margin-bottom: 8px; }
-.composerFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-.composerFooter span { flex: 1 1 200px; font-size: .875rem; color: var(--hhMuted); }
-.composerFooter .hhBtn { margin-inline-start: auto; }
-.communityPostList { display: grid; gap: 16px; }
-.communityPostList > .communityPost { padding: 24px; scroll-margin-top: 104px; animation: skyWords .6s calc(min(var(--i, 0), 9) * 45ms) var(--ease) backwards; }
+.composerBody > label { display: block; margin: 8px 0 12px; font-family: var(--fontDisplay); font-size: 1.375rem; font-weight: 600; line-height: 1.3; }
+.composerStarters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.composerStarters button { min-height: 44px; padding: 4px 14px; border: 1px dashed color-mix(in srgb, var(--tone) 55%, transparent); border-radius: 999px; background: none; font-size: .875rem; color: var(--tone); transition: background .2s; }
+.composerStarters button:hover { background: color-mix(in srgb, var(--tone) 12%, transparent); }
+.composerFooter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 16px; }
+.composerNote { flex: 1 1 160px; font-size: .875rem; color: var(--hhMuted); }
+.composerPhoto { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.isOutside :is(.composerStarters, .composerPhoto, .myHead) { display: none; }
+:is(.composerPhoto, label.feedIconButton):focus-within { outline: 3px solid var(--hhGold); outline-offset: 2px; }
+.photoPreview:not([hidden]) { position: relative; flex-basis: 100%; width: fit-content; margin-top: 12px; }
+.photoPreview img { display: block; max-width: 100%; max-height: 220px; border-radius: 16px; }
+.photoPreview button { position: absolute; top: 8px; inset-inline-end: 8px; background: rgba(20, 14, 10, .72); font-size: 1.5rem; line-height: 1; color: #fff; }
+.feedIconButton { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--hhMuted); cursor: pointer; transition: background .2s, color .2s; }
+.feedIconButton:hover { background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); }
+
+/* A post */
+.communityPostList { display: grid; gap: 20px; }
+.communityPost { padding: 24px 24px 16px; scroll-margin-top: 104px; animation: skyWords .6s var(--ease) backwards; }
+.communityPost.isWanted { border-color: var(--tone); }
 .communityPostHead { display: flex; align-items: center; gap: 12px; }
-.postAuthor { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.postAuthor small { font-size: .875rem; color: var(--hhMuted); }
-.communityPost > p { margin: 14px 0; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
-.communityPostFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.postReplyCount { font-size: .875rem; color: var(--hhMuted); }
-.postLikeButton { min-height: 44px; margin-inline-start: auto; padding: 0 18px; border: 1px solid var(--hhBorder); border-radius: 999px; background: transparent; font-weight: 600; color: var(--hhText); transition: background .25s, border-color .25s; }
-.postLikeButton:hover { border-color: var(--tone); }
-.postLikeButton.isLiked { border-color: transparent; background: color-mix(in srgb, var(--tone) 18%, transparent); color: var(--tone); }
-.communityPost details { margin-top: 12px; border-top: 1px solid var(--hhBorder); }
-.communityPost summary { min-height: 44px; padding-top: 14px; font-weight: 600; color: var(--hhPrimary); cursor: pointer; }
-.communityPost details .communityPost { margin: 12px 0; padding-inline-start: 18px; border-inline-start: 3px solid color-mix(in srgb, var(--tone) 40%, transparent); }
-.communityPost form { margin-top: 16px; }
+.postAuthor { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.postAuthor small, .postReplyCount, .chatFoot small { font-size: .875rem; color: var(--hhMuted); }
+.postText { margin: 14px 0; font-size: 1.0625rem; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+.feedPhoto { display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--tone) 12%, var(--hhSurface)); cursor: zoom-in; }
+.feedPhoto img { display: block; width: 100%; max-height: 520px; object-fit: cover; transition: scale .5s var(--ease); }
+.feedPhoto:hover img { scale: 1.02; }
+.communityPostFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.postReplyCount { flex: none; }
+
+/* Reactions */
+.reactionRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.reactionChip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--hhBorder); border-radius: 999px; background: none; color: var(--hhText); transition: border-color .2s, background .2s, transform .2s var(--ease); }
+.reactionChip span { font-size: 1.125rem; line-height: 1; }
+.reactionChip:hover { border-color: var(--tone); transform: translateY(-1px); }
+.reactionChip.isMine { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, transparent); }
+.reactionAdd { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--hhMuted); }
+.reactionAdd:is(:hover, [aria-expanded='true']) { background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); }
+.communityFeedPage { position: relative; }
+.reactionChoices { position: absolute; z-index: 5; display: flex; gap: 2px; padding: 6px; border: 1px solid var(--hhBorder); border-radius: 999px; background: var(--hhSurface); box-shadow: 0 14px 40px rgba(20, 14, 10, .28); }
+.reactionChoices[hidden] { display: none; }
+.reactionChoices button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; font-size: 1.625rem; line-height: 1; transition: scale .2s var(--ease), background .2s; animation: reactionIn .3s calc(var(--i) * 35ms) var(--ease) backwards; }
+.reactionChoices button:is(:hover, :focus-visible) { scale: 1.22; }
+.reactionChoices button[aria-pressed='true'] { background: color-mix(in srgb, var(--tone) 22%, transparent); }
+@keyframes reactionIn { from { opacity: 0; transform: translateY(10px) scale(.6); } }
+
+/* The replies are a small chat */
+.chat { display: grid; gap: 14px; margin: 12px 0 0; padding: 18px 0 0; border-top: 1px solid var(--hhBorder); list-style: none; }
+.chat:empty { display: none; }
+.chatLine { display: flex; align-items: flex-start; gap: 10px; max-width: 88%; }
+.chatLine.isMine { justify-self: end; }
+.chatLine .postAvatar { flex: none; width: 36px; height: 36px; font-size: .875rem; }
+.chatWords { min-width: 0; }
+.chatBubble { width: fit-content; max-width: 100%; padding: 10px 16px; border-radius: 20px; border-start-start-radius: 6px; background: color-mix(in srgb, var(--hhText) 7%, var(--hhSurface)); }
+.isMine > .chatWords > .chatBubble { margin-inline-start: auto; border-start-start-radius: 20px; border-start-end-radius: 6px; background: color-mix(in srgb, var(--tone) 20%, var(--hhSurface)); }
+.chatBubble strong { font-size: .875rem; color: var(--tone); overflow-wrap: anywhere; }
+.chatBubble p { line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.chatBubble .feedPhoto { width: auto; margin: 6px 0 8px; border-radius: 14px; }
+.chatBubble .feedPhoto img { width: auto; max-width: 100%; max-height: 280px; }
+.chatFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; padding-inline: 8px; }
+.isMine .chatFoot { justify-content: flex-end; }
+.chatFoot .reactionChip { min-height: 44px; padding: 0 10px; font-size: .875rem; }
+.chatFoot svg { width: 19px; height: 19px; }
+.chatMore { justify-self: center; }
+.chatMore button { min-height: 44px; padding: 0 16px; border: 0; background: none; font-weight: 600; color: var(--tone); }
+.chatForm { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; margin-top: 14px; }
+[data-section] .communityPost .chatForm textarea { flex: 1; width: auto; min-width: 0; min-height: 46px; padding: 10px 18px; border-radius: 24px; line-height: 1.5; resize: none; }
+.chatForm .photoPreview { margin: 0 0 8px; }
+.chatSend { color: var(--tone); }
+[dir='rtl'] .chatSend svg { transform: scaleX(-1); }
+
+/* The faces at the top */
+.feedPeople { display: flex; align-items: center; gap: 12px; }
+.feedFaces { display: flex; padding-inline-start: 10px; }
+.feedFaces .postAvatar { width: 38px; height: 38px; margin-inline-start: -10px; border: 2px solid #fffaf0; background: #f3e4f0; font-size: .875rem; color: #6d3768; }
+
+/* Windows */
+.communityDialog { width: min(420px, calc(100% - 32px)); margin: auto; padding: 32px; border: 0; border-radius: 24px; background: var(--hhSurface); text-align: center; color: var(--hhText); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+.communityDialog h2 { font-family: var(--fontDisplay); font-size: 1.5rem; font-weight: 600; }
+.communityDialog p { margin: 10px 0 24px; line-height: 1.6; }
+:is(.communityDialog, .communityPhotoView)::backdrop { background: rgba(20, 14, 10, .72); }
+.dialogButtons { display: flex; justify-content: center; gap: 12px; }
+.dialogDanger { background: var(--hhError); color: var(--hhOnPrimary); }
+.communityPhotoView { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: visible; border: 0; background: none; cursor: zoom-out; }
+.communityPhotoView img { display: block; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); border-radius: 16px; }
+.communityPhotoView .feedIconButton { position: absolute; top: 10px; inset-inline-end: 10px; background: rgba(20, 14, 10, .72); font-size: 1.75rem; line-height: 1; color: #fff; }
+
+/* The side column */
 .communityFeedAside { position: sticky; top: 104px; display: grid; gap: 24px; }
 .communityFeedAside p { margin-top: 8px; line-height: 1.6; }
 .communityFeedAside ul { display: grid; gap: 14px; margin: 18px 0 0; padding: 18px 0 0; border-top: 1px solid var(--hhBorder); list-style: none; }
@@ -39,18 +107,14 @@
 .communityFeedAside :is(li, a) span { font-size: .875rem; color: var(--hhMuted); }
 .feedRelated a { margin-top: 10px; padding: 12px 16px; border: 1px solid var(--hhBorder); border-radius: 12px; color: var(--hhText); transition: border-color .25s, transform .25s var(--ease); }
 .feedRelated a:hover { border-color: var(--tone); transform: translateY(-2px); }
-.communityNoticeOverlay { position: fixed; inset: 0; z-index: 1100; display: none; place-items: center; padding: 16px; background: rgba(20, 14, 10, .6); }
-.communityNoticeOverlay.isVisible { display: grid; }
-.communityNoticeDialog { position: relative; width: min(420px, 100%); padding: 36px 32px 32px; border-radius: 24px; background: var(--hhSurface); text-align: center; color: var(--hhText); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
-.communityNoticeDialog h2 { font-family: var(--fontDisplay); font-size: 1.5rem; font-weight: 600; }
-.communityNoticeText { margin: 10px 0 24px; color: var(--hhMuted); }
-.communityNoticeDialog .hhBtn { min-height: 48px; padding: 0 28px; }
-.communityNoticeClose { position: absolute; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; font-size: 1.5rem; color: var(--hhMuted); }
 @media (max-width: 991.98px) { .communityFeedLayout { grid-template-columns: minmax(0, 1fr); } .communityFeedAside { position: static; } }
 @media (max-width: 575.98px) {
   .feedHeroWords { padding: 24px 20px; }
   .communityFeedHero::after { background: linear-gradient(0deg, rgba(34, 22, 14, .92), rgba(34, 22, 14, .5)); }
   .communityComposer { grid-template-columns: minmax(0, 1fr); padding: 20px; }
   .composerAvatar { display: none; }
-  .communityPostList > .communityPost { padding: 20px; }
+  .communityPost { padding: 18px 16px 12px; }
+  .chatLine { max-width: 96%; }
+  .composerFooter .composerNote { order: 3; flex-basis: 100%; }
 }
+@media (prefers-reduced-motion: reduce) { .reactionChoices button, .communityPost { animation: none; } }

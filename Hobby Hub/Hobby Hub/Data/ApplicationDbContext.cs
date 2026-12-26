@@ -544,7 +544,7 @@ namespace Hobby_Hub.Data
             communityPost.ToTable("CommunityPosts", table =>
             {
                 table.HasCheckConstraint("CK_CommunityPosts_Status",
-                    "Status IN ('Visible','Hidden')");
+                    "Status IN ('Visible','Hidden','Removed')");
                 table.HasCheckConstraint("CK_CommunityPosts_BodyLength",
                     "LEN(LTRIM(RTRIM(Body))) BETWEEN 1 AND 500");
             });
@@ -559,6 +559,7 @@ namespace Hobby_Hub.Data
                 .HasForeignKey(x => x.AuthorUserId)
                 .OnDelete(DeleteBehavior.NoAction);
             communityPost.Property(x => x.Body).HasMaxLength(4000);
+            communityPost.Property(x => x.ImageFile).HasMaxLength(40).IsUnicode(false);
             communityPost.Property(x => x.Status).HasMaxLength(10).IsUnicode(false);
             communityPost.Property(x => x.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
             communityPost.Property(x => x.UpdatedAt).HasColumnType("datetime2(0)");
@@ -571,7 +572,7 @@ namespace Hobby_Hub.Data
             communityPostReply.ToTable("CommunityPostReplies", table =>
             {
                 table.HasCheckConstraint("CK_CommunityPostReplies_Status",
-                    "Status IN ('Visible','Hidden')");
+                    "Status IN ('Visible','Hidden','Removed')");
                 table.HasCheckConstraint("CK_CommunityPostReplies_BodyLength",
                     "LEN(LTRIM(RTRIM(Body))) BETWEEN 1 AND 500");
             });
@@ -586,6 +587,7 @@ namespace Hobby_Hub.Data
                 .HasForeignKey(x => x.AuthorUserId)
                 .OnDelete(DeleteBehavior.NoAction);
             communityPostReply.Property(x => x.Body).HasMaxLength(4000);
+            communityPostReply.Property(x => x.ImageFile).HasMaxLength(40).IsUnicode(false);
             communityPostReply.Property(x => x.Status).HasMaxLength(10).IsUnicode(false);
             communityPostReply.Property(x => x.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql("SYSUTCDATETIME()");
         }
@@ -594,7 +596,10 @@ namespace Hobby_Hub.Data
         {
             var postReaction = builder.Entity<PostReaction>();
 
-            postReaction.ToTable("PostReactions");
+            postReaction.ToTable("PostReactions", table =>
+                table.HasCheckConstraint("CK_PostReactions_Kind", "Kind IN ('Love','Clap','Laugh','Helpful','Fire')"));
+            // Reactions from before the other kinds existed stay Helpful.
+            postReaction.Property(x => x.Kind).HasMaxLength(10).IsUnicode(false).HasDefaultValue("Helpful");
 
             postReaction.HasOne<CommunityPost>()
                 .WithMany()
@@ -611,7 +616,9 @@ namespace Hobby_Hub.Data
         private static void ConfigureReplyReactions(ModelBuilder builder)
         {
             var reaction = builder.Entity<CommunityReplyReaction>();
-            reaction.ToTable("CommunityReplyReactions");
+            reaction.ToTable("CommunityReplyReactions", table =>
+                table.HasCheckConstraint("CK_CommunityReplyReactions_Kind", "Kind IN ('Love','Clap','Laugh','Helpful','Fire')"));
+            reaction.Property(item => item.Kind).HasMaxLength(10).IsUnicode(false).HasDefaultValue("Helpful");
             reaction.HasKey(item => new { item.ReplyId, item.UserId });
             reaction.HasOne<CommunityPostReply>().WithMany().HasForeignKey(item => item.ReplyId)
                 .OnDelete(DeleteBehavior.NoAction);

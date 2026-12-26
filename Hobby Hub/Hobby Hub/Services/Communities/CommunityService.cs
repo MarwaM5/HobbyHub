@@ -32,8 +32,19 @@ public class CommunityService(ApplicationDbContext database)
             where communityRow.Hobby.Slug == slug && database.CommunityMemberships.Any(membership =>
                 membership.CommunityId == communityRow.CommunityId && membership.UserId == memberId)
             select post, memberId, moderation: false, token);
-        return new CommunityFeed(community, posts);
+        var people = community.Joined ? await PeopleAsync(slug, token) : [];
+        return new CommunityFeed(community, people, posts);
     }
+
+    // The newest members, for the faces at the top of the page.
+    private Task<List<CommunityPerson>> PeopleAsync(string slug, CancellationToken token) =>
+        (from membership in database.CommunityMemberships.AsNoTracking()
+         join community in ActiveCommunities() on membership.CommunityId equals community.CommunityId
+         join person in database.UserProfiles on membership.UserId equals person.UserId
+         where community.Hobby.Slug == slug
+         orderby membership.JoinedAt descending, membership.UserId descending
+         select new CommunityPerson(person.FullName, person.ProfileImage != null ? person.UserId : null))
+        .Take(6).ToListAsync(token);
 
     public Task<CommunityCard?> CardAsync(string slug, int memberId, CancellationToken token) =>
         Cards(memberId, slug).SingleOrDefaultAsync(token);
@@ -63,26 +74,26 @@ public class CommunityService(ApplicationDbContext database)
         return true;
     }
 
-    public async Task<int> WriteAsync(string slug, int memberId, int? postId, string body, CancellationToken token)
+    public async Task<int> WriteAsync(string slug, int memberId, int? postId, string body, string? imageFile,
+        CancellationToken token)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
-        var communityId = await FindActiveIdAsync(slug, token);
-        if (communityId is null) return 404;
-        if (!await HasMembershipAsync(communityId.Value, memberId, token)) return 403;
+        var (communityId, problem) = await OpenForMemberAsync(slug, memberId, token);
+        if (problem is not null) return problem.Value;
 
         if (postId is { } parentId)
         {
-            if (!await VisiblePostAsync(communityId.Value, parentId, token)) return 404;
+            if (!await VisiblePostAsync(communityId, parentId, token)) return 404;
             database.CommunityPostReplies.Add(new CommunityPostReply
             {
-                PostId = parentId, AuthorUserId = memberId, Body = body, Status = "Visible"
+                PostId = parentId, AuthorUserId = memberId, Body = body, ImageFile = imageFile, Status = "Visible"
             });
         }
         else
         {
             database.CommunityPosts.Add(new CommunityPost
             {
-                CommunityId = communityId.Value, AuthorUserId = memberId, Body = body, Status = "Visible"
+                CommunityId = communityId, AuthorUserId = memberId, Body = body, ImageFile = imageFile, Status = "Visible"
             });
         }
         await database.SaveChangesAsync(token);
@@ -90,45 +101,109 @@ public class CommunityService(ApplicationDbContext database)
         return 204;
     }
 
-    public async Task<int> SetHelpfulAsync(string slug, int memberId, int postId, bool helpful, CancellationToken token)
+    // Each member has one reaction to a post. Choosing another kind replaces it, and null takes it back.
+    public async Task<int> ReactToPostAsync(string slug, int memberId, int postId, string? kind, CancellationToken token)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
-        var communityId = await FindActiveIdAsync(slug, token);
-        if (communityId is null) return 404;
-        if (!await HasMembershipAsync(communityId.Value, memberId, token)) return 403;
-        if (!await VisiblePostAsync(communityId.Value, postId, token)) return 404;
+        var (communityId, problem) = await OpenForMemberAsync(slug, memberId, token);
+        if (problem is not null) return problem.Value;
+        if (!await VisiblePostAsync(communityId, postId, token)) return 404;
 
         var reaction = await database.PostReactions.FindAsync([postId, memberId], token);
-        if (helpful && reaction is null)
-            database.PostReactions.Add(new PostReaction { PostId = postId, UserId = memberId });
-        else if (!helpful && reaction is not null)
-            database.PostReactions.Remove(reaction);
+        if (kind is null)
+        {
+            if (reaction is not null) database.PostReactions.Remove(reaction);
+        }
+        else if (reaction is null)
+            database.PostReactions.Add(new PostReaction { PostId = postId, UserId = memberId, Kind = kind });
+        else
+            reaction.Kind = kind;
+
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return 204;
     }
 
-    public async Task<int> SetReplyHelpfulAsync(string slug, int memberId, int postId, int replyId,
-        bool helpful, CancellationToken token)
+    public async Task<int> ReactToReplyAsync(string slug, int memberId, int postId, int replyId, string? kind,
+        CancellationToken token)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
-        var communityId = await FindActiveIdAsync(slug, token);
-        if (communityId is null) return 404;
-        if (!await HasMembershipAsync(communityId.Value, memberId, token)) return 403;
-        if (!await VisiblePostAsync(communityId.Value, postId, token) ||
+        var (communityId, problem) = await OpenForMemberAsync(slug, memberId, token);
+        if (problem is not null) return problem.Value;
+        if (!await VisiblePostAsync(communityId, postId, token) ||
             !await database.CommunityPostReplies.AnyAsync(reply =>
                 reply.ReplyId == replyId && reply.PostId == postId && reply.Status == "Visible", token))
             return 404;
 
         var reaction = await database.CommunityReplyReactions.FindAsync([replyId, memberId], token);
-        if (helpful && reaction is null)
-            database.CommunityReplyReactions.Add(new CommunityReplyReaction { ReplyId = replyId, UserId = memberId });
-        else if (!helpful && reaction is not null)
-            database.CommunityReplyReactions.Remove(reaction);
+        if (kind is null)
+        {
+            if (reaction is not null) database.CommunityReplyReactions.Remove(reaction);
+        }
+        else if (reaction is null)
+            database.CommunityReplyReactions.Add(new CommunityReplyReaction { ReplyId = replyId, UserId = memberId, Kind = kind });
+        else
+            reaction.Kind = kind;
 
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return 204;
+    }
+
+    // A member deletes their own post or reply. The row stays as history with the status Removed, and nobody sees it
+    // on the site again. The photo file is deleted for real.
+    public async Task<int> RemoveAsync(string slug, int memberId, int postId, int? replyId, CancellationToken token)
+    {
+        var post = await (from item in database.CommunityPosts
+                          join community in ActiveCommunities() on item.CommunityId equals community.CommunityId
+                          where item.PostId == postId && item.Status == "Visible" && community.Hobby.Slug == slug
+                          select item).SingleOrDefaultAsync(token);
+        if (post is null) return 404;
+
+        var photos = new List<string?>();
+        if (replyId is { } id)
+        {
+            var reply = await database.CommunityPostReplies.SingleOrDefaultAsync(item => item.ReplyId == id &&
+                item.PostId == postId && item.AuthorUserId == memberId && item.Status == "Visible", token);
+            if (reply is null) return 404;
+            photos.Add(reply.ImageFile);
+            reply.Status = "Removed";
+            reply.ImageFile = null;
+        }
+        else
+        {
+            if (post.AuthorUserId != memberId) return 404;
+            photos.Add(post.ImageFile);
+            post.Status = "Removed";
+            post.ImageFile = null;
+        }
+
+        await database.SaveChangesAsync(token);
+        photos.ForEach(CommunityPhotoStorage.Delete);
+        return 204;
+    }
+
+    // The photo of a visible post or reply, for the members of that community only.
+    public async Task<string?> PhotoAsync(string slug, int memberId, int postId, int? replyId, CancellationToken token)
+    {
+        var post = from item in database.CommunityPosts
+                   join community in ActiveCommunities() on item.CommunityId equals community.CommunityId
+                   where item.PostId == postId && item.Status == "Visible" && community.Hobby.Slug == slug &&
+                       database.CommunityMemberships.Any(row => row.CommunityId == item.CommunityId && row.UserId == memberId)
+                   select item;
+        if (replyId is null) return await post.Select(item => item.ImageFile).SingleOrDefaultAsync(token);
+        return await (from item in post
+                      join reply in database.CommunityPostReplies on item.PostId equals reply.PostId
+                      where reply.ReplyId == replyId && reply.Status == "Visible"
+                      select reply.ImageFile).SingleOrDefaultAsync(token);
+    }
+
+    // Locks the community and checks the membership. Problem is the status to answer with when the member cannot go on.
+    private async Task<(int CommunityId, int? Problem)> OpenForMemberAsync(string slug, int memberId, CancellationToken token)
+    {
+        var communityId = await FindActiveIdAsync(slug, token);
+        if (communityId is null) return (0, 404);
+        return await HasMembershipAsync(communityId.Value, memberId, token) ? (communityId.Value, null) : (0, 403);
     }
 
     private async Task<int?> FindActiveIdAsync(string slug, CancellationToken token)
@@ -153,7 +228,8 @@ public class CommunityService(ApplicationDbContext database)
          from author in database.UserProfiles
          where community.Hobby.Slug == slug && author.UserId == authorId &&
              database.CommunityMemberships.Any(row => row.CommunityId == community.CommunityId && row.UserId == memberId) &&
-             (database.CommunityPosts.Any(post => post.CommunityId == community.CommunityId &&
+             (database.CommunityMemberships.Any(row => row.CommunityId == community.CommunityId && row.UserId == authorId) ||
+              database.CommunityPosts.Any(post => post.CommunityId == community.CommunityId &&
                  post.AuthorUserId == authorId && post.Status == "Visible") ||
               (from reply in database.CommunityPostReplies
                join post in database.CommunityPosts on reply.PostId equals post.PostId
@@ -172,17 +248,22 @@ public class CommunityService(ApplicationDbContext database)
          where moderation || post.Status == "Visible"
          orderby post.CreatedAt descending, post.PostId descending
          select new DiscussionPost(post.PostId, author.FullName, post.Body, post.CreatedAt, post.Status,
-             database.PostReactions.Count(reaction => reaction.PostId == post.PostId),
-             database.PostReactions.Any(reaction => reaction.PostId == post.PostId && reaction.UserId == memberId),
-             author.ProfileImage != null ? author.UserId : null,
+             author.ProfileImage != null ? author.UserId : null, post.ImageFile != null, post.AuthorUserId == memberId,
+             database.PostReactions.Where(reaction => reaction.PostId == post.PostId && reaction.UserId == memberId)
+                 .Select(reaction => reaction.Kind).FirstOrDefault(),
+             database.PostReactions.Where(reaction => reaction.PostId == post.PostId)
+                 .Select(reaction => reaction.Kind).ToList(),
              (from reply in database.CommunityPostReplies
               join responder in database.UserProfiles on reply.AuthorUserId equals responder.UserId
               where reply.PostId == post.PostId && (moderation || reply.Status == "Visible")
               orderby reply.CreatedAt, reply.ReplyId
               select new DiscussionReply(reply.ReplyId, responder.FullName, reply.Body, reply.CreatedAt, reply.Status,
-                  responder.ProfileImage != null ? responder.UserId : null,
-                  database.CommunityReplyReactions.Count(reaction => reaction.ReplyId == reply.ReplyId),
-                  database.CommunityReplyReactions.Any(reaction =>
-                      reaction.ReplyId == reply.ReplyId && reaction.UserId == memberId))).ToList()))
-        .ToListAsync(token);
+                  responder.ProfileImage != null ? responder.UserId : null, reply.ImageFile != null,
+                  reply.AuthorUserId == memberId,
+                  database.CommunityReplyReactions.Where(reaction => reaction.ReplyId == reply.ReplyId &&
+                      reaction.UserId == memberId).Select(reaction => reaction.Kind).FirstOrDefault(),
+                  database.CommunityReplyReactions.Where(reaction => reaction.ReplyId == reply.ReplyId)
+                      .Select(reaction => reaction.Kind).ToList())).ToList()))
+        // One query for each list. In a single query every reply would repeat for every reaction.
+        .AsSplitQuery().ToListAsync(token);
 }

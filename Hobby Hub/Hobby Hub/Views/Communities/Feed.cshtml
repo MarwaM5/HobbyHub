@@ -23,7 +23,7 @@
             <span class="myTag" id="feedCategory"></span>
             <h1 id="feedCommunityTitle">Community</h1>
             <p id="feedCommunityDescription"></p>
-            <div class="feedHeroActions"><button class="hhBtn hhBtnPrimary feedJoinButton" id="feedJoinButton" type="button">Join community</button><span id="feedMemberCount"></span></div>
+            <div class="feedHeroActions"><button class="hhBtn hhBtnPrimary feedJoinButton" id="feedJoinButton" type="button">Join community</button><div class="feedPeople"><div class="feedFaces" id="feedFaces" aria-hidden="true"></div><span id="feedMemberCount"></span></div></div>
           </div>
         </section>
         <div class="communityFeedLayout">
@@ -31,9 +31,17 @@
             <form class="myPanel communityComposer" id="communityPostForm">
               <div class="composerAvatar" aria-hidden="true">M</div>
               <div class="composerBody">
-                <label for="communityPostText">Ask a question or share a tip</label>
-                <textarea id="communityPostText" rows="3" maxlength="500" placeholder="Something you learned, a question you have, or a little win..." required></textarea>
-                <div class="composerFooter"><span>Your post will be visible to community members.</span><button class="hhBtn hhBtnPrimary" id="communityPostButton" type="submit">Post</button></div>
+                <label for="communityPostText" id="composerQuestion">What is new with your hobby?</label>
+                <textarea id="communityPostText" name="body" rows="2" maxlength="500" dir="auto" placeholder="Something you learned, a question you have, or a little win..."></textarea>
+                <div class="composerStarters" id="composerStarters" aria-label="Ways to start">
+                  <button type="button">I just finished…</button><button type="button">Can someone help me with…</button><button type="button">My tip of the week…</button>
+                </div>
+                <div class="photoPreview" hidden></div>
+                <div class="composerFooter">
+                  <label class="hhBtn hhBtnOutline composerPhoto"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.3-2h6.4l1.3 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg><span>Add a photo</span><input type="file" class="visually-hidden" accept="image/*"></label>
+                  <span class="composerNote">Only community members see your post.</span>
+                  <button class="hhBtn hhBtnPrimary" id="communityPostButton" type="submit">Post</button>
+                </div>
               </div>
             </form>
             <div class="myHead"><h2>Latest from the community</h2><span id="feedPostCount" role="status">0 posts</span></div>
@@ -54,6 +62,9 @@
     </div>
   </div>
   <div id="hhModals"></div>
+  <dialog class="communityDialog" id="communityNotice" aria-labelledby="communityNoticeText"><form method="dialog"><p id="communityNoticeText"></p><button class="hhBtn hhBtnPrimary">Got it</button></form></dialog>
+  <dialog class="communityDialog" id="communityAsk" aria-labelledby="communityAskTitle"><form method="dialog"><h2 id="communityAskTitle"></h2><p></p><div class="dialogButtons"><button class="hhBtn hhBtnOutline" value="no">Keep it</button><button class="hhBtn dialogDanger" value="yes">Delete</button></div></form></dialog>
+  <dialog class="communityPhotoView" id="communityPhoto" aria-label="Photo"><button type="button" class="feedIconButton" aria-label="Close photo">×</button><img alt=""></dialog>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/activity-media.js"></script>
   <script type="application/json" id="communityData">@Json.Serialize(Model)</script>
