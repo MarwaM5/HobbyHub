@@ -12,7 +12,7 @@
     // Only offers with a fee have something to pay.
     show(['Activity', 'Organizer pays', 'Status', 'Action'], requests.filter((request) => request.agreedFeeFils > 0).map((request) => {
       const paid = ['ReadyToPublish', 'Published'].includes(request.reviewStatus);
-      const status = request.reviewStatus === 'Declined' ? pill('Declined') : paid ? pill('Paid', 'isLive')
+      const status = request.reviewStatus === 'Declined' ? pill('Declined') : paid ? pill(request.paidWith ? `Paid by ${request.paidWith}` : 'Paid', 'isLive')
         : request.offerExpired ? pill('Expired', 'isYou') : pill(request.reviewStatus === 'AwaitingFees' ? 'Not paid yet' : 'Not agreed yet');
       return row({
         picture: smallPicture(request.hobby), title: request.title, sub: request.submittedBusinessName, info: [cash(request.agreedFeeFils)], status,
@@ -31,7 +31,7 @@
     show(['Member', 'Paid on', 'Member paid', 'HobbyHub keeps', 'Status', 'Action'], records.bookings.filter((booking) => !only || String(booking.activityId) === only).map((booking) => {
       const payment = booking.payment, paid = payment?.status === 'Succeeded';
       const kept = paid ? HobbyHubService.split(payment.amountFils, booking.bookedCommissionPercent).commissionFils : 0;
-      const status = paid ? pill('Paid', 'isLive') : booking.priceFils === 0 ? pill('Free')
+      const status = paid ? pill(`Paid by ${payment.method}`, 'isLive') : booking.priceFils === 0 ? pill('Free')
         : payment?.status === 'Unknown' ? pill('Needs a check', 'isYou') : pill('Not paid yet');
       return row({
         picture: smallPicture(booking.hobby), title: booking.user, sub: booking.activity,
@@ -50,7 +50,7 @@
     return row({
       picture: smallPicture(item.hobby), title: item.title, sub: `${item.organizer}, ${count(item.bookings, 'paid booking', 'paid bookings')}`,
       info: [fils(item.grossFils), fils(item.commissionFils), cash(item.payableFils)],
-      status: isPaid ? pill('Paid', 'isLive') : item.ready ? pill('Ready', 'isYou') : pill('After the last session'),
+      status: isPaid ? pill(`Paid by ${item.recipient.method === 'paypal' ? 'PayPal' : 'CliQ'}`, 'isLive') : item.ready ? pill('Ready', 'isYou') : pill('After the last session'),
       actions: isPaid ? link('Receipt', `/admin/invoices/payout/${item.id}`, `Receipt for ${item.title}`)
         : item.ready ? link('Pay', `/admin/payments/payout/${item.id}`, `Pay for ${item.title}`, 'hhBtnPrimary')
           : item.requestId ? link('View', `/admin/requests/${item.requestId}`, `View ${item.title}`) : ''

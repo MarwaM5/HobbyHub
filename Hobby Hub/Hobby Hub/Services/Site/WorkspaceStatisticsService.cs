@@ -95,7 +95,7 @@ public class WorkspaceStatisticsService(ApplicationDbContext database, TimeProvi
         var rows = await (from invoice in database.Invoices.AsNoTracking()
             join payment in database.PaymentTransactions on invoice.InvoiceId equals payment.InvoiceId
             where invoice.Status == "Paid" && payment.Purpose == "PublicationPayment" && payment.Status == "Succeeded" &&
-                (payment.ExecutionMode == "External" || payment.ExecutionMode == "Demo") && payment.ConfirmedAt >= since
+                payment.ConfirmedAt >= since
             select new { At = payment.ConfirmedAt!.Value, invoice.ListingChargeFils, invoice.HomepageChargeFils }).ToListAsync(token);
         return rows.Select(row => new Fee(ToAmman(row.At), row.ListingChargeFils, row.HomepageChargeFils)).ToList();
     }

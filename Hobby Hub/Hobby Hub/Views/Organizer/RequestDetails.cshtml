@@ -9,7 +9,7 @@
     var fees = (offer?.ListingFeeFils ?? 0) + (offer?.HomepageFeeFils ?? 0);
     var replying = row is { Stage: 1, IsExpired: false } && offer is not null;
     var paying = row is { Stage: 2, IsExpired: false } && offer is not null;
-    // CliQ hasn’t answered, so the money may have left the organizer’s account.
+    // CliQ or PayPal hasn’t answered, so the money may have left the organizer’s account.
     var paymentIsOpen = Model.Payment is { Status: "Pending" or "Unknown" };
     var payoutIban = ActivitySubmissionRules.JordanianIban(Model.PayoutIdentifier);
     var payoutError = TempData["PayoutError"] as string;
@@ -149,7 +149,7 @@
                 }
                 else if (paymentIsOpen && (row.HasMissedSession || row.IsExpired))
                 {
-                    <p>Your CliQ payment has no final answer yet. Don’t pay again. HobbyHub checks it first.</p>
+                    <p>Your payment has no final answer yet. Don’t pay again. HobbyHub checks it first.</p>
                 }
                 else if (row.HasMissedSession)
                 {

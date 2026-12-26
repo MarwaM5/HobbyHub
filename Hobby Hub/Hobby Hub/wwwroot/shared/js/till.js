@@ -20,9 +20,9 @@ const Till = (() => {
     button.textContent = state === 'wait' ? 'Checking' : buttonText || button.textContent;
     if (state === 'wait') button.insertAdjacentHTML('afterbegin', '<i class="spin"></i>');
   }
-  const wait = () => show('wait', 'Waiting for CliQ…', 'Keep this page open. It takes a few seconds.');
+  const wait = (name = 'CliQ') => show('wait', `Waiting for ${name}…`, 'Keep this page open. It takes a few seconds.');
 
-  document.querySelector('form[data-till]')?.addEventListener('submit', wait);
+  document.querySelector('form[data-till]')?.addEventListener('submit', () => wait());
   // The browser may bring back the waiting picture from its memory.
   addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
   return { show, wait };

@@ -599,3 +599,103 @@ html[dir='rtl'] .paperArrow i::after {
     transform: rotate(135deg);
   }
 }
+
+/* Two ways to pay: CliQ or PayPal */
+.tillWays {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.tillWays legend {
+  float: none;
+  width: auto;
+  margin: 0 0 8px;
+  color: #fff3dc;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.tillWays label {
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+}
+.tillWays input {
+  position: absolute;
+  opacity: 0;
+}
+.tillWays span {
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  border: 2px solid rgba(255, 230, 190, 0.55);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff3dc;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.tillWays input:checked + span {
+  border-color: #fff3cf;
+  background: linear-gradient(#fff3cf, #e6bd69);
+  color: #3a2412;
+}
+.tillWays input:focus-visible + span {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.till[data-way='cliq'] .byPayPal,
+.till[data-way='paypal'] .byCliq,
+.till:not([data-way]) .byPayPal {
+  display: none;
+}
+.byPayPal .tillLamp::before {
+  background: #bfeeda;
+  animation: none;
+}
+.byPayPal.is-wait .tillLamp::before {
+  background: #ffd36b;
+  animation: lamp 0.7s infinite alternate;
+}
+.byPayPal.is-slow .tillLamp::before {
+  background: #ff9d87;
+}
+.payPalBox {
+  padding: 16px;
+  border-radius: 18px;
+  background: #fffaf0;
+  color: #403a34;
+  text-align: center;
+}
+.payPalBox p {
+  margin: 0;
+  color: #403a34;
+  font-size: 1.0625rem;
+}
+.payPalBox small:not(.err) {
+  display: block;
+  text-wrap: balance;
+  margin: 2px 0 12px;
+  color: #5f564e !important;
+  font-size: 0.9375rem;
+}
+#payPalButton {
+  min-height: 52px;
+  color-scheme: light;
+}
+.till .payPalBox.isForm {
+  margin-bottom: 12px;
+  text-align: start;
+}
+.till .payPalBox.isForm :is(label, .label) {
+  color: #403a34;
+}
+.till .payPalBox.isForm input {
+  background: #fff;
+  color: #2f2a26;
+}
+.tillNote[hidden] {
+  display: none;
+}

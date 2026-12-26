@@ -22,7 +22,7 @@
     <section class="tillBox" aria-label="Payment">
         <div class="till @(Model is null ? "is-ready" : "is-paid")" id="till">
             <div class="tillTop"><span class="brass"></span><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div><span class="brass"></span></div>
-            <div class="tillScreen" role="status"><small>Pay by CliQ</small><b id="tillAmount">@(Model is null ? "JOD" : WorkspaceText.Money(Model.TotalFils))</b><span class="tillLamp">@(Model is null ? "Ready when you are" : "Paid")</span></div>
+            <div class="tillScreen" role="status"><small id="payWayText">@(Model is null ? "Pay by CliQ" : $"Paid by {Model.Method}")</small><b id="tillAmount">@(Model is null ? "JOD" : WorkspaceText.Money(Model.TotalFils))</b><span class="tillLamp">@(Model is null ? "Ready when you are" : "Paid")</span></div>
             <div id="payoutForm"></div>
             <div class="tillSlot"></div>
         </div>

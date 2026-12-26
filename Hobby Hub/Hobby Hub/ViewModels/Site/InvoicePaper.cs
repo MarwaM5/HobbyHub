@@ -1,3 +1,5 @@
+using Hobby_Hub.Services.Payments;
+
 namespace Hobby_Hub.ViewModels.Site;
 
 public record InvoiceLine(string Name, string Detail, long AmountFils);
@@ -9,4 +11,6 @@ public record InvoicePaper(string Number, string Kind, string Title, string Reas
 {
     public long TotalFils => Lines.Sum(line => line.AmountFils);
     public bool IsPaid => PaidAt is not null;
+    // PayPal takes dollars, so its receipts also show what it charged.
+    public string? PaidInUsd => IsPaid && Method == "PayPal" ? $"USD {PayPalSandboxClient.UsdText(TotalFils)}" : null;
 }

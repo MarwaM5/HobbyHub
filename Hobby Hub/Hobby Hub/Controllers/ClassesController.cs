@@ -3,6 +3,7 @@ using Hobby_Hub.Models;
 using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Catalog;
 using Hobby_Hub.Services.Payments;
+using Hobby_Hub.ViewModels.Site;
 using Hobby_Hub.ViewModels.Catalog;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -70,6 +71,7 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
     [HttpGet("/pages/classes/checkout/checkout.html")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Checkout(int id, [FromServices] CliqCheckoutService payment, [FromServices] InvoicePaperService papers,
+        [FromServices] PayPalSandboxClient payPal,
         [FromServices] IWebHostEnvironment environment, [FromServices] IConfiguration configuration,
         CancellationToken cancellationToken)
     {
@@ -92,7 +94,12 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         if (sandboxEnabled)
         {
             var attempt = await payment.FindAttemptAsync(id, accountId, cancellationToken);
-            ViewData["CliqAttemptStatus"] = attempt?.Status;
+            var payPalStarted = PayPalCheckoutService.IsUnfinished(attempt);
+            ViewData["CliqAttemptStatus"] = payPalStarted ? null : attempt?.Status;
+            if (payPal.Enabled)
+                ViewData["PayPal"] = new PayPalOption(payPal.ClientId!, $"/pages/classes/checkout/{id}/paypal",
+                    $"/pages/classes/checkout/checkout.html?id={id}&paid=1", (long)(activity.PriceJod * 1000), payPalStarted,
+                    attempt is { Method: "CliQ", Status: "Created" or "Pending" or "Unknown" });
             ViewData["CliqLocalDemo"] = attempt?.ExecutionMode == "Demo" ||
                 configuration.GetValue<bool>("CliqSandbox:UseLocalDemo");
         }

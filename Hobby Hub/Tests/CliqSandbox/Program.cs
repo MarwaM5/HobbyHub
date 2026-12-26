@@ -33,6 +33,8 @@ Require(instruction.GetProperty("identifications").GetProperty("endToEnd").GetSt
     "Correlation must use the stored attempt key");
 Console.WriteLine("PASS: Sandbox host, paths, JOD and exact fils, retries, correlation, and status lookup.");
 
+await PayPalChecks.RunAsync();
+
 if (Environment.GetEnvironmentVariable("HOBBYHUB_PAID_TEST_SQL") is { Length: > 0 } connectionString)
     await PaidEnrollmentChecks.RunAsync(connectionString);
 

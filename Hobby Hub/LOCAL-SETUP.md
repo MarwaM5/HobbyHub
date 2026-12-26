@@ -21,6 +21,15 @@ The MVC application requires the .NET 10 SDK and SQL Server. Open `Hobby Hub.sln
 
    Adjust the SQL Server instance to match your machine. CliQ local demo mode simulates checkout without moving money.
 
+   PayPal Sandbox is optional. Add the keys of a **Sandbox** app from developer.paypal.com under Apps & Credentials to the same User Secrets file. Without them, only CliQ is shown.
+
+   ```json
+   "PayPalSandbox": {
+     "ClientId": "your sandbox client ID",
+     "ClientSecret": "your sandbox secret"
+   }
+   ```
+
 2. In Visual Studio's **Package Manager Console**, select **Hobby Hub** as the default project and run `Update-Database`. The migrations create the schema and load the baseline hobby catalog.
 3. Create the local admin and community pages.
 

@@ -7,11 +7,13 @@
     var offer = bill.Offer;
     var paper = Model.Paper;
     var total = WorkspaceText.Money(paper.TotalFils);
+    var payPal = paper.IsPaid ? null : Model.PayPal;
     var message = TempData["PublicationMessage"] as string;
+    var isNew = message is not null || Context.Request.Query["paid"] == "1";
     var expired = ActivityOfferService.HasExpired(offer.PublishAt, DateTime.UtcNow);
     // The payment was sent before, and CliQ has not given a final answer.
     var slow = !paper.IsPaid && (Model.CanCheck || Model.CanResume);
-    var manual = !paper.IsPaid && !Model.CanStart && !slow && bill.Payment is null or { Status: "Expired" } && !expired && offer.ReceivingMethod is not null;
+    var manual = !paper.IsPaid && !Model.CanStart && !slow && payPal is null && bill.Payment is null or { Status: "Expired" } && !expired && offer.ReceivingMethod is not null;
     var operation = Model.CanSimulate ? "simulate" : Model.CanStart || Model.CanResume ? "start" : "check";
     var button = Model.CanSimulate ? "Confirm the test payment" : Model.CanStart ? $"Pay {total}" : Model.CanResume ? "Continue this payment" : "Check this payment";
     var lamp = paper.IsPaid ? "Paid" : Model.CanSimulate ? "CliQ is ready. Confirm the payment" : slow ? "CliQ hasn’t answered yet" : Model.CanStart ? "Ready when you are" : bill.StatusLabel;
@@ -38,9 +40,11 @@
         <a class="hhBtn isSoft" href="/pages/contact/contact.html" data-write="Payment: @bill.Title">@Html.Icon("mail")<span>Ask HobbyHub about this payment</span></a>
     </section>
     <section class="tillBox" aria-label="Payment">
-        <div class="till @(paper.IsPaid ? "is-paid" : slow && !Model.CanSimulate ? "is-slow" : "is-ready")" id="till">
+        <div class="till @(paper.IsPaid ? "is-paid" : slow && !Model.CanSimulate ? "is-slow" : "is-ready")" id="till" data-way="@(payPal?.IsStarted == true && message is null ? "paypal" : "cliq")">
             <div class="tillTop"><span class="brass"></span><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div><span class="brass"></span></div>
-            <div class="tillScreen" role="status"><small>Pay by CliQ</small><b>@total</b><span class="tillLamp">@lamp</span></div>
+            @if (payPal is not null) { @await Html.PartialAsync("~/Views/Shared/Payment/_Ways.cshtml", payPal with { IsStarted = payPal.IsStarted && message is null }) }
+            <div class="byCliq">
+            <div class="tillScreen" role="status"><small>@(paper.IsPaid ? $"Paid by {paper.Method}" : "Pay by CliQ")</small><b>@total</b><span class="tillLamp">@lamp</span></div>
             @if (message is not null && !paper.IsPaid)
             {
                 <p class="tillNote @(Model.CanSimulate ? "isCalm" : null)">@Html.Icon(Model.CanSimulate ? "help" : "warn")<span>@message</span></p>
@@ -49,7 +53,7 @@
             {
                 <p class="tillNote">@Html.Icon("warn")<span>You haven’t been asked to pay again. Check this payment before you try another one.</span></p>
             }
-            else if (!paper.IsPaid && bill.Payment is { Status: not "Expired" })
+            else if (!paper.IsPaid && bill.Payment is { Status: not "Expired", Method: not "PayPal" })
             {
                 <p class="tillNote">@Html.Icon("warn")<span>Contact HobbyHub about this payment before you try again.</span></p>
             }
@@ -77,12 +81,14 @@
                     </dl>
                 </div>
             }
+            </div>
+            @if (payPal is not null) { @await Html.PartialAsync("~/Views/Shared/Payment/_PayPal.cshtml", payPal) }
             <div class="tillSlot"></div>
         </div>
         @if (paper.IsPaid)
         {
-            @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", paper, new ViewDataDictionary(ViewData) { ["Fresh"] = message is not null })
-            <p class="tillDone" role="status">@(message is not null ? "Paid. HobbyHub sets the publish date next." : "This fee is paid.")</p>
+            @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", paper, new ViewDataDictionary(ViewData) { ["Fresh"] = isNew })
+            <p class="tillDone" role="status">@(isNew ? "Paid. HobbyHub sets the publish date next." : "This fee is paid.")</p>
             <div class="pair">
                 <a class="hhBtn hhBtnPrimary" href="/organizer/invoices/@bill.RequestId">@Html.Icon("print")<span>Open receipt</span></a>
                 <a class="hhBtn isSoft" href="/organizer/requests/@bill.RequestId">Back to the activity</a>
@@ -90,4 +96,4 @@
         }
     </section>
 </div>
-@section Scripts { <script src="/shared/js/till.js"></script> }
+@section Scripts { <script src="/shared/js/till.js"></script>@if (payPal is not null) { <script src="/shared/js/paypal.js"></script> } }

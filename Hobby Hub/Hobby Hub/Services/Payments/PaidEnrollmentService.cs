@@ -9,7 +9,8 @@ namespace Hobby_Hub.Services.Payments;
 public class PaidEnrollmentService(ApplicationDbContext database, TimeProvider timeProvider)
 {
     public async Task<PaidEnrollmentResult> ReserveAsync(int activityId, string accountId, TimeSpan holdDuration,
-        CancellationToken cancellationToken, bool useLocalDemo = false, DateTime? bookingPreviewTime = null)
+        CancellationToken cancellationToken, bool useLocalDemo = false, DateTime? bookingPreviewTime = null,
+        string method = "CliQ")
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(holdDuration, TimeSpan.FromSeconds(1));
 
@@ -36,6 +37,21 @@ public class PaidEnrollmentService(ApplicationDbContext database, TimeProvider t
                 .Where(row => row.EnrollmentId == enrollment.EnrollmentId && row.Purpose == "EnrollmentPayment")
                 .OrderByDescending(row => row.TransactionId).FirstOrDefaultAsync(cancellationToken);
 
+            // The member chose the other way to pay. Only our server finishes a payment, and it takes these same locks,
+            // so a payment that is closed here can never be charged later.
+            if (attempt?.Status is "Created" or "Pending" or "Unknown" && attempt.Method != method)
+            {
+                var unfinished = await database.PaymentTransactions.SingleAsync(
+                    row => row.TransactionId == attempt.TransactionId, cancellationToken);
+                unfinished.Status = attempt.Status = "Expired";
+                unfinished.FailureReason = $"The member chose to pay by {method}.";
+                enrollment.Status = "Expired";
+                enrollment.HoldExpiresAt = null;
+                await database.SaveChangesAsync(cancellationToken);
+            }
+
+            var canContinue = method == "PayPal" ? PayPalCheckoutService.IsUnfinished(attempt)
+                : attempt is not null && CliqCheckoutService.CanResume(attempt, now);
             if (attempt is { ExecutionMode: "Demo", Status: "Pending" } && enrollment.HoldExpiresAt <= now)
             {
                 var expired = await database.PaymentTransactions.SingleAsync(
@@ -44,7 +60,7 @@ public class PaidEnrollmentService(ApplicationDbContext database, TimeProvider t
                 enrollment.Status = "Expired";
             }
             else if (!useLocalDemo && enrollment.Status == "PendingPayment" &&
-                attempt is not null && CliqCheckoutService.CanResume(attempt, now))
+                attempt is not null && canContinue)
             {
                 if (enrollment.HoldExpiresAt is not { } hold || hold <= now)
                 {
@@ -99,8 +115,8 @@ public class PaidEnrollmentService(ApplicationDbContext database, TimeProvider t
         {
             Purpose = "EnrollmentPayment",
             EnrollmentId = enrollment.EnrollmentId,
-            Method = "CliQ",
-            PaymentProvider = useLocalDemo ? "HobbyHub Local Demo" : "JoPACC",
+            Method = method,
+            PaymentProvider = useLocalDemo ? "HobbyHub Local Demo" : method == "PayPal" ? "PayPal" : "JoPACC",
             TransferReference = useLocalDemo ? $"LOCAL-{attemptKey:N}" : null,
             ExecutionMode = executionMode,
             AmountFils = enrollment.BookedPriceFils,
@@ -113,6 +129,22 @@ public class PaidEnrollmentService(ApplicationDbContext database, TimeProvider t
         await transaction.CommitAsync(cancellationToken);
 
         return new(PaidEnrollmentState.Reserved, payment.TransactionId, enrollment.HoldExpiresAt);
+    }
+
+    // Call this while the activity is locked. After the hold ends, someone else may have taken the seat.
+    internal static async Task<string?> FindSeatProblemAsync(ApplicationDbContext database, Activity activity,
+        Enrollment enrollment, DateTime now, CancellationToken token)
+    {
+        if (enrollment.Status != "PendingPayment" || enrollment.HoldExpiresAt is not { } deadline)
+            return "This booking is not available.";
+        if (deadline > now) return null;
+
+        if (!await ActivitySeats.IsBookableAsync(database, activity, now, token))
+            return "Your seat hold ended and booking has closed. Your booking was not confirmed.";
+        var reserved = await ActivitySeats.Reserved(database.Enrollments, now)
+            .CountAsync(row => row.ActivityId == activity.ActivityId, token);
+        return reserved >= activity.Capacity
+            ? "Your seat hold ended and the activity is now full. Your booking was not confirmed." : null;
     }
 }
 

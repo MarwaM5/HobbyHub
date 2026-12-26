@@ -6,6 +6,7 @@
     var sandboxEnabled = ViewData["CliqSandboxEnabled"] is true;
     var attemptStatus = ViewData["CliqAttemptStatus"] as string;
     var checkStatus = attemptStatus is "Pending" or "Unknown" or "Succeeded";
+    var payPal = receipt is null && Model is not null ? ViewData["PayPal"] as PayPalOption : null;
     var localDemo = ViewData["CliqLocalDemo"] is true;
     var canPay = sandboxEnabled && (checkStatus || attemptStatus == "Created" || Model is { Seats: > 0 });
     var total = Model is null ? "" : WorkspaceText.Money((long)(Model.PriceJod * 1000));
@@ -68,9 +69,11 @@
                                  data-local-demo="@(localDemo ? "true" : "false")"
                                  data-cliq-url="/pages/classes/checkout/@Model.Id/cliq"
                                  data-paid-url="/pages/classes/checkout/checkout.html?id=@Model.Id&paid=1">
-                            <div class="till @(receipt is not null ? "is-paid" : checkStatus ? "is-slow" : "is-ready")" id="till">
+                            <div class="till @(receipt is not null ? "is-paid" : checkStatus ? "is-slow" : "is-ready")" id="till" data-way="@(payPal?.IsStarted == true ? "paypal" : "cliq")">
                                 <div class="tillTop"><span class="brass"></span><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div><span class="brass"></span></div>
-                                <div class="tillScreen" role="status" id="cliqMessage"><small>Pay by CliQ</small><b>@total</b><span class="tillLamp">@lamp</span></div>
+                                @if (payPal is not null) { @await Html.PartialAsync("~/Views/Shared/Payment/_Ways.cshtml", payPal) }
+                                <div class="byCliq">
+                                <div class="tillScreen" role="status" id="cliqMessage"><small>@(receipt is null ? "Pay by CliQ" : $"Paid by {receipt.Method}")</small><b>@total</b><span class="tillLamp">@lamp</span></div>
                                 @if (receipt is null)
                                 {
                                     if (checkStatus)
@@ -80,6 +83,8 @@
                                     <button class="hhBtn hhBtnPrimary tillPay" type="button" id="btnPayEnroll"
                                             data-action="@(checkStatus ? "status" : "start")" disabled="@(!canPay)">@(checkStatus ? "Check this payment" : $"Pay {total}")</button>
                                 }
+                                </div>
+                                @if (payPal is not null) { @await Html.PartialAsync("~/Views/Shared/Payment/_PayPal.cshtml", payPal) }
                                 <div class="tillSlot"></div>
                             </div>
                             @if (receipt is not null)
@@ -90,6 +95,7 @@
                                     <a class="hhBtn hhBtnOutline" href="/pages/profile/receipts/@ViewData["EnrollmentId"]">Open receipt</a>
                                 </div>
                             }
+                            else if (payPal is not null) { <p class="coTest">Test payment. No real money moves.</p> }
                             else if (localDemo) { <p class="coTest">Practice payment. No real money moves.</p> }
                             else { <p class="coTest">CliQ Sandbox test payment. No real money moves.</p> }
                         </section>
@@ -103,6 +109,7 @@
     @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
     <script src="/shared/js/activity-media.js"></script>
     @if (Model is not null && receipt is null) { <script src="/shared/js/till.js"></script> }
+    @if (payPal is not null) { <script src="/shared/js/paypal.js"></script> }
     <script src="checkout.js"></script>
 </body>
 </html>

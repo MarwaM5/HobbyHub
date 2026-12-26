@@ -1383,7 +1383,7 @@ namespace Hobby_Hub.Data.Migrations
 
                             t.HasCheckConstraint("CK_OrganizerPayouts_Status", "Status IN ('Draft','Ready','Processing','Paid','Failed')");
 
-                            t.HasCheckConstraint("CK_OrganizerPayouts_TransferMethod", "TransferMethod IN ('Bank','Wallet','CliQ')");
+                            t.HasCheckConstraint("CK_OrganizerPayouts_TransferMethod", "TransferMethod IN ('Bank','Wallet','CliQ','PayPal')");
                         });
                 });
 
@@ -1554,7 +1554,7 @@ namespace Hobby_Hub.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_PaymentTransactions_Amount", "AmountFils > 0");
 
-                            t.HasCheckConstraint("CK_PaymentTransactions_EnrollmentCliQ", "Purpose <> 'EnrollmentPayment' OR (Method = 'CliQ' AND ExecutionMode IN ('Sandbox','Demo'))");
+                            t.HasCheckConstraint("CK_PaymentTransactions_EnrollmentMethod", "Purpose <> 'EnrollmentPayment' OR (Method IN ('CliQ','PayPal') AND ExecutionMode IN ('Sandbox','Demo'))");
 
                             t.HasCheckConstraint("CK_PaymentTransactions_ExecutionMode", "ExecutionMode IN ('Sandbox','Demo','External')");
 

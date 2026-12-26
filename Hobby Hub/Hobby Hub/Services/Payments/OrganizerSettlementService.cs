@@ -1,3 +1,6 @@
+using System.Net.Mail;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
@@ -7,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Hobby_Hub.Services.Payments;
 
 public class OrganizerSettlementService(ApplicationDbContext database, ActivityPreviewClock previewClock,
-    CliqSandboxClient sandbox, IWebHostEnvironment environment, IConfiguration configuration)
+    CliqSandboxClient sandbox, PayPalSandboxClient payPal, IWebHostEnvironment environment, IConfiguration configuration)
 {
     private bool SandboxPayoutEnabled => environment.IsDevelopment() &&
         configuration.GetValue<bool>("CliqSandbox:EnablePaymentSimulation");
@@ -26,7 +29,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 PriceFils = enrollment.BookedPriceFils,
                 Payment = database.PaymentTransactions.Where(payment => payment.EnrollmentId == enrollment.EnrollmentId &&
                     payment.Purpose == "EnrollmentPayment").OrderByDescending(payment => payment.TransactionId)
-                    .Select(payment => new { payment.AmountFils, payment.Status, payment.ExecutionMode,
+                    .Select(payment => new { payment.AmountFils, payment.Status, payment.ExecutionMode, payment.Method,
                         payment.PaymentProvider, payment.ProviderMessageId, payment.ProviderInstructionId }).FirstOrDefault(),
                 enrollment.BookedCommissionPercent
             }).ToListAsync(token);
@@ -88,6 +91,9 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 Id = activity.ActivityId, request?.RequestId, activity.Hobby, Bookings = included.Count(), activity.LastSession, activity.Title, activity.Organizer, Recipient = recipient,
                 Status = settled ? "paidOut" : "pending", Simulated = simulated,
                 SandboxPayout = !settled && simulated && SandboxPayoutEnabled,
+                PayPal = !settled && simulated && payPal.Enabled,
+                PayableUsd = PayPalSandboxClient.UsdText(settled ? saved!.AmountFils : gross - commission),
+                UsdPerJod = PayPalSandboxClient.UsdPerJod,
                 PayoutProvider = activity.Receipt?.PaymentProvider,
                 Ready = activity.LastSession is { } end &&
                     end <= (simulated ? previewClock.UtcNow : DateTime.UtcNow) && gross > commission,
@@ -151,7 +157,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
     }
 
     private static bool IsSimulated(string? receiptMode, IEnumerable<BookingPayment> payments) =>
-        receiptMode is null ? !payments.Any(payment => payment.Mode == "External") : receiptMode == "Demo";
+        receiptMode is null ? !payments.Any(payment => payment.Mode == "External") : receiptMode != "External";
 
     private static IEnumerable<BookingPayment> IncludeForSettlement(IEnumerable<BookingPayment> payments,
         bool simulated, IEnumerable<int>? settledEnrollmentIds) =>
@@ -206,13 +212,14 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
     }
 
     public Task<string?> RecordAsync(int activityId, string? accountId, SettlementTransfer form, CancellationToken token) =>
-        RecordAsync(activityId, accountId, form, null, token);
+        RecordAsync(activityId, accountId, form, null, null, token);
 
     private async Task<string?> RecordAsync(int activityId, string? accountId, SettlementTransfer form,
-        SandboxPayout? verified, CancellationToken token)
+        SandboxPayout? verified, SentPayPal? sent, CancellationToken token)
     {
+        var byPayPal = form.Method == "paypal";
         var name = form.Name?.Trim() ?? "";
-        var provider = form.Provider?.Trim() ?? "";
+        var provider = byPayPal ? "PayPal" : form.Provider?.Trim() ?? "";
         var identifier = ActivitySubmissionRules.JordanianIban(form.Identifier) ?? form.Identifier?.Trim() ?? "";
         var reference = form.Reference?.Trim() ?? "";
         var simulated = form.Mode == "preview" && previewClock.CanPreview;
@@ -223,7 +230,9 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 form.PaidOn > AmmanDate(now) || reference.Length is < 3 or > 100) ||
             name.Length > 120 || provider.Length > 100 || (form.Notes?.Length ?? 0) > 500)
             return "Check the transfer, then enter its date and number.";
-        var accountError = ActivitySubmissionRules.ValidateReceivingDetails(name, provider, "cliq", identifier);
+        if (byPayPal && (!simulated || !payPal.Enabled)) return "PayPal pays only test bookings. Record this transfer another way.";
+        var accountError = byPayPal ? CheckPayPalEmail(identifier)
+            : ActivitySubmissionRules.ValidateReceivingDetails(name, provider, "cliq", identifier);
         if (accountError is not null) return accountError;
 
         await using var transaction = await database.Database.BeginTransactionAsync(token);
@@ -233,7 +242,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             .SingleAsync(owner => owner.OrganizerId == activity.OrganizerId, token);
         var request = await database.ActivityRequests.AsNoTracking().Where(row => row.ActivityId == activityId)
             .OrderByDescending(row => row.RequestId).FirstOrDefaultAsync(token);
-        if (organizer.IdentityUserId is not null &&
+        if (byPayPal) name = organizer.BusinessName;
+        else if (organizer.IdentityUserId is not null &&
             (!organizer.IsActive || request?.PayoutMethod != "CliQ" || name != request.PayoutAccountName?.Trim() ||
              provider != request.PayoutProvider?.Trim() || identifier !=
                  (ActivitySubmissionRules.JordanianIban(request.PayoutAccountNumber) ?? request.PayoutAccountNumber?.Trim())))
@@ -261,9 +271,18 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             .Select(row => (int?)row.UserId).SingleOrDefaultAsync(token);
         if (adminId is null) return "Your administrator account was not found. Log in again.";
 
-        var sandboxBooking = simulated && SandboxPayoutEnabled ? payments
+        if (byPayPal && sent is null)
+        {
+            await transaction.DisposeAsync();
+            var firstBooking = payments.OrderBy(row => row.EnrollmentId).First();
+            return await SendByPayPalAsync(activityId, accountId, form, identifier, firstBooking.RequestKey, payable);
+        }
+        if (sent is not null && sent.AmountFils != payable)
+            return "PayPal sent the money, but the bookings changed. Check this payment in PayPal before you do anything else.";
+
+        var sandboxBooking = !byPayPal && simulated && SandboxPayoutEnabled ? payments
             .OrderBy(row => row.EnrollmentId).FirstOrDefault() : null;
-        if (simulated && !SandboxPayoutEnabled && payments.Any(row => row.Provider == "JoPACC"))
+        if (!byPayPal && simulated && !SandboxPayoutEnabled && payments.Any(row => row.Provider == "JoPACC"))
             return "Test payments by CliQ are turned off.";
         if (sandboxBooking is not null)
         {
@@ -276,7 +295,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 verified = await VerifySandboxPayoutAsync(sandboxBooking.RequestKey, identifier, payable, token);
                 return verified is null
                     ? "JoPACC did not verify the sandbox payout amount and recipient. No settlement was recorded."
-                    : await RecordAsync(activityId, accountId, form, verified, token);
+                    : await RecordAsync(activityId, accountId, form, verified, null, token);
             }
             if (verified.AmountFils != payable || verified.BookingKey != sandboxBooking.RequestKey)
                 return "The eligible bookings changed. Review the payout before recording it.";
@@ -287,7 +306,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         var paidAt = simulated ? now : ActivitySubmissionRules.ToUtc(form.PaidOn!.Value.ToDateTime(TimeOnly.MinValue));
         var payout = new OrganizerPayout
         {
-            ActivityId = activityId, RecipientName = name, ReceivingProvider = provider, TransferMethod = "CliQ",
+            ActivityId = activityId, RecipientName = name, ReceivingProvider = provider,
+            TransferMethod = byPayPal ? "PayPal" : "CliQ",
             RecipientAccountNumber = identifier, Status = "Paid", AmountFils = payable, CreatedByUserId = adminId.Value,
             CreatedAt = DateTime.UtcNow, PaidAt = paidAt, Notes = form.Notes?.Trim()
         };
@@ -297,17 +317,67 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             new OrganizerPayoutEnrollment { PayoutId = payout.PayoutId, EnrollmentId = row.EnrollmentId }));
         database.PaymentTransactions.Add(new PaymentTransaction
         {
-            Purpose = "OrganizerPayout", PayoutId = payout.PayoutId, Method = "CliQ", ExecutionMode = simulated ? "Demo" : "External",
+            Purpose = "OrganizerPayout", PayoutId = payout.PayoutId, Method = payout.TransferMethod,
+            ExecutionMode = byPayPal ? "Sandbox" : simulated ? "Demo" : "External",
             Status = "Succeeded", AmountFils = payable, PaymentRequestKey = $"organizer-payout-{activityId}",
             StartedAt = paidAt, ConfirmedAt = paidAt,
-            PaymentProvider = verified is null ? null : "JoPACC",
-            ProviderMessageId = verified?.MessageId, ProviderInstructionId = verified?.InstructionId,
-            TransferReference = verified?.MessageId ?? (simulated ? $"LOCAL-PAYOUT-{activityId}" : reference)
+            PaymentProvider = byPayPal ? "PayPal" : verified is null ? null : "JoPACC",
+            ProviderMessageId = verified?.MessageId ?? sent?.BatchId, ProviderInstructionId = verified?.InstructionId ?? sent?.ItemId,
+            TransferReference = verified?.MessageId ?? sent?.ItemId ?? (simulated ? $"LOCAL-PAYOUT-{activityId}" : reference)
         });
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return null;
     }
+
+    // PayPal sends the money outside the seat lock. Then the same checks run again before the payout is saved.
+    private async Task<string?> SendByPayPalAsync(int activityId, string? accountId, SettlementTransfer form,
+        string email, string bookingKey, long payable)
+    {
+        // The same booking and email always give the same key, so pressing Pay twice sends the money once.
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{bookingKey}|{email.ToLowerInvariant()}"));
+        var requestKey = $"HH-{Convert.ToHexString(hash)[..32]}";
+        try
+        {
+            var batchId = await payPal.SendPayoutAsync(payable, email, requestKey);
+            var result = await payPal.GetPayoutAsync(batchId);
+            for (var tries = 0; tries < 6 && result.Status == "PENDING"; tries++)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1.5));
+                result = await payPal.GetPayoutAsync(batchId);
+            }
+
+            if (result.Status == "SUCCESS" && result.ItemId is not null && result.Currency == "USD" &&
+                result.Amount == PayPalSandboxClient.ToUsd(payable) &&
+                string.Equals(result.Receiver, email, StringComparison.OrdinalIgnoreCase))
+                return await RecordAsync(activityId, accountId, form, null, new(payable, batchId, result.ItemId), CancellationToken.None);
+
+            if (result.Status == "UNCLAIMED")
+            {
+                // Nobody owns this email in PayPal. Take the money back before the administrator tries another one.
+                await payPal.CancelPayoutAsync(result.ItemId!);
+                return "This email has no PayPal account. The money came back to HobbyHub. Check the email and try again.";
+            }
+            return result.Status is "PENDING" or "ONHOLD" or "SUCCESS"
+                ? "PayPal is still sending this payment. Press Pay again in a minute with the same email. It is sent only once."
+                : "PayPal didn’t send this payment. Check the email of the organizer’s PayPal account.";
+        }
+        catch (PayPalException error)
+        {
+            return error.Issue switch
+            {
+                "AUTHORIZATION_ERROR" or "NOT_AUTHORIZED" => "PayPal payouts are not turned on for HobbyHub’s PayPal account.",
+                "INSUFFICIENT_FUNDS" => "HobbyHub’s PayPal account doesn’t have enough money for this payment.",
+                _ => "PayPal didn’t finish this payment. Press Pay again with the same email. It is sent only once."
+            };
+        }
+    }
+
+    private static string? CheckPayPalEmail(string email) =>
+        email.Length <= 100 && MailAddress.TryCreate(email, out var address) && address.Address == email
+            ? null : "Write the email of the organizer’s PayPal account.";
+
+    private sealed record SentPayPal(long AmountFils, string BatchId, string ItemId);
 
     private async Task<SandboxPayout?> VerifySandboxPayoutAsync(
         string bookingKey, string iban, long amountFils, CancellationToken token)
@@ -398,4 +468,4 @@ public record DashboardSettlementTotals(long GrossFils, int PaidBookings, long C
 
 public record SettlementTransfer(string? Mode, string? Name, string? Provider, string? Identifier, bool CheckedWithOrganizer,
     bool ConfirmedReview, bool ExternalTransferCompleted, DateOnly? PaidOn, string? Reference,
-    long ExpectedAmountFils, string? Notes);
+    long ExpectedAmountFils, string? Notes, string? Method = null);

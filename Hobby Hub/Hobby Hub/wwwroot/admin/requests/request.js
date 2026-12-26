@@ -130,8 +130,8 @@
     expired() {
       const heading = 'The offer expired';
       if (item.receipt) return title('The dates passed after the fee was paid', 'Agree with the organizer on what happens next. Their answer arrives by email or in your messages.') + button('write', 'Write to the organizer');
-      if (['Pending', 'Unknown'].includes(item.portalPaymentStatus)) {
-        return title(heading, 'A CliQ payment for this offer was never finished. Close it before you prepare new dates.') +
+      if (['Created', 'Pending', 'Unknown'].includes(item.portalPaymentStatus)) {
+        return title(heading, 'A payment for this offer was never finished. Close it before you prepare new dates.') +
           `<form id="closeForm" novalidate>${tick('confirmed', 'I checked HobbyHub’s account and the money didn’t arrive')}
           <button class="hhBtn hhBtnPrimary">Close the unpaid payment</button></form>`;
       }
@@ -154,10 +154,12 @@
         `<h3>Did they answer?</h3>${button('reply', 'Record their answer', 'isSoft')}`;
     },
     payment() {
-      if (item.portalPaymentStatus) return title('Waiting for the payment', 'The organizer started the payment, and CliQ hasn’t confirmed it yet. They can check it from their account.') + terms();
+      if (['Created', 'Pending', 'Unknown', 'Failed'].includes(item.portalPaymentStatus)) {
+        return title('Waiting for the payment', `The organizer started the payment, and ${item.portalPaymentMethod} hasn’t confirmed it yet. They can check it from their account.`) + terms();
+      }
       const paysHere = item.publicationCheckoutEnabled && offer.replyChannel === 'Portal' &&
         methodName(offer.receivingMethod) === 'CliQ' && isIban(offer.receivingAccountNumber);
-      if (paysHere) return title('Waiting for the publishing fee', 'The organizer pays by CliQ from their account. You get a notification when it arrives.') + terms();
+      if (paysHere) return title('Waiting for the publishing fee', 'The organizer pays from their account. You get a notification when it arrives.') + terms();
       return title('Check the publishing fee', 'The organizer accepted and sends the fee to HobbyHub’s account. Record it when it arrives.') + terms() + button('receipt', 'Record the payment');
     },
     publish() {
@@ -183,7 +185,7 @@
   }
 
   function showNext() {
-    const receipt = item.receipt ? `<h3>Publishing fee</h3><p>${fils(item.receipt.amountFils)}, paid on ${time(item.receipt.confirmedAt)}</p>
+    const receipt = item.receipt ? `<h3>Publishing fee</h3><p>${fils(item.receipt.amountFils)}, paid on ${time(item.receipt.confirmedAt)}</p><p>Paid by ${item.receipt.method}</p>
       <a class="hhBtn isSoft" href="/admin/invoices/fee/${id}">Open receipt</a>` : '';
     next.innerHTML = parts[part()]() + lastReply() + receipt + '<small class="err" id="stepError"></small>';
   }
