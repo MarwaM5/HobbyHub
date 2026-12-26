@@ -262,7 +262,7 @@
     }
     const token = document.querySelector('#accountLogoutForm input[name="__RequestVerificationToken"]').value;
     async function post(action, body) {
-      const response = await fetch(action, {
+      const response = await fetch('/pages/hobbyDiscovery/discoveryFlow/quiz/' + action, {
         method: 'POST',
         headers: { RequestVerificationToken: token, 'Content-Type': 'application/json' },
         body: body ? JSON.stringify(body) : undefined,

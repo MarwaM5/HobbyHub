@@ -46,4 +46,28 @@ public class LegacyUrlsController : Controller
 
     [HttpGet("/pages/category/category.html")]
     public IActionResult Category(string? c) => RedirectToAction("Category", "Public", new { id = c });
+
+    [HttpGet("/pages/communities/communitiesBrowse/communitiesBrowse.html")]
+    public IActionResult CommunitiesBrowse(string? hobby) => RedirectToAction("Browse", "Communities", new { hobby });
+
+    [HttpGet("/pages/community/communityFeed/communityFeed.html")]
+    public IActionResult CommunityFeed(string? id) => RedirectToAction("Feed", "Communities", new { id });
+
+    [HttpGet("/pages/hobbyDiscovery/discoveryFlow/discoveryFlow.html")]
+    public IActionResult DiscoveryFlow() => RedirectToAction("Flow", "Discovery");
+
+    [HttpGet("/pages/hobbyDiscovery/discoveryFlow/quiz/quiz.html")]
+    public IActionResult DiscoveryQuiz() => RedirectToAction("Quiz", "Discovery");
+
+    [HttpGet("/pages/journey/myJourney/myJourney.html")]
+    public IActionResult MyJourney() => RedirectToAction("MyJourney", "Journey");
+
+    [HttpGet("/pages/journey/journeyNewGoal/journeyNewGoal.html")]
+    public IActionResult NewGoal() => RedirectToAction("NewGoal", "Journey");
+
+    [HttpGet("/pages/journey/journeyGoal/journeyGoal.html")]
+    public IActionResult Goal(string? id) => RedirectToAction("Goal", "Journey", new { id });
+
+    [HttpGet("/pages/ai/aiGenerator/aiGenerator.html")]
+    public IActionResult IdeaGenerator() => RedirectToAction("IdeaGenerator", "Journey");
 }

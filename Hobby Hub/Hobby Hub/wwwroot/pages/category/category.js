@@ -58,8 +58,8 @@ function renderHobbyCard(hobby, index, categoryId) {
   const classesUrl = isMember()
     ? buildUrl("classesBrowse", "?hobby=" + encodeURIComponent(hobby.id))
     : buildUrl("classes", "?hobby=" + encodeURIComponent(hobby.id));
-  const communityUrl = isMember()
-    ? buildUrl("communityFeed", "?id=" + encodeURIComponent(hobby.id))
+  const groupUrl = isMember()
+    ? communityUrl(hobby.id)
     : buildUrl("groupsIntro");
   const picture = paintedHobbies.includes(hobby.id)
     ? `<img src="${getRoot()}animation/assets/hobbies/${hobby.id.toLowerCase()}.webp" alt="" width="900" height="600" loading="lazy" decoding="async">`
@@ -72,7 +72,7 @@ function renderHobbyCard(hobby, index, categoryId) {
       <p class="hobbyTags">${tags.map(tag => escapeHtml(tag)).join(" • ")}</p>
       <div class="hobbyCardActions">
         <a class="hobbyActionPrimary" href="${classesUrl}" aria-label="See classes for ${escapeHtml(hobby.name)}">See classes</a>
-        <a class="hobbyActionSecondary" href="${communityUrl}" aria-label="Explore the ${escapeHtml(hobby.name)} community">Community</a>
+        <a class="hobbyActionSecondary" href="${groupUrl}" aria-label="Explore the ${escapeHtml(hobby.name)} community">Community</a>
       </div>
     </div>
   </article>`;

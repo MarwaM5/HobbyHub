@@ -202,7 +202,7 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                     database.CommunityMemberships.Any(membership => membership.CommunityId == community.CommunityId &&
                         membership.UserId == memberId)
                 select new NotificationEntry { Id = reply.ReplyId, At = reply.CreatedAt, Title = "New reply to your post",
-                    Detail = community.Hobby.Name, Url = "/pages/community/communityFeed/communityFeed.html?id=" + community.Hobby.Slug + "#post-" + post.PostId });
+                    Detail = community.Hobby.Name, Url = "/Communities/Feed/" + community.Hobby.Slug + "#post-" + post.PostId });
         }
 
         if (!countOnly) unread = entries.Count(entry => readThrough is null || entry.At > readThrough);

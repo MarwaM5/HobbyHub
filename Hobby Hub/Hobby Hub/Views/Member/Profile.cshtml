@@ -56,8 +56,8 @@
             </div>
             <nav class="pfNumbers myPanel" aria-label="My HobbyHub">
               <a href="#myEnrollments" style="--tone: var(--toneClasses)"><strong id="profileEnrollmentCount">@Model.Enrollments.Count</strong><span>Bookings</span></a>
-              <a href="../communities/communitiesBrowse/communitiesBrowse.html?u=1" style="--tone: var(--toneGroups)"><strong>@Model.CommunityCount</strong><span>Communities</span></a>
-              <a href="../journey/myJourney/myJourney.html?u=1" style="--tone: var(--toneJourney)"><strong>@Model.GoalCount</strong><span>Goals</span></a>
+              <a href="@Url.Action("Browse", "Communities")" style="--tone: var(--toneGroups)"><strong>@Model.CommunityCount</strong><span>Communities</span></a>
+              <a href="@Url.Action("MyJourney", "Journey")" style="--tone: var(--toneJourney)"><strong>@Model.GoalCount</strong><span>Goals</span></a>
             </nav>
           </div>
           <canvas class="mySkyLife" aria-hidden="true"></canvas>
@@ -172,7 +172,7 @@
                   <img src="/animation/assets/home/fly-palette.webp" alt="">
                   <h3>No saved hobbies yet</h3>
                   <p>Take the quiz and save the hobbies you like.</p>
-                  <a class="hhBtn hhBtnPrimary" href="../hobbyDiscovery/discoveryFlow/discoveryFlow.html?u=1">Take the quiz</a>
+                  <a class="hhBtn hhBtnPrimary" href="@Url.Action("Flow", "Discovery")">Take the quiz</a>
                 </div>
             }
             <div class="pfHobbies" id="profileHobbies">
@@ -185,7 +185,7 @@
                       <p>@hobby.Category</p>
                       @if (hobby.HasCommunity)
                       {
-                          <a href="../community/communityFeed/communityFeed.html?id=@Uri.EscapeDataString(hobby.Slug)">Open community</a>
+                          <a href="@Url.Action("Feed", "Communities", new { id = hobby.Slug })">Open community</a>
                       }
                     </div>
                   </article>

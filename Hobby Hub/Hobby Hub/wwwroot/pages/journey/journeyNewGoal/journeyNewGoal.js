@@ -44,7 +44,7 @@ function initJourneyNewGoal(){
  button.disabled=true;
  try {
   await postJourney("/journey/goals",{hobbyId:hobby,title,plannedMinutes:time,milestones});
-  window.location.href=buildUrl("myJourney","?u=1");
+  window.location.href=buildUrl("myJourney");
  } catch(error) {
   showNewGoalToast(error.message);
   button.disabled=false;

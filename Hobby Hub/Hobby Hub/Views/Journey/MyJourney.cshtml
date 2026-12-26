@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Journey — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="myJourney.css">
+  <link rel="stylesheet" href="/pages/journey/myJourney/myJourney.css">
 </head>
-<body data-page="myJourney" data-root="../../../">
+<body data-page="myJourney" data-root="/">
   @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
   <div id="hhNavbar"></div>
   <div class="hhUserApp">
@@ -22,7 +22,7 @@
             <div class="mySkyWords">
               <h1>My Journey</h1>
               <p>Set a goal, split it into small steps, and watch it grow each time you finish one.</p>
-              <div class="mySkyActions"><a class="hhBtn hhBtnPrimary" id="btnCreateNewGoal" data-route="journeyNewGoal" data-query="?u=1">Create a new goal</a></div>
+              <div class="mySkyActions"><a class="hhBtn hhBtnPrimary" id="btnCreateNewGoal" data-route="journeyNewGoal">Create a new goal</a></div>
             </div>
             <div class="skyArt" aria-hidden="true">
               <i class="skyIsle journeyTree"></i>
@@ -56,7 +56,7 @@
                         <h3>@goal.Title</h3>
                         <div class="journeyTrack" role="progressbar" aria-label="@goal.Title progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@goal.Progress"><i style="width: @(goal.Progress)%"></i></div>
                         <p class="myMuted">@goal.MilestonesDone of @goal.MilestonesTotal milestones complete</p>
-                        <a class="hhBtn hhBtnOutline" href="@Url.Action("Goal", "Journey", new { id = goal.Id, u = 1 })">View goal</a>
+                        <a class="hhBtn hhBtnOutline" href="@Url.Action("Goal", "Journey", new { id = goal.Id })">View goal</a>
                       </div>
                     </article>
                   }
@@ -70,7 +70,7 @@
   </div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
-  <script src="myJourney.js"></script>
+  <script src="/pages/journey/myJourney/myJourney.js"></script>
   <script src="/shared/js/living-sky.js"></script>
 </body>
 </html>

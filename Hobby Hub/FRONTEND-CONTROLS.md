@@ -60,7 +60,7 @@ View: Views/Public/About.cshtml
 ~~~text
 ~~~
 
-### /pages/ai/aiGenerator/aiGenerator.html
+### /Journey/IdeaGenerator
 
 View: Views/Journey/IdeaGenerator.cshtml
 
@@ -141,7 +141,7 @@ a href=#classExperiences id=btnExploreExperiences
 a data-route=signup id=btnClassesCtaSignup
 ~~~
 
-### /pages/communities/communitiesBrowse/communitiesBrowse.html
+### /Communities/Browse
 
 View: Views/Communities/Browse.cshtml
 
@@ -163,7 +163,7 @@ a id=btnCommunityCtaSignup data-route=signup
 a id=btnCommunityCtaLogin data-route=login
 ~~~
 
-### /pages/community/communityFeed/communityFeed.html
+### /Communities/Feed/{id}
 
 View: Views/Communities/Feed.cshtml
 
@@ -206,7 +206,7 @@ a id=dashboardJourneyAction (My Journey)
 a id=dashboardDiscoverAction (hobby quiz)
 ~~~
 
-### /pages/hobbyDiscovery/discoveryFlow/discoveryFlow.html
+### /Discovery/Flow
 
 View: Views/Discovery/Flow.cshtml
 
@@ -215,7 +215,7 @@ a id=dfStartQuiz href=quiz/quiz.html
 a href=quiz/quiz.html
 ~~~
 
-### /pages/hobbyDiscovery/discoveryFlow/quiz/quiz.html
+### /Discovery/Quiz
 
 View: Views/Discovery/Quiz.cshtml
 
@@ -257,7 +257,7 @@ a data-route=signup id=btnJourneyCtaSignup
 a data-route=login id=btnJourneyCtaLogin
 ~~~
 
-### /pages/journey/journeyGoal/journeyGoal.html
+### /Journey/Goal/{id}
 
 View: Views/Journey/Goal.cshtml
 
@@ -272,7 +272,7 @@ textarea id=goalNoteInput
 button type=submit
 ~~~
 
-### /pages/journey/journeyNewGoal/journeyNewGoal.html
+### /Journey/NewGoal
 
 View: Views/Journey/NewGoal.cshtml
 
@@ -287,9 +287,9 @@ a data-route=myJourney data-query=?u=1
 button type=submit id=btnCreateGoal
 ~~~
 
-### /pages/journey/myJourney/myJourney.html
+### /Journey/MyJourney
 
-View: Views/Journey/Index.cshtml
+View: Views/Journey/MyJourney.cshtml
 
 ~~~text
 a id=btnCreateNewGoal data-route=journeyNewGoal data-query=?u=1

@@ -10,12 +10,13 @@ namespace Hobby_Hub.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class CommunitiesController(CommunityService communities) : Controller
 {
-    [HttpGet("/pages/communities/communitiesBrowse/communitiesBrowse.html")]
+    // No address is written here, so the default route in Program.cs opens it: /Communities/Browse and /Communities/Feed/pottery.
+    [HttpGet]
     public async Task<IActionResult> Browse(CancellationToken token) =>
         View(await communities.BrowseAsync(await MemberIdAsync(token), token));
 
     [Authorize(Roles = AccountRoles.User)]
-    [HttpGet("/pages/community/communityFeed/communityFeed.html")]
+    [HttpGet]
     public async Task<IActionResult> Feed(string? id, CancellationToken token)
     {
         if (await MemberIdAsync(token) is not { } memberId) return Forbid();

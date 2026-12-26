@@ -13,25 +13,23 @@ const routes = {
   profile: "pages/profile/profile.html",
   classesBrowse: "Classes/Browse",
   checkout: "pages/classes/checkout/checkout.html",
-  journeyApp: "pages/journey/myJourney/myJourney.html",
-  aiApp: "pages/ai/aiGenerator/aiGenerator.html",
+  journeyApp: "Journey/MyJourney",
+  aiApp: "Journey/IdeaGenerator",
   home: "", // الصفحة الرئيسية هي جذر الموقع /
   discover: "Discover",
-  discoveryFlow: "pages/hobbyDiscovery/discoveryFlow/discoveryFlow.html",
-  quiz: "pages/hobbyDiscovery/discoveryFlow/quiz/quiz.html",
+  discoveryFlow: "Discovery/Flow",
+  quiz: "Discovery/Quiz",
   classes: "Classes",
   classesIntro: "Classes",
-  groups: "pages/communities/communitiesBrowse/communitiesBrowse.html",
-  communitiesBrowse: "pages/communities/communitiesBrowse/communitiesBrowse.html",
-  communityFeed: "pages/community/communityFeed/communityFeed.html",
+  groups: "Communities/Browse",
+  communitiesBrowse: "Communities/Browse",
   groupsIntro: "Communities",
   journey: "Journey",
   journeyIntro: "Journey",
-  myJourney: "pages/journey/myJourney/myJourney.html",
-  journeyGoal: "pages/journey/journeyGoal/journeyGoal.html",
-  journeyNewGoal: "pages/journey/journeyNewGoal/journeyNewGoal.html",
+  myJourney: "Journey/MyJourney",
+  journeyNewGoal: "Journey/NewGoal",
   ai: "Ideas",
-  aiGenerator: "pages/ai/aiGenerator/aiGenerator.html",
+  aiGenerator: "Journey/IdeaGenerator",
   category: "Category",
   login: "pages/login/login.html",
   signup: "pages/signup/signup.html",
@@ -62,6 +60,11 @@ function activityUrl(id) {
 // رابط الجلسة الأونلاين لنشاط. مثال: liveSessionUrl(11) ← /Classes/LiveSession/11
 function liveSessionUrl(id) {
   return "/Classes/LiveSession/" + encodeURIComponent(id);
+}
+
+// رابط صفحة مجتمع هواية. مثال: communityUrl("pottery") ← /Communities/Feed/pottery
+function communityUrl(hobbyId) {
+  return "/Communities/Feed/" + encodeURIComponent(hobbyId);
 }
 
 // بيحمي النص من رموز HTML (& < >) قبل ما نحطه بالصفحة

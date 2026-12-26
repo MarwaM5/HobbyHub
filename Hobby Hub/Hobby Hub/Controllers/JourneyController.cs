@@ -12,18 +12,20 @@ namespace Hobby_Hub.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class JourneyController(JourneyService journey, CatalogReadService catalog) : Controller
 {
-    [HttpGet("/pages/journey/myJourney/myJourney.html")]
-    public async Task<IActionResult> Index(CancellationToken token)
+    // No address is written here, so the default route in Program.cs opens it: /Journey/MyJourney and /Journey/Goal/5.
+    // The address /Journey alone is the public page in PublicController.
+    [HttpGet]
+    public async Task<IActionResult> MyJourney(CancellationToken token)
     {
         if (await MemberIdAsync(token) is not { } memberId) return Forbid();
         return View(await journey.ListAsync(memberId, token));
     }
 
-    [HttpGet("/pages/journey/journeyNewGoal/journeyNewGoal.html")]
+    [HttpGet]
     public async Task<IActionResult> NewGoal(CancellationToken token) =>
         View(await catalog.GetCategoriesAsync(token));
 
-    [HttpGet("/pages/journey/journeyGoal/journeyGoal.html")]
+    [HttpGet]
     public async Task<IActionResult> Goal(int id, CancellationToken token)
     {
         if (await MemberIdAsync(token) is not { } memberId) return Forbid();
@@ -32,7 +34,7 @@ public class JourneyController(JourneyService journey, CatalogReadService catalo
         return View(goal);
     }
 
-    [HttpGet("/pages/ai/aiGenerator/aiGenerator.html")]
+    [HttpGet]
     public async Task<IActionResult> IdeaGenerator(CancellationToken token) =>
         View(await catalog.GetCategoriesAsync(token));
 
