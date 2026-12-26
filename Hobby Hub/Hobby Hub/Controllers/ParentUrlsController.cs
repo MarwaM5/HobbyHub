@@ -6,6 +6,9 @@ namespace Hobby_Hub.Controllers;
 // When a visitor removes the end of an address that has no page of its own, these open the list it belongs to.
 public class ParentUrlsController : Controller
 {
+    [HttpGet("/Account")]
+    public IActionResult Account() => RedirectToAction("Login", "Account");
+
     [HttpGet("/Classes/Details")]
     [HttpGet("/Classes/Checkout")]
     [HttpGet("/Classes/LiveSession")]

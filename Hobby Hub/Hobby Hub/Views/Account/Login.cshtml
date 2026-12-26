@@ -17,17 +17,17 @@
   <meta name="theme-color" content="#FFF8F1">
   <title>@(resetForm is null ? "Log in" : "Reset password") | HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
-  <link href="login.css" rel="stylesheet">
+  <link href="/pages/login/login.css" rel="stylesheet">
   <link href="/shared/css/auth.css" rel="stylesheet">
   <link href="/animation/shared/hobby-machine.css" rel="stylesheet">
 </head>
-<body data-page="login" data-root="../../">
+<body data-page="login" data-root="/">
   <main class="loginPage" inert="@(resetForm is not null)">
     <div class="loginShell">
       <section class="loginFormPanel" aria-labelledby="loginTitle">
         <div class="authTop">
         <a class="loginBackLink" id="btnBackHome" data-route="home" href="/">
-          <span aria-hidden="true">←</span><img src="../../shared/assets/logo/logo-icon.svg" alt=""> Back to Home
+          <span aria-hidden="true">←</span><img src="/shared/assets/logo/logo-icon.svg" alt=""> Back to Home
         </a>
         <div class="authTools" id="authTools"></div>
         </div>
@@ -37,7 +37,7 @@
           <h1 id="loginTitle">Good to see you <em>again.</em></h1>
           <p class="loginIntro">Every right answer sets a hobby in motion.</p>
 
-          <form id="loginForm" method="post" action="/pages/login/login.html" novalidate>
+          <form id="loginForm" method="post" action="/Account/Login" novalidate>
             @Html.AntiForgeryToken()
             <input name="returnUrl" type="hidden" value="@Model.ReturnUrl">
             <div class="loginFieldGroup">
@@ -74,7 +74,7 @@
             </button>
           </form>
 
-          <p class="loginSignupPrompt">New to HobbyHub? <a id="linkCreateAccount" data-route="signup" href="../../pages/signup/signup.html">Create an account</a></p>
+          <p class="loginSignupPrompt">New to HobbyHub? <a id="linkCreateAccount" data-route="signup" href="/Account/Signup">Create an account</a></p>
           <p class="loginPrivacyNote"><span aria-hidden="true">✦</span> Your next chapter starts with a little curiosity.</p>
         </div>
       </section>
@@ -104,7 +104,7 @@
           <button id="btnForgotDone" class="hhBtn hhBtnPrimary loginSubmit" type="button">Back to log in</button>
       }
       <p hidden="@(forgotMessage is not null)" id="forgotInstructions">Enter the email you use for HobbyHub to request a password reset link.</p>
-      <form id="forgotForm" hidden="@(forgotMessage is not null)" method="post" action="/pages/login/forgot-password" novalidate>
+      <form id="forgotForm" hidden="@(forgotMessage is not null)" method="post" action="/Account/ForgotPassword" novalidate>
         @Html.AntiForgeryToken()
         <label for="forgotEmail" class="loginLabel">Email address</label>
         <input id="forgotEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
@@ -116,7 +116,7 @@
 
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
   <script src="/shared/js/auth.js"></script>
-  <script src="login.js"></script>
+  <script src="/pages/login/login.js"></script>
   <script src="/animation/vendor/three-r160.min.js"></script>
   <script src="/animation/shared/hobby-machine.js"></script>
   <script src="/animation/shared/hobby-machine-form.js"></script>

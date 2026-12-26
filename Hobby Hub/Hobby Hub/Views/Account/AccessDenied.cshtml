@@ -28,7 +28,7 @@
       <p class="placeText">You are signed in as <strong>@account.Name</strong>, @accountType account.
         @(isAdmin || isOrganizer ? "The quiz, communities and booking are for member accounts." : "This page belongs to another type of account.")</p>
       <div class="placeActions">
-        <form method="post" action="/pages/login/logout">
+        <form method="post" action="/Account/Logout">
           @Html.AntiForgeryToken()
           <input type="hidden" name="returnUrl" value="@(returnUrl ?? "/")">
           <button class="hhBtn hhBtnPrimary hhBtnLg" type="submit">Log out and switch account</button>

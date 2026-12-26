@@ -17,7 +17,7 @@
       data-admin-preview="@((User.IsInRole(Hobby_Hub.Models.AccountRoles.Admin) && PreviewClock.CanPreview).ToString().ToLowerInvariant())" hidden></span>
 @if (signedIn)
 {
-    <form id="accountLogoutForm" method="post" action="/pages/login/logout" hidden>
+    <form id="accountLogoutForm" method="post" action="/Account/Logout" hidden>
         @Html.AntiForgeryToken()
     </form>
 }

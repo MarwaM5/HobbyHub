@@ -302,9 +302,9 @@ View: Views/Classes/LiveSession.cshtml
 ~~~text
 ~~~
 
-### /pages/login/login.html
+### /Account/Login
 
-View: Views/AccountDemo/Login.cshtml
+View: Views/Account/Login.cshtml
 
 ~~~text
 a id=btnBackHome data-route=home href=../../pages/home/home.html
@@ -406,9 +406,9 @@ details id=enrollmentHistory (ended activities)
 a (Open community) on each saved hobby that has one
 ~~~
 
-### /pages/signup/signup.html
+### /Account/Signup
 
-View: Views/AccountDemo/Signup.cshtml
+View: Views/Account/Signup.cshtml
 
 ~~~text
 a id=btnSignupBackHome data-route=home href=../../pages/home/home.html
@@ -564,11 +564,11 @@ All three stand still with reduced motion.
 #nextChapter canvas: stars form one hobby after another. Pointer pushes the stars, click calls the next hobby.
 ~~~
 
-### Views/AccountDemo/AccessDenied.cshtml
+### Views/Account/AccessDenied.cshtml
 
 ~~~text
 Shown when an admin or organizer opens a member page (quiz, community, checkout).
-Log out and switch account: POST /pages/login/logout with returnUrl, then login, then the same page.
+Log out and switch account: POST /Account/Logout with returnUrl, then login, then the same page.
 ~~~
 
 ### shared/js/stitch-picture.js
@@ -968,5 +968,5 @@ animation/shared/hobby-machine-form.js: watches the fields and tells the machine
 animation/shared/hobby-machine.js: the 3D machine. It never sees the form. Its first comment explains the way of the ball.
 animation/shared/hobby-machine.css: place, dark stage, photograph, phone layout.
 shared/css/auth.css: the forms and password windows, light and dark. #authTools (shared/js/auth.js): language and light/dark.
-Checks stay in login.js, signup.js and AccountDemoController. animation/assets/machine/: the same machine as a picture. It shows while the 3D one starts, and stays without WebGL. The forms work the same.
+Checks stay in login.js, signup.js and AccountController. animation/assets/machine/: the same machine as a picture. It shows while the 3D one starts, and stays without WebGL. The forms work the same.
 ~~~

@@ -20,13 +20,13 @@
   <link href="/shared/css/auth.css" rel="stylesheet">
   <link href="/animation/shared/hobby-machine.css" rel="stylesheet">
 </head>
-<body data-page="signup" data-root="../../">
+<body data-page="signup" data-root="/">
   <main class="signupPage">
     <div class="signupShell">
       <section class="signupFormPanel" aria-labelledby="signupTitle">
         <div class="authTop">
         <a class="signupBackLink" id="btnSignupBackHome" data-route="home" href="/">
-          <span aria-hidden="true">←</span><img src="../../shared/assets/logo/logo-icon.svg" alt=""> Back to Home
+          <span aria-hidden="true">←</span><img src="/shared/assets/logo/logo-icon.svg" alt=""> Back to Home
         </a>
         <div class="authTools" id="authTools"></div>
         </div>
@@ -36,14 +36,14 @@
           {
               <h1 id="signupTitle" data-email-confirmed>Your email is confirmed.</h1>
               <p class="signupIntro">Your HobbyHub account is ready.</p>
-              <a class="hhBtn hhBtnPrimary" href="/pages/login/login.html">Continue to log in</a>
+              <a class="hhBtn hhBtnPrimary" href="/Account/Login">Continue to log in</a>
           }
           else if (confirmLinkFailed)
           {
               <h1 id="signupTitle">This confirmation link is unavailable.</h1>
               <p class="signupIntro">It may be incomplete or too old. Sign up again with the same email and password to get a new link.</p>
-              <a class="hhBtn hhBtnPrimary" href="/pages/signup/signup.html">Back to sign up</a>
-              <p class="signupLoginPrompt">Already confirmed? <a href="/pages/login/login.html">Log in</a></p>
+              <a class="hhBtn hhBtnPrimary" href="/Account/Signup">Back to sign up</a>
+              <p class="signupLoginPrompt">Already confirmed? <a href="/Account/Login">Log in</a></p>
           }
           else
           {
@@ -147,7 +147,7 @@
             </button>
           </form>
 
-          <p class="signupLoginPrompt">Already have an account? <a id="linkSignupLogin" data-route="login" href="../../pages/login/login.html">Log in</a></p>
+          <p class="signupLoginPrompt">Already have an account? <a id="linkSignupLogin" data-route="login" href="/Account/Login">Log in</a></p>
           }
         </div>
       </section>

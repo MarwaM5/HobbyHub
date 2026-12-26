@@ -11,7 +11,7 @@ The app redirects its root to the original Home URL and preserves query paramete
 | Pages | Controller and view folder |
 | --- | --- |
 | Home, About, Contact, Submit an activity, Privacy, Terms, introductory Discover, Classes, Communities, Journey and Ideas, Category | Public |
-| Login, Signup | AccountDemo |
+| Login, Signup | Account |
 | Dashboard, Profile | Member |
 | Discovery flow and quiz | Discovery |
 | Classes browse, details, checkout and live session | Classes |

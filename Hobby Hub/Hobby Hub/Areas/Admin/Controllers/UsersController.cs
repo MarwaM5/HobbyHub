@@ -81,7 +81,7 @@ public class UsersController(ApplicationDbContext database, UserManager<Applicat
             ? $"{Request.Scheme}://{Request.Host}"
             : publicUrl.TrimEnd('/');
         var error = await accounts.CreateAndEmailAsync(name, form.Email.Trim(),
-            $"{origin}/pages/login/login.html", cancellationToken);
+            $"{origin}/Account/Login", cancellationToken);
 
         return error is null
             ? Ok(new { message = "The temporary password was sent by email." })

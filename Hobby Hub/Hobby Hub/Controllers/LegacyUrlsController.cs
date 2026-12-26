@@ -109,4 +109,42 @@ public class LegacyUrlsController : Controller
 
     [HttpGet("/organizer/requests/{id:int}")]
     public IActionResult OrganizerRequest(int id) => RedirectToAction("RequestDetails", "Organizer", new { id });
+
+    [HttpGet("/pages/login/login.html")]
+    public IActionResult Login(string? returnUrl) => RedirectToAction("Login", "Account", new { returnUrl });
+
+    [HttpGet("/pages/login/access-denied")]
+    public IActionResult AccessDenied(string? returnUrl) => RedirectToAction("AccessDenied", "Account", new { returnUrl });
+
+    [HttpGet("/pages/signup/signup.html")]
+    public IActionResult Signup(string? registerAsOrganizer) => RedirectToAction("Signup", "Account", new { registerAsOrganizer });
+
+    // Emails that were sent before the addresses changed still have these two links.
+    [HttpGet("/pages/signup/confirm-email")]
+    public IActionResult ConfirmEmail(string? userId, string? token) => RedirectToAction("ConfirmEmail", "Account", new { userId, token });
+
+    [HttpGet("/pages/login/reset-password")]
+    public IActionResult ResetPassword(string? userId, string? token) => RedirectToAction("ResetPassword", "Account", new { userId, token });
+
+    [HttpGet("/pages/login/change-password")]
+    public IActionResult ChangePassword() => RedirectToAction("Index", "ChangePassword");
+
+    // A form that was already open when the address changed. The browser sends the same form again to the new address.
+    [HttpPost("/pages/login/login.html")]
+    public IActionResult LoginForm() => RedirectToActionPreserveMethod("Login", "Account");
+
+    [HttpPost("/pages/login/logout")]
+    public IActionResult LogoutForm() => RedirectToActionPreserveMethod("Logout", "Account");
+
+    [HttpPost("/pages/login/forgot-password")]
+    public IActionResult ForgotPasswordForm() => RedirectToActionPreserveMethod("ForgotPassword", "Account");
+
+    [HttpPost("/pages/login/reset-password")]
+    public IActionResult ResetPasswordForm() => RedirectToActionPreserveMethod("ResetPassword", "Account");
+
+    [HttpPost("/pages/signup/signup.html")]
+    public IActionResult SignupForm() => RedirectToActionPreserveMethod("Signup", "Account");
+
+    [HttpPost("/pages/login/change-password")]
+    public IActionResult ChangePasswordForm() => RedirectToActionPreserveMethod("Index", "ChangePassword");
 }

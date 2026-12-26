@@ -6,7 +6,7 @@
  const returnHere = location.pathname + location.search;
  // An admin or organizer account cannot enroll, so that page explains it and offers to change the account.
  const showActivityLogin = () => {
-  if (isLoggedIn()) location.href = "/pages/login/access-denied?ReturnUrl=" + encodeURIComponent(returnHere);
+  if (isLoggedIn()) location.href = "/Account/AccessDenied?ReturnUrl=" + encodeURIComponent(returnHere);
   else showLoginModal(returnHere);
  };
  // The address is /Classes/Details/11, so the ID is its last part.
