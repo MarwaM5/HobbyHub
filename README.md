@@ -25,30 +25,18 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 
 ## 👀 Take the tour
 
-<img src="docs/readme/ride.webp" alt="Classes and events ride a cable car on the home page" width="100%">
-
-<p align="center"><sub>New classes and events arrive by cable car. The next pictures follow one member, from the quiz to the first practice.</sub></p>
-
 <img src="docs/readme/tour.svg" alt="Animated tour of the member pages: quiz, suggestions, activity details, checkout, map, online session, community, goal, practice idea and dashboard" width="100%">
 
-<table>
-<tr>
-<td width="50%" valign="top"><h3>🔮 Discover</h3>A 23-question quiz about real activities. You get up to three hobbies, each with a reason and a small first step.</td>
-<td width="50%" valign="top"><h3>🎟️ Book</h3>Classes, trainings and events, in person or online. Your seat is held while you pay, so nobody takes it from under you.</td>
-</tr>
-<tr>
-<td valign="top"><h3>📍 Get there</h3>Every activity shows its exact place on a real map before you book, with directions in one click. No more "it is next to the bakery".</td>
-<td valign="top"><h3>🎥 Or stay home</h3>Online classes have their own page. It counts the days, and the Zoom button wakes up when the session starts.</td>
-</tr>
-<tr>
-<td valign="top"><h3>💬 Belong</h3>Every hobby has its own group. Share a photo, choose a reaction and chat in the replies. New messages appear by themselves, and photos stay inside the group.</td>
-<td valign="top"><h3>🌱 Grow</h3>Set a goal, split it into steps, time your practice, and let AI plan one small project for the time you have.</td>
-</tr>
-</table>
+- **Discover:** a 23-question quiz about real activities. Each suggestion comes with a reason and a small first step.
+- **Book:** in person or online. Your seat is held while you pay, so nobody takes it from under you.
+- **Get there:** see the exact place before you book, with directions in one click. No more "it is next to the bakery".
+- **Or stay home:** online classes have their own page. The Zoom button wakes up when the session starts.
+- **Belong:** every hobby has its own group. New messages appear by themselves, and photos stay inside the group.
+- **Grow:** set a goal, time your practice, and let AI plan one small project for the time you have.
 
-### 📱 In your pocket, in Arabic, and in the dark
+## 📱 From morning to night, in two languages
 
-<img src="docs/readme/phones.webp" alt="Five phone screens: the home page and dashboard in English, discovery and My Journey in Arabic with dark colours, and the map of a booked class" width="100%">
+<img src="docs/readme/phones.webp" alt="Five phones above the sea as day turns into night: the home page, the dashboard and the map in English, then discovery and My Journey in Arabic with dark colours" width="100%">
 
 <p align="center"><sub>Names, classes and bookings in the pictures are sample data.</sub></p>
 
@@ -64,9 +52,12 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 | 🎨 | **Organizer** | Submits activities with a pin on the map, answers the offer, writes to HobbyHub, tries prices in the fee calculator, follows bookings and payouts, prints invoices |
 | 🛡️ | **Admin** | Reviews and publishes activities, answers messages, pays organizers, edits hobbies and quiz questions, changes the site’s texts, colours and prices |
 
-### 🎪 Behind the curtain
+## 🎬 One class, two people
 
-<img src="docs/readme/tour-work.svg" alt="Animated tour of the organizer and admin pages: new activity, choosing the place on a map, review, offer, messages, fee, organizer dashboard, admin dashboard, website editor, and Arabic in dark mode" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/together-still.webp">
+  <img src="docs/readme/together.webp" alt="A short film. An organizer describes a pottery class, and its card flies over the clouds to the admin, who checks the place, dates and price. They talk it over and agree. The class goes live, members fill the seats, and the organizer's share is on its way" width="100%">
+</picture>
 
 <table>
 <tr>
@@ -232,14 +223,13 @@ dotnet run --project Tests/CliqSandbox
 dotnet run --project Tests/Journey
 ```
 
-They cover submission rules, CliQ requests, amounts and retries, and practice goals. The payment checks that need a database run only when you point them at a separate test database. The [documentation](docs/HobbyHub-Documentation.pdf) lists all 50 test cases with their results.
+They cover submission rules, CliQ requests, amounts and retries, and practice goals. The payment checks that need a database run only when you point them at a separate test database. The [documentation](docs/HobbyHub-Documentation.pdf) lists all 49 test cases with their results.
 
 </details>
 
-<img src="docs/readme/stitch.svg" alt="" width="100%">
+<img src="docs/readme/sewn.svg" alt="Every hobby starts with one small try" width="100%">
 
 <p align="center">
   Made in Jordan 🇯🇴 by <b>Marwa Waleed Albadarneh</b><br>as a graduation project at <b>Orange Coding Academy</b>, Cohort 6<br>
-  <sub>With thanks to my coaches, Batool Aldalki and Anfal Dherat, and the academy manager, Mohammad Freihat.</sub><br>
-  <sub>Every hobby starts with one small try.</sub>
+  <sub>With thanks to my coaches, Batool Aldalki and Anfal Dherat, and the academy manager, Mohammad Freihat.</sub>
 </p>
