@@ -21,6 +21,8 @@ Page addresses follow `Controller/Action/Id` and no page has an .html address an
 
 Community messages are sent as a form because they can carry a photo. `CommunityPhotoStorage` keeps the files outside wwwroot, and `CommunitiesController.Photo` checks the membership before it sends one. Each member has one reaction to a post or reply (`Kind` in PostReactions and CommunityReplyReactions). A post or reply that its author deletes gets the status `Removed`: the row stays as history, the photo file is deleted, and the administrator can't show it again. The open community page asks `/communities/{slug}/feed` again every five seconds, so new messages appear without SignalR.
 
+Static files are sent before the login check: `app.MapStaticAssets().ShortCircuit()` in Program.cs. Without it, every picture and style file also reads the member’s account from the database (311 queries for the communities page; 21 with it). Keep this when you change the order in Program.cs.
+
 ## Workflows
 
 - Identity connects member, organizer and admin accounts to role-gated flows. The organizer portal owns submissions, offers, notifications, invoices and payout views. The admin area handles review, publication, catalog, moderation and settlements.
