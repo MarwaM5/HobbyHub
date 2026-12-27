@@ -33,7 +33,7 @@
             <div class="mySkyPicture" aria-hidden="true"></div>
             <div class="myWrap mySkyInner">
               <div class="mySkyWords">
-                <a class="myBack" id="btnJourneyBack" data-route="myJourney">← Back to My Journey</a>
+                <a class="myBack" id="btnJourneyBack" data-route="myJourney"><i aria-hidden="true">←</i><span>Back to My Journey</span></a>
                 <span class="myTag" id="goalHobbyEyebrow">@Model.Hobby</span>
                 <h1 id="goalTitle">@Model.Title</h1>
                 <p id="goalDescription">@Model.Description</p>
@@ -85,5 +85,6 @@
   <script src="/pages/journey/journeyGoal/sessionTimer.js"></script>
   <script src="/pages/journey/journeyGoal/journeyGoal.js"></script>
   <script src="/shared/js/living-sky.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

@@ -1,9 +1,11 @@
-@* The short sky at the top of a page. ViewData["Add"] is the text of its button (#add), when there is one. The script of the page turns the button on when the records are ready. *@
+@* The short sky at the top of a page. ViewData["Add"] is the text of its button (#add), when there is one. The script of the page turns the button on when the records are ready.
+   ViewData["BackTo"] is the page the back button opens, and its text. *@
 @model (string Title, string Text)
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
     <div class="myWrap mySkyInner">
         <div class="mySkyWords">
+            @if (ViewData["BackTo"] is (string address, string text)) { <a class="myBack" href="@address"><i aria-hidden="true">←</i><span>@text</span></a> }
             <h1>@Model.Title</h1><p>@Model.Text</p>
             @if (ViewData["Add"] is string add) { <div class="mySkyActions"><button type="button" class="hhBtn hhBtnPrimary" id="add" disabled>@Html.Icon("plus")<span>@add</span></button></div> }
         </div>

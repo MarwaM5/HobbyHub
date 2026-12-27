@@ -16,7 +16,7 @@
     <div class="hhUserMain">
       <div id="hhUserHeaderSlot"></div>
       <main data-section="groups"><div class="myWrap myBody isAfterBar communityFeedPage">
-        <a class="myBack" id="backToCommunities" href="#">← All communities</a>
+        <a class="myBack" id="backToCommunities" href="#"><i aria-hidden="true">←</i><span>All communities</span></a>
         <section class="communityFeedHero">
           <img class="featCardCover" id="feedHobbyIcon" alt="">
           <div class="feedHeroWords">
@@ -70,5 +70,6 @@
   <script type="application/json" id="communityData">@Json.Serialize(Model)</script>
   <script src="/shared/js/community-actions.js"></script>
   <script src="/pages/community/communityFeed/communityFeed.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

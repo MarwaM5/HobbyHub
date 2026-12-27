@@ -42,7 +42,7 @@
             <div class="myChips" id="categoryFilters" role="group" aria-label="Filter by category"></div>
           </section>
           <div class="myHead"><h2 id="resultsTitle">Explore all experiences</h2><span id="resultsCount" role="status">0 experiences</span></div>
-          <div class="classGrid isArriving" id="activityGrid"></div>
+          <div class="classGrid" id="activityGrid"></div>
           <div class="myPanel myEmpty" id="activityEmpty" hidden>
             <img src="/animation/assets/home/fly-compass.webp" alt="">
             <h2>No experiences found</h2>
@@ -60,5 +60,6 @@
   <script type="application/json" id="browseCatalog">@Json.Serialize(Model)</script>
   <script src="/pages/classes/classesBrowse/classesBrowse.js"></script>
   <script src="/shared/js/living-sky.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

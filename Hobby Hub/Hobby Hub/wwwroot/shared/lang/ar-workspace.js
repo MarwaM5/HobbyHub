@@ -4,7 +4,7 @@ Object.assign(window.HobbyArabic, {
   // Menu and header
   "Today": "اليوم", "Yesterday": "أمس", "Requests": "الطلبات", "Messages": "الرسائل", "Activities": "الأنشطة", "Activity": "النشاط", "Payments": "المدفوعات", "Payment": "الدفع",
   "Community": "المجتمع", "Hobbies": "الهوايات", "People": "الأشخاص", "Website": "الموقع", "Pages and colours": "الصفحات والألوان", "Prices": "الأسعار",
-  "Work": "العمل", "Good to know": "معلومات مفيدة", "How fees work": "كيف تُحسب الرسوم", "Main menu": "القائمة الرئيسية", "HobbyHub, dashboard": "HobbyHub، لوحة التحكم",
+  "Work": "العمل", "Good to know": "معلومات مفيدة", "How fees work": "كيف تُحسب الرسوم", "Main menu": "القائمة الرئيسية", "Back to activities": "العودة إلى الأنشطة", "Back to requests": "العودة إلى الطلبات",
   "Fold the menu": "صغّر القائمة", "Open the menu": "افتح القائمة", "Open menu": "افتح القائمة", "Administrator": "مدير الموقع", "Organizer": "منظّم", "New activity": "نشاط جديد",
   "Switch to dark mode": "الوضع الداكن", "Switch to light mode": "الوضع الفاتح", "Dark mode": "الوضع الداكن", "Light mode": "الوضع الفاتح", "Account options": "خيارات الحساب", "My profile": "ملفي الشخصي",
   "Dashboard": "لوحة التحكم", "Log out": "تسجيل الخروج", "Notifications": "الإشعارات", "Please enable JavaScript to use HobbyHub.": "فعّل JavaScript لاستخدام HobbyHub.", "HobbyHub Admin": "إدارة HobbyHub",

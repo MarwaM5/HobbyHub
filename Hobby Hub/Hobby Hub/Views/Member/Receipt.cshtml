@@ -20,7 +20,7 @@
       <div id="hhUserHeaderSlot"></div>
       <main data-section="profile">
         <div class="invoiceBar"><div class="myWrap">
-          <a class="hhBtn hhBtnOutline" href="/Member/Profile#myEnrollments">Back to my bookings</a>
+          <a class="myBack" href="/Member/Profile#myEnrollments"><i aria-hidden="true">←</i><span>Back to my bookings</span></a>
           <button type="button" class="hhBtn hhBtnPrimary" onclick="print()">Print or save as PDF</button>
         </div></div>
         <div class="deskTop">@await Html.PartialAsync("~/Views/Shared/Payment/_Paper.cshtml", Model)</div>
@@ -31,5 +31,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script>mountSharedUi({ userApp: true, active: 'profile', hideHeading: true });</script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

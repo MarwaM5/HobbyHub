@@ -31,7 +31,7 @@
  const price=free?'Free':`JOD ${Number(activity.priceJod).toFixed(2)}`;
  const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
  const seats=Math.max(0,Number(activity.seats||0));
- host.innerHTML=`<a class="myBack" href="${buildUrl('classesBrowse')}">← Back to Classes &amp; Events</a>
+ host.innerHTML=`<a class="myBack" href="${buildUrl('classesBrowse')}"><i aria-hidden="true">←</i><span>Back to Classes &amp; Events</span></a>
  <article class="activity">
   <div class="activityPicture"><img class="featCardCover" src="${escapeHtml(cover)}" alt=""></div>
   <header class="activityWords">
@@ -54,7 +54,9 @@
   <section class="activityAbout"><h2>About this experience</h2><p>${escapeHtml(activity.description||'A welcoming experience to explore your interests and build new skills.')}</p><h2>What you will learn</h2><p>${escapeHtml(activity.whatYouLearn||'Explore the activity, practice at your own pace, and build confidence.')}</p></section>
  </article>`;
  ActivityMedia.bind(host);
- if (hasPin) VenueMap.show(document.getElementById("venueMap"), activity.latitude, activity.longitude);
+ // The map file is large, so the page does not wait for it. The map is drawn when the file has arrived.
+ const showMap = () => VenueMap.show(document.getElementById("venueMap"), activity.latitude, activity.longitude);
+ if (hasPin) document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", showMap) : showMap();
  if (databaseData) {
   const button = document.getElementById("btnEnroll");
   if (!loggedIn) {

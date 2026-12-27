@@ -6,8 +6,6 @@
 .categoryPage[data-category='foodHome'] { --cloth: #a03e19; }
 .categoryPage[data-category='gamesMind'] { --cloth: #5b2a63; }
 .categoryPage .closingCloth { --cloth: inherit; }
-.categoryBack { display: inline-flex; gap: .5rem; margin-bottom: 1.6rem; padding-block: .4rem; font-weight: 600; color: var(--hhText); text-decoration: none; }
-.categoryBack:hover { color: var(--hhPrimary); }
 .categoryStats { margin: 1.2rem 0 0; font-weight: 600; }
 .categoryStats strong { font-family: var(--fontDisplay); font-size: 1.7rem; font-weight: 600; color: var(--hhStitch); }
 

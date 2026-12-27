@@ -7,7 +7,7 @@
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/payment.css"> }
 <div class="invoiceBar"><div class="myWrap">
-    <a class="hhBtn isSoft" href="@(ViewData["Back"] ?? "/")">Back to payments</a>
+    <a class="myBack" href="@(ViewData["Back"] ?? "/")"><i aria-hidden="true">←</i><span>Back to payments</span></a>
     <button type="button" class="hhBtn hhBtnPrimary" onclick="print()">@Html.Icon("print")<span>Print or save as PDF</span></button>
 </div></div>
 <div class="deskTop">@await Html.PartialAsync("~/Views/Shared/Payment/_Paper.cshtml", Model)</div>

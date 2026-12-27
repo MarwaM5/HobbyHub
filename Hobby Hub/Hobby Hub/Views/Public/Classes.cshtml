@@ -28,9 +28,9 @@
         </div>
       </div>
       <div class="openArt windows" aria-hidden="true">
-      <span style="--i:0"><img src="/animation/assets/hobbies/pottery.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:1"><img src="/animation/assets/hobbies/cooking.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:2"><img src="/animation/assets/hobbies/oud.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
+      <span style="--i:0"><img src="/animation/assets/hobbies/pottery.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:1"><img src="/animation/assets/hobbies/cooking.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:2"><img src="/animation/assets/hobbies/oud.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
       </div>
     </section>
 
@@ -119,5 +119,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
   <script src="/pages/classes/classesIntro/classesIntro.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

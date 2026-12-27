@@ -24,16 +24,16 @@
       </div>
       <div class="openArt wheel" aria-hidden="true">
       <div class="wheelRing">
-        <span style="--i:0"><img src="/animation/assets/hobbies/pottery.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:1"><img src="/animation/assets/hobbies/guitar.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:2"><img src="/animation/assets/hobbies/hiking.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:3"><img src="/animation/assets/hobbies/coffeebrewing.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:4"><img src="/animation/assets/hobbies/chess.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:5"><img src="/animation/assets/hobbies/dabke.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:6"><img src="/animation/assets/hobbies/photography.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:7"><img src="/animation/assets/hobbies/tennis.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:8"><img src="/animation/assets/hobbies/tatreez.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:9"><img src="/animation/assets/hobbies/cycling.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
+        <span style="--i:0"><img src="/animation/assets/hobbies/pottery.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:1"><img src="/animation/assets/hobbies/guitar.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:2"><img src="/animation/assets/hobbies/hiking.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:3"><img src="/animation/assets/hobbies/coffeebrewing.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:4"><img src="/animation/assets/hobbies/chess.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:5"><img src="/animation/assets/hobbies/dabke.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:6"><img src="/animation/assets/hobbies/photography.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:7"><img src="/animation/assets/hobbies/tennis.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:8"><img src="/animation/assets/hobbies/tatreez.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:9"><img src="/animation/assets/hobbies/cycling.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
         </div>
       </div>
     </header>
@@ -109,5 +109,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
   <script src="/pages/hobbyDiscovery/hobbyDiscovery.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

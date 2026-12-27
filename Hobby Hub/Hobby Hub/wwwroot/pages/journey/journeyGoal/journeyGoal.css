@@ -1,6 +1,5 @@
 /* journeyGoal.css | One goal: practise now, tick the steps, keep a note. */
 #goalProgressCircle { transform-origin: 50% 100%; transition: scale 1.2s var(--ease), translate .6s ease-out; }
-.mySkyWords > .myBack { display: flex; width: fit-content; }
 .mySkyWords .myTag { background: color-mix(in srgb, var(--hhSurface) 85%, transparent); }
 .mySkyWords .myTag + h1 { margin-top: 12px; overflow-wrap: anywhere; }
 .mySky .jdProgress { font-weight: 600; }

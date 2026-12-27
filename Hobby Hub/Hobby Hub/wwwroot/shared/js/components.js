@@ -73,10 +73,9 @@ function renderNavbar(active = null) {
 }
 
 function renderFooterColumn(title, links) {
-  const items = links.map(([label, href, external]) =>
-    `<li><a href="${href}" ${external ? 'target="_blank" rel="noopener"' : ""}>${label}</a></li>`).join("");
+  const items = links.map(([label, href]) => `<li><a href="${href}">${label}</a></li>`).join("");
   return `
-    <div class="col-6 col-md-3 col-lg-2">
+    <div class="col-6 col-md-4 col-lg-2">
       <h4 class="hhFooterHeading">${title}</h4>
       <ul class="hhFooterList">${items}</ul>
     </div>`;
@@ -101,7 +100,6 @@ function renderFooter(memberApp = false) {
           ${renderFooterColumn("Explore", [["Discover Hobbies", buildUrl(isMember() ? "discoveryFlow" : "discover")], ["Classes &amp; Events", buildUrl(isMember() ? "classesBrowse" : "classes")], ["Communities", buildUrl(isMember() ? "groups" : "groupsIntro")]])}
           ${renderFooterColumn("About", aboutLinks)}
           ${renderFooterColumn("Legal", [["Privacy Policy", buildUrl("privacy")], ["Terms &amp; Conditions", buildUrl("terms")]])}
-          ${renderFooterColumn("Follow Us", [["Instagram", "https://www.instagram.com/", true], ["LinkedIn", "https://www.linkedin.com/", true]])}
         </div>
         <div class="hhFooterBottom">© ${siteInfo.year} HobbyHub — Discover · Learn · Connect · Grow</div>
       </div>
@@ -149,6 +147,16 @@ document.addEventListener("click", (event) => {
 let notificationBadgeTimer;
 function mountNotificationBadge() {
   if (notificationBadgeTimer) return;
+  // The last number is remembered for this tab, so the red mark does not disappear on every page.
+  const who = document.getElementById("accountSession")?.dataset.memberName || "";
+  function showBadge(unread) {
+    for (const link of document.querySelectorAll("[data-notification-link]")) {
+      const badge = link.querySelector(".hhNotificationBadge");
+      badge.textContent = unread > 30 ? "30+" : unread;
+      badge.hidden = unread === 0;
+      link.setAttribute("aria-label", unread ? `Notifications, ${badge.textContent} unread` : "Notifications");
+    }
+  }
   function refreshBadge() {
     const links = document.querySelectorAll("[data-notification-link]");
     if (!links.length || document.hidden) return;
@@ -156,15 +164,15 @@ function mountNotificationBadge() {
       .then(response => response.ok && !response.redirected ? response.json() : null)
       .then(result => {
         if (!Number.isInteger(result?.unread)) return;
-        for (const link of links) {
-          const badge = link.querySelector(".hhNotificationBadge");
-          badge.textContent = result.unread > 30 ? "30+" : result.unread;
-          badge.hidden = result.unread === 0;
-          link.setAttribute("aria-label", result.unread ? `Notifications, ${badge.textContent} unread` : "Notifications");
-        }
+        showBadge(result.unread);
+        try { sessionStorage.setItem("hhUnread", JSON.stringify([who, result.unread])); } catch { }
       })
       .catch(() => {});
   }
+  try {
+    const [name, unread] = JSON.parse(sessionStorage.getItem("hhUnread")) || [];
+    if (name === who && Number.isInteger(unread)) showBadge(unread);
+  } catch { }
   refreshBadge();
   notificationBadgeTimer = setInterval(refreshBadge, 30000);
   document.addEventListener("visibilitychange", refreshBadge);
@@ -190,7 +198,7 @@ const memberNavIcons = {
 // رابط واحد بالنافبار. shortLabel = اسم أقصر لشريط الموبايل
 function renderMemberNavLink([key, label, route, tone, shortLabel], active) {
   const current = active === key;
-  return `<a class="${current ? "isActive" : ""}" id="userTop${key}" href="${buildUrl(route, "?u=1")}" ${current ? 'aria-current="page"' : ""} style="--tone: var(--tone${tone}); --itemName: member-${key}">
+  return `<a class="${current ? "isActive" : ""}" id="userTop${key}" href="${buildUrl(route, "?u=1")}" ${current ? 'aria-current="page"' : ""} style="--tone: var(--tone${tone})">
             ${current ? '<i class="hhUserTopNavHere" aria-hidden="true"></i>' : ""}
             <span class="hhUserTopNavItem">
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${memberNavIcons[key]}</svg>
@@ -346,3 +354,42 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   form.requestSubmit();
 });
+
+/* ---------- Moving to another page ---------- */
+// The menu answers the click at once: the coloured mark moves to the chosen section while the next page is on its way.
+let undoLeaving = null;
+
+function showWhereWeGo(link) {
+  const menu = link.closest(".hhUserTopNav, .side nav");
+  const from = menu?.querySelector("[aria-current]");
+  const moves = menu && from !== link;
+  if (moves) moveMenuMark(from, link);
+  document.documentElement.classList.add("isLeaving");
+  const stop = () => document.documentElement.classList.remove("isLeaving");
+  const timer = setTimeout(stop, 8000);          // the page did not change, for example a file was downloaded
+  undoLeaving = () => {
+    clearTimeout(timer);
+    stop();
+    if (moves) moveMenuMark(link, from);
+  };
+}
+
+function moveMenuMark(from, to) {
+  from?.removeAttribute("aria-current");
+  to?.setAttribute("aria-current", "page");
+  document.dispatchEvent(new Event("hh:menu-mark"));   // the admin and organizer menu moves its own mark (workspace.js)
+  const mark = from?.querySelector(".hhUserTopNavHere");
+  if (!mark || !to) return;
+  to.prepend(mark);
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href]");
+  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (link.origin !== location.origin || link.target || link.hasAttribute("download")) return;
+  if (link.pathname === location.pathname && link.search === location.search) return;   // the same page, or a place in it
+  showWhereWeGo(link);
+});
+
+// The Back button can bring this page exactly as it was left.
+window.addEventListener("pageshow", (event) => { if (event.persisted) { undoLeaving?.(); undoLeaving = null; } });

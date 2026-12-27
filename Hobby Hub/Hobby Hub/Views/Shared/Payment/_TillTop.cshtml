@@ -1,0 +1,8 @@
+@* The top of the payment stall: awning, sign, lights and the name of the site. The look is in payment.css. *@
+<div class="tillAwning" aria-hidden="true"></div>
+<img class="tillSign" src="/animation/assets/home/fly-hoop.webp" alt="">
+<img class="tillYarn" src="/animation/assets/home/fly-yarn.webp" alt="">
+<div class="tillLights" aria-hidden="true">
+    @for (var light = 0; light < 9; light++) { <i style="--n:@light"></i> }
+</div>
+<div class="tillTop"><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div></div>

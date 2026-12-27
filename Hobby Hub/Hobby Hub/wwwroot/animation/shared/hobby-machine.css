@@ -19,11 +19,11 @@ html[dir='rtl'] .machineVeil { background: linear-gradient(270deg, var(--hhBg) 9
 .machinePhoto { position: absolute; left: var(--middle); top: 47%; width: min(23rem, 30vw); padding: 1rem 1rem 1.2rem; background: #fffdf6; box-shadow: 0 40px 80px -20px #0009; color: #35302b; text-align: center; font: 600 1.6rem/1.3 var(--fontDisplay); transform: translate(-50%, -50%) rotate(-3deg); visibility: hidden; opacity: 0; }
 .machinePhoto canvas { display: block; width: 100%; margin-bottom: .8rem; }
 .machinePhoto.isOut { visibility: visible; opacity: 1; animation: photoOut 1s cubic-bezier(.2, 1.2, .4, 1); }
-.machinePhoto.isOut canvas { animation: photoDevelops 2.4s ease; }
+.machinePhoto.isOut canvas { animation: photoDevelops .6s ease-out; }
 .machineFlash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .machineFlash.isOn { animation: machineFlash .6s ease-out; }
 @keyframes photoOut { from { opacity: 0; transform: translate(-10%, 40%) scale(.2) rotate(14deg); } }
-@keyframes photoDevelops { from { filter: brightness(3) saturate(0); } }
+@keyframes photoDevelops { from { filter: brightness(1.6) saturate(.5); } }
 @keyframes machineFlash { 8% { opacity: .8; } }
 
 @media (max-width: 900px) {

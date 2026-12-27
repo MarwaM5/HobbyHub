@@ -23,5 +23,6 @@
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script type="application/json" id="onlineSessionData">@Json.Serialize(new { session = Model, enrollmentRequired = ViewData["EnrollmentRequired"] is true })</script>
   <script src="/pages/liveSession/liveSession.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

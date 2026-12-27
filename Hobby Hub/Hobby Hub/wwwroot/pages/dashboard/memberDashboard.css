@@ -18,10 +18,9 @@ html[data-theme='dark'] .myIsland span { border-color: rgba(255, 255, 255, .16);
 
 /* Cards: the first row reaches into the sky, so the next class is seen without scrolling */
 .myCards { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; margin-top: -92px; padding-bottom: 72px; }
-.myCard { position: relative; display: grid; grid-column: span 5; overflow: hidden; border: 1px solid var(--hhBorder); border-radius: 24px; background: var(--hhSurface); box-shadow: 0 10px 34px rgba(94, 60, 24, .1); animation: skyWords .8s .25s var(--ease) backwards; }
+.myCard { position: relative; display: grid; grid-column: span 5; overflow: hidden; border: 1px solid var(--hhBorder); border-radius: 24px; background: var(--hhSurface); box-shadow: 0 10px 34px rgba(94, 60, 24, .1); }
 html[data-theme='dark'] .myCard { box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
-.myCard:nth-child(2) { animation-delay: .35s; }
-.myCardWide { grid-column: span 7; grid-template-columns: minmax(0, 1fr) 38%; }
+.myCardWide { grid-column: span 7; }
 .mySplit { grid-template-columns: minmax(0, 1fr) 40%; }
 .isPlain { grid-template-columns: minmax(0, 1fr); }
 .myCardWords { padding: 28px; }
@@ -33,8 +32,7 @@ html[data-theme='dark'] .myCard { box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
 .myCard .hhBtn { margin-top: 22px; }
 .myCardPicture { width: 100%; height: 100%; min-height: 200px; object-fit: cover; transition: scale .9s var(--ease); }
 .myCard:hover .myCardPicture { scale: 1.05; }
-.myCardWide .myCardPicture, .mySplit .myCardPicture { position: absolute; inset-block: 0; inset-inline-end: 0; width: 38%; }
-.mySplit .myCardPicture { width: 40%; }
+.mySplit .myCardPicture { position: absolute; inset-block: 0; inset-inline-end: 0; width: 40%; }
 .isDoor { object-position: 78% 50%; }
 
 /* The garden */
@@ -45,14 +43,36 @@ html[data-theme='dark'] .myCard { box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
 .myPlants svg:nth-child(3) { animation-delay: .8s, 2s; }
 .myPlants svg:nth-child(n + 4) { animation-delay: .95s, 2.7s; }
 
-.myRecent { margin: 10px 0 0; padding: 0; list-style: none; }
-.myRecent li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--hhBorder); }
-.myRecent li:first-child { border-top: 0; }
-.myRecent li > span { display: grid; grid-template-columns: 10px auto; column-gap: 14px; min-width: 0; font-size: .875rem; color: var(--hhMuted); }
-.myRecent li > span::before { content: ''; grid-row: 1 / 3; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
-.myRecent strong { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; color: var(--hhText); }
-.myRecent time { flex: none; font-size: .875rem; color: var(--hhMuted); }
-.myRecent .isEmpty { max-width: 46ch; padding-top: 0; color: var(--hhMuted); }
+.myGoals { display: grid; gap: 14px; margin: 20px 0 0; padding: 0; list-style: none; }
+.myGoals li > span { display: flex; justify-content: space-between; gap: 16px; }
+.myGoals strong { font-weight: 600; overflow-wrap: anywhere; }
+.myGoals span span { flex: none; font-size: .875rem; color: var(--hhMuted); }
+.myGoals progress { display: block; width: 100%; height: 8px; margin-top: 7px; overflow: hidden; appearance: none; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--tone) 18%, transparent); }
+.myGoals progress::-webkit-progress-bar { background: transparent; }
+.myGoals progress::-webkit-progress-value { border-radius: 99px; background: var(--tone); }
+.myGoals progress::-moz-progress-bar { border-radius: 99px; background: var(--tone); }
+
+/* Lists: the next sessions, and what people write in the communities */
+.mySessions, .myTalk { margin: 12px 0 0; padding: 0; list-style: none; }
+.mySessions li + li, .myTalk li + li { border-top: 1px solid var(--hhBorder); }
+.mySessions a, .myTalk a { display: flex; align-items: center; gap: 16px; margin-inline: -12px; padding: 12px; border-radius: 18px; text-decoration: none; color: var(--hhText); transition: background .2s; }
+.mySessions a:hover, .myTalk a:hover { background: color-mix(in srgb, var(--tone) 8%, transparent); }
+.mySessions strong, .myTalk strong { font-weight: 600; overflow-wrap: anywhere; }
+.myDay { display: grid; flex: none; place-items: center; align-content: center; width: 58px; height: 62px; border-radius: 16px; background: color-mix(in srgb, var(--tone) 14%, var(--hhSurface)); font-size: .875rem; font-weight: 600; line-height: 1.25; color: var(--tone); }
+.myDay b { font-family: var(--fontDisplay); font-size: 1.5rem; font-weight: 600; line-height: 1.1; }
+html[dir='rtl'] .myDay { width: 84px; }
+.mySession { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.mySession > span { font-size: .875rem; overflow-wrap: anywhere; color: var(--hhMuted); }
+/* The picture of the activity itself */
+.mySessionPicture { flex: none; width: 116px; height: 76px; border-radius: 16px; object-fit: cover; }
+.myArrow { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--tone); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html[dir='rtl'] .myArrow { transform: scaleX(-1); }
+.myTalk a { align-items: flex-start; }
+.myFace { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 16%, var(--hhSurface)); font-weight: 600; color: var(--tone); }
+.myTalkWords { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.myTalkWho { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: .875rem; color: var(--hhMuted); }
+.myTalkWho strong { font-size: 1rem; color: var(--hhText); }
+.myTalkText { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.5; overflow-wrap: anywhere; }
 
 @media (max-width: 991.98px) {
   .myCard, .myCardWide { grid-column: 1 / -1; }
@@ -69,9 +89,11 @@ html[data-theme='dark'] .myCard { box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
   .myIsland:nth-child(3) { --size: 112px; --left: calc(100% - 112px); --top: 92px; }
   .myIslands:is([data-count='0'], [data-count='1']) .myIsland { --size: 214px; --left: calc(50% - 107px); }
   .myCards { gap: 16px; margin-top: -84px; padding-bottom: 32px; }
-  .myCardWide, .mySplit { grid-template-columns: minmax(0, 1fr); }
-  .myCardWide .myCardPicture, .mySplit .myCardPicture { position: static; order: -1; width: 100%; height: 150px; min-height: 0; }
+  .mySplit { grid-template-columns: minmax(0, 1fr); }
+  .mySplit .myCardPicture { position: static; order: -1; width: 100%; height: 150px; min-height: 0; }
   .myCardWords { padding: 22px; }
+  .mySessionPicture { width: 64px; height: 64px; }
+  .mySessions .myArrow { display: none; }
   .myPlants { height: 104px; inset-inline-end: 12px; }
   .myPlants svg { width: 44px; }
 }

@@ -2180,7 +2180,7 @@ html[data-theme="dark"] .side nav a[aria-current] {
     0 6px 16px rgba(92, 58, 24, 0.16),
     inset 0 -8px 14px rgba(30, 107, 82, 0.09);
   transition:
-    transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1),
+    transform 0.16s ease-out,
     opacity 0.2s;
 }
 html[data-theme="dark"] .lens {
@@ -2871,9 +2871,10 @@ a.myChip {
 .tillAccount {
   margin-top: 14px;
   padding: 14px 16px;
+  border: 1px solid var(--hhBorder);
   border-radius: 14px;
-  background: #fffdf6;
-  color: #403a34;
+  background: var(--hhBg);
+  color: var(--hhText);
   font-size: 0.875rem;
 }
 .tillAccount dl {
@@ -2893,6 +2894,9 @@ a.myChip {
 .about dd,
 .isIban {
   overflow-wrap: anywhere;
+}
+.ledger .isIban {
+  white-space: normal;
 }
 .moves {
   min-width: 96px;
@@ -3404,3 +3408,7 @@ html[dir='rtl'] #tip.isBeside {
 .askNote { margin: 0 0 10px; }
 .said.schedule { margin: 0 0 24px; line-height: 1.6; }
 .said.schedule span span { font-weight: 500; }
+
+/* Moving to another page: the menu and the top bar stay where they are */
+#sideSlot { view-transition-name: work-menu; view-transition-class: stays; }
+.top { view-transition-name: work-bar; view-transition-class: stays; }

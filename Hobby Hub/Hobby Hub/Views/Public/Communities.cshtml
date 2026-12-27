@@ -28,13 +28,13 @@
         </div>
       </div>
       <div class="openArt circles" aria-hidden="true">
-      <span style="--i:0;--x:38%;--y:24%;--s:19"><img src="/animation/assets/hobbies/groupboardgames.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:1;--x:10%;--y:8%;--s:13"><img src="/animation/assets/hobbies/dabke.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:2;--x:72%;--y:6%;--s:11"><img src="/animation/assets/hobbies/padel.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:3;--x:4%;--y:50%;--s:14"><img src="/animation/assets/hobbies/reading.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:4;--x:30%;--y:72%;--s:10"><img src="/animation/assets/hobbies/homegardening.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:5;--x:76%;--y:42%;--s:9.5"><img src="/animation/assets/hobbies/guitar.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:6;--x:62%;--y:70%;--s:13"><img src="/animation/assets/hobbies/drawing.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
+      <span style="--i:0;--x:38%;--y:24%;--s:19"><img src="/animation/assets/hobbies/groupboardgames.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:1;--x:10%;--y:8%;--s:13"><img src="/animation/assets/hobbies/dabke.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:2;--x:72%;--y:6%;--s:11"><img src="/animation/assets/hobbies/padel.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:3;--x:4%;--y:50%;--s:14"><img src="/animation/assets/hobbies/reading.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:4;--x:30%;--y:72%;--s:10"><img src="/animation/assets/hobbies/homegardening.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:5;--x:76%;--y:42%;--s:9.5"><img src="/animation/assets/hobbies/guitar.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:6;--x:62%;--y:70%;--s:13"><img src="/animation/assets/hobbies/drawing.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
       </div>
     </section>
 
@@ -131,5 +131,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
   <script src="/pages/communities/introCommunities/introCommunities.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

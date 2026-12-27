@@ -19,6 +19,9 @@ html[data-theme='dark'] {
 
 /* The slot adds no box, so the header can stay in view for the whole page. */
 #hhUserHeaderSlot:not([hidden]) { display: contents; }
+/* For a signed-in member its place is kept before it arrives, so the page does not jump. */
+.isMember #hhNavbar:empty ~ * #hhUserHeaderSlot:empty:not([hidden]) { display: block; flex: none; height: 80px; }
+@media (max-width: 1099.98px) { .isMember #hhNavbar:empty ~ * #hhUserHeaderSlot:empty:not([hidden]) { height: 72px; } }
 .hhUserHeader {
   --barSurface: var(--hhSurface, #fffdf8);
   position: sticky;
@@ -67,7 +70,7 @@ html[data-theme='dark'] .hhUserHeaderInner::before { border-color: rgba(255, 255
   font-weight: 600;
   color: var(--hhText);
   text-decoration: none;
-  transition: color .2s;
+  transition: color .1s;
 }
 .hhUserTopNav a:is(:hover, [aria-current]) { color: var(--tone); }
 .hhUserTopNav a:not([aria-current]):hover { background: color-mix(in srgb, var(--tone) 8%, transparent); }
@@ -127,13 +130,4 @@ html[data-theme='dark'] .hhUserHeaderInner::before { border-color: rgba(255, 255
 @media (max-width: 767.98px) {
   .hhUserHeader { width: calc(100% - 32px); }
   .hhUserLogo .hhLogoIcon { width: 34px; height: 34px; }
-}
-
-/* Moving to another page: the header stays and the coloured mark slides to the new section. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  .hhUserHeaderInner { view-transition-name: member-header; }
-  .hhUserTopNavHere { view-transition-name: member-here; }
-  .hhUserTopNavItem { view-transition-name: var(--itemName); }
-  ::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.22, .8, .3, 1); }
 }

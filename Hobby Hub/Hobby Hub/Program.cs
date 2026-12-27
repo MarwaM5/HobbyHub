@@ -159,6 +159,13 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseMiddleware<PictureCacheMiddleware>();
+// A visitor often opens another page before the last one has finished. Stopping its database reading halfway throws an error,
+// and Visual Studio can pause the whole site on it. A page only reads, so it finishes quietly. Forms and payments are not changed.
+app.Use((context, next) =>
+{
+    if (HttpMethods.IsGet(context.Request.Method)) context.RequestAborted = CancellationToken.None;
+    return next(context);
+});
 // A visitor who opens a wrong address sees the HobbyHub "not found" page. Requests from JavaScript keep their plain answer.
 app.UseWhen(context => HttpMethods.IsGet(context.Request.Method) && context.Request.Headers.Accept.ToString().Contains("text/html"),
     pages => pages.UseStatusCodePagesWithReExecute("/Home/PageNotFound"));
@@ -170,7 +177,9 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.UseSession();
 
-app.MapStaticAssets();
+// Pictures, styles and scripts are the same for everyone, so they are sent before the login check.
+// Without ShortCircuit, every file of a page asks the database again who the member is: about 200 questions for one page.
+app.MapStaticAssets().ShortCircuit();
 
 app.MapControllerRoute(
     name: "default",

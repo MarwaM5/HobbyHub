@@ -6,37 +6,117 @@
   gap: 24px;
   align-items: start;
 }
+
 .payGrid .cover {
   height: 210px;
   margin-bottom: 18px;
 }
+
+/* The kiosk: a small ticket stall from the world of the site. A striped awning, a string of lights, green enamel,
+   gold edges in the colour family of PayPal's button, and a wooden counter where the receipt comes out.
+   It is an object, so it keeps its own colours in the dark theme too. */
 .tillBox {
+  --enamel: #1f6f55;
+  --enamelDark: #0f4334;
+  --gold: #f3bd4b;
+  --goldDark: #a86f1c;
+  --cream: #fff8e8;
+  --ink: #3a2c1c;
+  --clay: #c65a3a;
+  position: relative;
   display: grid;
   gap: 0;
+  padding: 0 14px;
 }
 .till {
   position: relative;
   z-index: 2;
-  padding: 16px 22px 40px;
-  border-radius: 30px 30px 22px 22px;
-  background: linear-gradient(90deg, #4a2a18, #7a4a2a 12%, #8a5733 50%, #7a4a2a 88%, #4a2a18);
+  padding: 104px 24px 62px;
+  border-radius: 26px 26px 0 0;
+  background:
+    radial-gradient(120% 60% at 50% 12%, rgba(255, 226, 150, 0.28), transparent 60%),
+    linear-gradient(90deg, var(--enamelDark), var(--enamel) 12%, #2a8567 50%, var(--enamel) 88%, var(--enamelDark));
+  color: var(--cream);
   box-shadow:
-    0 24px 50px rgba(74, 42, 24, 0.36),
-    inset 0 2px 0 rgba(255, 225, 180, 0.4),
-    inset 0 -4px 0 rgba(0, 0, 0, 0.25);
+    inset 0 0 0 3px var(--gold),
+    inset 0 0 0 4px var(--goldDark),
+    0 30px 50px -10px rgba(60, 34, 12, 0.38);
 }
-.tillTop {
+
+/* Awning: it hangs over the edges, and every stripe ends in a round flap */
+.tillAwning {
+  position: absolute;
+  inset: -16px -14px auto;
+  height: 74px;
+  filter: drop-shadow(0 7px 7px rgba(30, 14, 4, 0.32));
+}
+.tillAwning::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 20px 20px 0 0;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.28), transparent 26%, transparent 58%, rgba(60, 20, 8, 0.2) 74%, transparent 76%),
+    repeating-linear-gradient(90deg, var(--clay) 0 calc(100% / 11), var(--cream) calc(100% / 11) calc(200% / 11));
+  --flap: calc(100% / 11);
+  -webkit-mask:
+    linear-gradient(#000 0 0) 0 0 / 100% 53px no-repeat,
+    radial-gradient(50% 100% at 50% 0, #000 97%, transparent) 0 52px / var(--flap) 22px repeat-x;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% 53px no-repeat,
+    radial-gradient(50% 100% at 50% 0, #000 97%, transparent) 0 52px / var(--flap) 22px repeat-x;
+}
+/* The embroidery hoop is the sign of the stall */
+.tillSign {
+  position: absolute;
+  z-index: 3;
+  top: -58px;
+  inset-inline-end: 6px;
+  width: 104px;
+  height: auto;
+  rotate: 9deg;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 8px 7px rgba(50, 26, 8, 0.32));
+}
+.tillYarn {
+  position: absolute;
+  z-index: 4;
+  bottom: 12px;
+  inset-inline-start: -34px;
+  width: 78px;
+  height: auto;
+  filter: drop-shadow(0 6px 5px rgba(50, 26, 8, 0.35));
+}
+
+/* String of lights. They run while the payment is checked and all shine when it is paid. */
+.tillLights {
+  position: absolute;
+  inset: 60px 26px auto;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
+  height: 28px;
 }
-.brass {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%, #fff3c9, #dba545 45%, #8a5a17);
+.tillLights i {
+  width: 9px;
+  height: 12px;
+  margin-top: var(--drop);
+  border-radius: 45% 45% 50% 50%;
+  background: radial-gradient(circle at 40% 35%, #fffbe6, #ffd873 60%, #e8a22f);
+  box-shadow: 0 0 9px 2px rgba(255, 210, 110, 0.55);
 }
+.tillLights i:is(:nth-child(1), :nth-child(9)) { --drop: 3px; }
+.tillLights i:is(:nth-child(2), :nth-child(8)) { --drop: 9px; }
+.tillLights i:is(:nth-child(3), :nth-child(7)) { --drop: 13px; }
+.tillLights i:is(:nth-child(4), :nth-child(6)) { --drop: 15px; }
+.tillLights i:nth-child(5) { --drop: 16px; }
+.till:is(.is-wait, :has(.byPayPal.is-wait)) .tillLights i { animation: lightRuns 1.08s calc(var(--n) * 0.12s) infinite; }
+.till.is-paid .tillLights i { box-shadow: 0 0 14px 5px rgba(255, 220, 130, 0.85); }
+@keyframes lightRuns {
+  0%, 45%, 100% { opacity: 0.32; box-shadow: none; }
+  15% { opacity: 1; box-shadow: 0 0 14px 5px rgba(255, 220, 130, 0.9); }
+}
+
+.tillTop { margin-bottom: 16px; }
 .tillLogo {
   display: flex;
   align-items: center;
@@ -45,112 +125,109 @@
   font: 600 1.2rem/1 var(--fontDisplay);
   color: #403a34;
 }
-.tillLogo img {
-  width: 30px;
-  height: 30px;
-}
-.tillLogo strong {
-  font-weight: 600;
-}
-.tillLogo b {
-  color: #1e6b52;
-  font-weight: 600;
-}
+.tillLogo img { width: 30px; height: 30px; }
+.tillLogo strong { font-weight: 600; }
+.tillLogo b { color: #1e6b52; font-weight: 600; }
+/* Name plate */
 .till .tillLogo {
-  padding: 7px 16px;
-  border-radius: 99px;
-  background: linear-gradient(#fff3cf, #e6bd69);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    0 2px 4px rgba(0, 0, 0, 0.3);
+  width: fit-content;
+  margin-inline: auto;
+  padding: 8px 20px;
+  border-radius: 12px;
+  background: linear-gradient(#fffdf5, #f7e6c0);
+  box-shadow: 0 0 0 2px var(--gold), 0 0 0 3px var(--goldDark), 0 5px 10px rgba(0, 0, 0, 0.28);
 }
+
+/* The window: dark glass in a gold frame, with a line of embroidery above the amount */
 .tillScreen {
+  position: relative;
   display: grid;
   gap: 2px;
-  margin-bottom: 14px;
-  padding: 22px;
-  border: 3px solid #d9a64c;
+  margin-bottom: 16px;
+  padding: 44px 18px 20px;
+  overflow: hidden;
   border-radius: 18px;
-  background: linear-gradient(160deg, #12473a, #0b3029);
-  color: #eafff5;
+  background: linear-gradient(118deg, transparent 32%, rgba(255, 255, 255, 0.09) 33% 46%, transparent 47%), linear-gradient(#0b3127, #072119);
+  color: var(--cream);
   text-align: center;
-  box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 3px var(--gold), 0 0 0 4px var(--goldDark), inset 0 6px 18px rgba(0, 0, 0, 0.6);
 }
-.tillScreen small {
-  font-size: 0.9375rem;
-  opacity: 0.9;
+.tillScreen::before {
+  content: '';
+  position: absolute;
+  inset: 8px 12px auto;
+  height: 26px;
+  background: #e9765c;
+  -webkit-mask: url('../assets/tatreez-band.svg') 50% 0 / 30.6px 26px repeat-x;
+  mask: url('../assets/tatreez-band.svg') 50% 0 / 30.6px 26px repeat-x;
 }
+.tillScreen small { color: #cfeee0 !important; font-size: 0.9375rem; }
 .tillScreen b {
-  font: 600 2.35rem/1.25 var(--fontBody);
+  color: #ffe7a6;
+  font: 600 2.5rem/1.25 var(--fontBody);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 22px rgba(255, 205, 100, 0.45);
 }
-.tillLamp {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  font-weight: 600;
+.tillLamp { display: inline-flex; align-items: center; justify-content: center; gap: 9px; font-weight: 600; }
+.tillLamp::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #bfeeda; }
+.is-wait .tillLamp::before, .byPayPal.is-wait .tillLamp::before { background: #ffd36b; animation: lamp 0.7s infinite alternate; }
+.is-paid .tillLamp::before { background: #6dffb0; box-shadow: 0 0 12px #6dffb0; }
+.is-slow .tillLamp::before, .byPayPal.is-slow .tillLamp::before { background: #ff9d87; }
+.byPayPal.is-ready .tillLamp::before { background: #bfeeda; animation: none; }
+@keyframes lamp { to { opacity: 0.25; } }
+
+/* Two keys: the chosen one is pressed in and lit */
+.tillWays { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 18px; padding: 0; border: 0; }
+.tillWays legend { float: none; width: auto; margin: 0 0 10px; color: var(--cream); font-size: 1rem; font-weight: 600; }
+.tillWays label { position: relative; margin: 0; cursor: pointer; }
+.tillWays input { position: absolute; opacity: 0; }
+.tillWays span {
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  border-radius: 14px;
+  background: linear-gradient(#fffdf5, #f3e2bd);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  box-shadow: 0 5px 0 #b99b63, 0 9px 12px rgba(0, 0, 0, 0.28);
+  transition: transform 0.12s, box-shadow 0.12s, background 0.2s;
 }
-.tillLamp::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #bfeeda;
+.tillWays label:hover span { background: linear-gradient(#fff, #f9ebcc); }
+.tillWays input:checked + span {
+  transform: translateY(4px);
+  background: linear-gradient(#ffe28f, var(--gold));
+  box-shadow: 0 1px 0 var(--goldDark), 0 0 18px rgba(255, 208, 104, 0.6), inset 0 2px 5px rgba(140, 84, 10, 0.35);
 }
-.is-wait .tillLamp::before {
-  background: #ffd36b;
-  animation: lamp 0.7s infinite alternate;
-}
-.is-paid .tillLamp::before {
-  background: #6dffb0;
-  box-shadow: 0 0 12px #6dffb0;
-}
-.is-slow .tillLamp::before {
-  background: #ff9d87;
-}
-@keyframes lamp {
-  to {
-    opacity: 0.25;
-  }
-}
-.till .tick {
-  border: 0;
-  background: #fffaf0;
-  color: #403a34;
-}
-.till .tick + .err {
-  margin: -2px 0 10px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: #fff1ee;
-  color: #a32c30 !important;
-}
+.tillWays input:focus-visible + span { outline: 3px solid #fff; outline-offset: 3px; }
+.till[data-way='cliq'] .byPayPal,
+.till[data-way='paypal'] .byCliq,
+.till:not([data-way]) .byPayPal { display: none; }
+
+/* The big gold key */
 .tillPay {
   width: 100%;
-  min-height: 56px !important;
-  font-size: 1.125rem !important;
-  background: linear-gradient(#ffe9a8, #e0a83a) !important;
-  color: #3a2412 !important;
+  min-height: 60px !important;
   border: 0 !important;
-  box-shadow:
-    0 5px 0 #97651b,
-    0 10px 18px rgba(0, 0, 0, 0.3) !important;
-  transition: 0.1s;
+  border-radius: 16px !important;
+  background: linear-gradient(#ffe28f, var(--gold)) !important;
+  color: var(--ink) !important;
+  font-size: 1.1875rem !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 0 var(--goldDark), 0 12px 18px rgba(0, 0, 0, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.6) !important;
+  transition: transform 0.1s, box-shadow 0.1s, filter 0.2s !important;
 }
-.tillPay:active {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #97651b !important;
-}
-.tillPay:disabled {
-  opacity: 0.85;
-  filter: saturate(0.6);
-}
+.tillPay:not(:disabled):hover { transform: none !important; filter: brightness(1.05); }
+.tillPay:not(:disabled):active { transform: translateY(5px) !important; box-shadow: 0 1px 0 var(--goldDark), 0 3px 6px rgba(0, 0, 0, 0.3) !important; }
+.tillPay:disabled { opacity: 1; filter: saturate(0.55) brightness(0.92); }
+.tillPay:focus-visible { outline: 3px solid #fff !important; outline-offset: 3px; }
+.till .tick { border: 0; background: var(--cream); color: var(--ink); }
+.till .tick + .err { margin: -2px 0 10px; padding: 9px 12px; border-radius: 12px; background: #fff1ee; color: #a32c30 !important; }
 .tillNote {
   display: flex;
   gap: 10px;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   padding: 12px 14px;
   border-radius: 14px;
   background: #fff1ee;
@@ -158,42 +235,57 @@
   font-weight: 600;
   line-height: 1.45;
 }
-.tillNote.isCalm {
-  justify-content: center;
-  background: none;
-  color: #fff3dc;
-  padding: 0;
-}
+.tillNote[hidden] { display: none; }
+.tillNote a { color: inherit; }
+.tillNote.isCalm { justify-content: center; padding: 0 6px; background: none; color: var(--cream); text-align: center; }
+
+/* PayPal: a paper card on the stall, so its own gold button feels at home */
+.payPalBox { position: relative; padding: 18px 18px 16px; border-radius: 16px; background: linear-gradient(#fffdf5, #fbeed3); color: var(--ink); text-align: center; box-shadow: 0 0 0 2px var(--gold), 0 8px 14px rgba(0, 0, 0, 0.26); }
+.payPalBox p { margin: 0; color: var(--ink); font-size: 1.0625rem; }
+.payPalBox small:not(.err) { display: block; margin: 2px 0 14px; color: #6a5a45 !important; font-size: 0.9375rem; text-wrap: balance; }
+#payPalButton { min-height: 52px; color-scheme: light; }
+.till .payPalBox.isForm { margin-bottom: 14px; text-align: start; }
+.till .payPalBox.isForm :is(label, .label) { color: var(--ink); }
+.till .payPalBox.isForm input { background: #fff; color: var(--ink); }
+
+/* The counter, with the opening the receipt comes from */
 .tillSlot {
   position: absolute;
-  inset: auto 34px 10px;
-  height: 14px;
-  border-radius: 9px;
-  background: #1d0f07;
-  box-shadow:
-    inset 0 3px 6px #000,
-    0 0 0 3px #d9a64c;
-}
-.spin {
-  width: 18px;
-  height: 18px;
-  border: 3px solid currentColor;
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: turn 0.8s linear infinite;
-}
-@keyframes turn {
-  to {
-    rotate: 1turn;
-  }
-}
-.slipWrap {
-  position: relative;
   z-index: 3;
-  margin: -17px 48px 0;
-  overflow: hidden;
-  padding-bottom: 12px;
+  inset: auto -14px 0;
+  height: 40px;
+  border-radius: 9px;
+  background:
+    linear-gradient(rgba(255, 226, 176, 0.5), transparent 14%, transparent 80%, rgba(40, 16, 4, 0.35)),
+    repeating-linear-gradient(2deg, transparent 0 7px, rgba(70, 32, 10, 0.14) 7px 8px),
+    linear-gradient(90deg, #8d5227, #b87541 22%, #a7652f 55%, #bb7a45 80%, #8d5227);
+  box-shadow: 0 12px 18px -4px rgba(60, 30, 8, 0.45);
 }
+.tillSlot::after {
+  content: '';
+  position: absolute;
+  inset: 15px 58px auto;
+  height: 11px;
+  border-radius: 9px;
+  background: #1b0d05;
+  box-shadow: inset 0 3px 5px #000, 0 0 0 3px var(--gold), 0 0 0 4px var(--goldDark);
+}
+html[data-theme='dark'] .till { box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4px var(--goldDark), 0 26px 60px rgba(0, 0, 0, 0.6), 0 0 90px rgba(255, 200, 100, 0.13); }
+html[data-theme='dark'] .tillLights i { box-shadow: 0 0 14px 4px rgba(255, 210, 110, 0.8); }
+.spin { width: 18px; height: 18px; border: 3px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: turn 0.8s linear infinite; }
+@keyframes turn { to { rotate: 1turn; } }
+/* The receipt starts inside the opening, in front of the counter */
+.slipWrap { position: relative; z-index: 3; margin: -20px 60px 0; overflow: hidden; padding-bottom: 12px; }
+@media (max-width: 767.98px) {
+  .till { padding-inline: 18px; }
+  .tillYarn { width: 62px; inset-inline-start: -18px; bottom: 16px; }
+  .tillSign { width: 86px; top: -44px; }
+  .payGrid .tillBox { margin-top: 34px; }
+  .tillBox .slipWrap { margin-inline: 36px; }
+  .tillSlot::after { inset-inline: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .till .tillLights i { animation: none; } }
+
 .slip {
   padding: 22px 24px 26px;
   background: #fffdf6;
@@ -203,15 +295,18 @@
   -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--z)) 100%;
 }
+
 .slip p {
   margin: 10px 0;
   color: #6b625a;
   font-size: 0.9375rem;
 }
+
 .slip dl {
   margin: 12px 0;
   border-top: 2px dashed #d9cfbf;
 }
+
 .slip dl div {
   display: flex;
   justify-content: space-between;
@@ -219,30 +314,37 @@
   padding: 7px 0;
   text-align: start;
 }
+
 .slip dt {
   font-weight: 500;
 }
+
 .slip dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
 .slip .total {
   border-top: 2px dashed #d9cfbf;
   font-weight: 700;
   font-size: 1.0625rem;
 }
+
 .slip .total dt {
   font-weight: 700;
 }
+
 .isNew .slip {
   animation: feed 1.5s steps(22) backwards;
 }
+
 @keyframes feed {
   from {
     transform: translateY(-100%);
   }
 }
+
 .stamp {
   display: inline-block;
   padding: 4px 18px;
@@ -252,23 +354,31 @@
   font: 700 1.25rem/1.3 var(--fontBody);
   rotate: -7deg;
 }
+
 .isNew .stamp {
   animation: stamp 0.35s 1.45s backwards cubic-bezier(0.3, 1.6, 0.6, 1);
 }
+
 @keyframes stamp {
   from {
     scale: 2.4;
     opacity: 0;
   }
 }
+
 .tillDone {
   margin: 6px 0 14px;
   font-weight: 600;
   font-size: 1.0625rem;
   text-align: center;
 }
+
 .invoiceBar {
   padding: 20px 0;
+}
+
+.invoiceBar .myBack {
+  margin: 0;
 }
 .invoiceBar .myWrap {
   display: flex;
@@ -276,9 +386,11 @@
   gap: 12px;
   max-width: 840px;
 }
+
 .deskTop {
   padding: 0 20px 60px;
 }
+
 .paper {
   display: flex;
   flex-direction: column;
@@ -291,6 +403,7 @@
   font-size: 1rem;
   box-shadow: 0 20px 60px rgba(70, 45, 20, 0.2);
 }
+
 .paper header {
   display: flex;
   justify-content: space-between;
@@ -298,6 +411,7 @@
   padding-bottom: 28px;
   border-bottom: 3px solid #1e6b52;
 }
+
 .paperLogo {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -305,61 +419,73 @@
   gap: 2px 12px;
   align-self: start;
 }
+
 .paperLogo img {
   width: 58px;
   height: 58px;
   grid-row: span 2;
 }
+
 .paperLogo strong {
   align-self: end;
   font: 600 1.85rem/1 var(--fontDisplay);
 }
+
 .paperLogo b {
   color: #1e6b52;
   font-weight: 600;
 }
+
 .paperLogo span {
   align-self: start;
   color: #6b625a;
   font-size: 0.875rem;
 }
+
 .paper h1 {
   margin: 0;
   font: 600 1.6rem/1.2 var(--fontDisplay);
   color: #2f2a26;
   text-align: end;
 }
+
 .paper header p {
   margin: 6px 0 0;
   color: #5f564e;
   text-align: end;
   font-weight: 600;
 }
+
 .paperMeta {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
   padding: 30px 0;
 }
+
 .paper h2 {
   margin: 0 0 6px;
   font: 600 0.875rem/1.4 var(--fontBody);
   color: #6b625a;
 }
+
 .paper p {
   margin: 0;
   line-height: 1.6;
 }
+
 .paper table {
   width: 100%;
   border-collapse: collapse;
 }
+
 .paper caption {
   caption-side: top;
   padding: 0 0 12px;
   color: #2f2a26;
   font: 600 1.25rem/1.3 var(--fontDisplay);
 }
+
 .paper :is(th, td) {
   padding: 14px 0;
   border-bottom: 1px solid #e6ddcf;
@@ -367,19 +493,23 @@
   vertical-align: top;
   color: #2f2a26;
 }
+
 .paper thead th {
   color: #6b625a;
   font-size: 0.875rem;
   border-bottom: 2px solid #2f2a26;
 }
+
 .paper tr > :last-child {
   text-align: end;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
 .paper td small {
   color: #6b625a;
 }
+
 .paper tfoot :is(th, td) {
   border: 0;
   padding-top: 20px;
@@ -387,23 +517,28 @@
   font-weight: 700;
   color: #1e6b52;
 }
+
 .paper tfoot th {
   text-align: start !important;
 }
+
 .paperPaid {
   display: flex;
   align-items: center;
   gap: 26px;
   margin-top: 40px;
 }
+
 .paperPaid .stamp {
   font-size: 1.6rem;
 }
+
 .paperWait {
   margin-top: 32px !important;
   font-weight: 600;
   color: #a32c30;
 }
+
 .paper footer {
   margin-top: auto;
   padding-top: 20px;
@@ -411,6 +546,7 @@
   color: #6b625a;
   font-size: 0.875rem;
 }
+
 @media print {
   @page {
     size: A4;
@@ -445,24 +581,21 @@
     print-color-adjust: exact;
   }
 }
+
 @media (max-width: 1299.98px) {
   .payGrid {
     grid-template-columns: minmax(0, 1fr) 410px;
   }
 }
+
 @media (max-width: 1099.98px) {
   .editor,
   .payGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
 @media (max-width: 767.98px) {
-  .slipWrap {
-    margin-inline: 26px;
-  }
-  .till {
-    padding-inline: 16px;
-  }
   .tillBox > .pair {
     flex-direction: column;
   }
@@ -494,37 +627,23 @@
     margin-top: 32px;
   }
 }
-.tillScreen small {
-  color: #cfeee0 !important;
-  opacity: 1;
-}
-.tillOther {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 14px;
-  border: 1px solid rgba(255, 230, 190, 0.55);
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.18);
-  color: #fff3dc;
-  font-weight: 600;
-}
-.tillOther:hover {
-  background: rgba(0, 0, 0, 0.3);
-}
+
 .paper :is(td small, .paperMeta p, footer p) {
   color: #5f564e !important;
 }
+
 .slip :is(small, dt, dd) {
   color: #403a34 !important;
 }
 
 /* Who paid whom: the money moves along the arrow */
+
 .paperReason {
   padding-top: 24px;
   font-size: 1.125rem;
   font-weight: 600;
 }
+
 .paperMove {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr);
@@ -532,6 +651,7 @@
   gap: 18px;
   padding: 20px 0 30px;
 }
+
 .paperMove > div:not(.paperArrow) {
   align-self: stretch;
   padding: 16px 18px;
@@ -540,11 +660,13 @@
   background: #fffaf0;
   overflow-wrap: anywhere;
 }
+
 .paperArrow {
   color: #1e6b52;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
 .paperArrow i {
   position: relative;
   display: block;
@@ -552,6 +674,7 @@
   margin-top: 12px;
   background: #1e6b52;
 }
+
 .paperArrow i::after {
   content: '';
   position: absolute;
@@ -563,9 +686,11 @@
   border-inline-end: 2px solid #1e6b52;
   transform: rotate(45deg);
 }
+
 html[dir='rtl'] .paperArrow i::after {
   transform: rotate(-45deg);
 }
+
 @media print {
   #hhNavbar,
   #hhUserHeaderSlot,
@@ -581,6 +706,7 @@ html[dir='rtl'] .paperArrow i::after {
     padding: 0 !important;
   }
 }
+
 @media (max-width: 767.98px) {
   .paperMove {
     grid-template-columns: minmax(0, 1fr);
@@ -600,102 +726,3 @@ html[dir='rtl'] .paperArrow i::after {
   }
 }
 
-/* Two ways to pay: CliQ or PayPal */
-.tillWays {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 0;
-  border: 0;
-}
-.tillWays legend {
-  float: none;
-  width: auto;
-  margin: 0 0 8px;
-  color: #fff3dc;
-  font-size: 1rem;
-  font-weight: 600;
-}
-.tillWays label {
-  position: relative;
-  margin: 0;
-  cursor: pointer;
-}
-.tillWays input {
-  position: absolute;
-  opacity: 0;
-}
-.tillWays span {
-  display: grid;
-  place-items: center;
-  min-height: 50px;
-  border: 2px solid rgba(255, 230, 190, 0.55);
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.22);
-  color: #fff3dc;
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-.tillWays input:checked + span {
-  border-color: #fff3cf;
-  background: linear-gradient(#fff3cf, #e6bd69);
-  color: #3a2412;
-}
-.tillWays input:focus-visible + span {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-.till[data-way='cliq'] .byPayPal,
-.till[data-way='paypal'] .byCliq,
-.till:not([data-way]) .byPayPal {
-  display: none;
-}
-.byPayPal .tillLamp::before {
-  background: #bfeeda;
-  animation: none;
-}
-.byPayPal.is-wait .tillLamp::before {
-  background: #ffd36b;
-  animation: lamp 0.7s infinite alternate;
-}
-.byPayPal.is-slow .tillLamp::before {
-  background: #ff9d87;
-}
-.payPalBox {
-  padding: 16px;
-  border-radius: 18px;
-  background: #fffaf0;
-  color: #403a34;
-  text-align: center;
-}
-.payPalBox p {
-  margin: 0;
-  color: #403a34;
-  font-size: 1.0625rem;
-}
-.payPalBox small:not(.err) {
-  display: block;
-  text-wrap: balance;
-  margin: 2px 0 12px;
-  color: #5f564e !important;
-  font-size: 0.9375rem;
-}
-#payPalButton {
-  min-height: 52px;
-  color-scheme: light;
-}
-.till .payPalBox.isForm {
-  margin-bottom: 12px;
-  text-align: start;
-}
-.till .payPalBox.isForm :is(label, .label) {
-  color: #403a34;
-}
-.till .payPalBox.isForm input {
-  background: #fff;
-  color: #2f2a26;
-}
-.tillNote[hidden] {
-  display: none;
-}
