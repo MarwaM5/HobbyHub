@@ -1,6 +1,12 @@
 <p align="center">
-  <img src="docs/readme/hero-light.svg" alt="HobbyHub. Today I want to paint, cook, stitch, climb, play. Discover a hobby, book a class near you, meet your people, and watch yourself grow." width="100%">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/home-still.webp">
+    <img src="docs/readme/home.webp" alt="The HobbyHub home page: two clouds open and show a hill beside the sea, full of hobbies, with a tatreez door in the middle, first by day and then by night" width="100%">
+  </picture>
+  <br><sub>The real home page, recorded from the running website.</sub>
 </p>
+
+<h1 align="center">Find your next hobby adventure</h1>
 
 <h3 align="center">
   <a href="docs/HobbyHub-Documentation.pdf">📘 Documentation</a> &nbsp;·&nbsp;
@@ -19,6 +25,10 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 
 ## 👀 Take the tour
 
+<img src="docs/readme/ride.webp" alt="Classes and events ride a cable car on the home page" width="100%">
+
+<p align="center"><sub>New classes and events arrive by cable car. The next pictures follow one member, from the quiz to the first practice.</sub></p>
+
 <img src="docs/readme/tour.svg" alt="Animated tour of the member pages: quiz, suggestions, activity details, checkout, map, online session, community, goal, practice idea and dashboard" width="100%">
 
 <table>
@@ -31,7 +41,7 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 <td valign="top"><h3>🎥 Or stay home</h3>Online classes have their own page. It counts the days, and the Zoom button wakes up when the session starts.</td>
 </tr>
 <tr>
-<td valign="top"><h3>💬 Belong</h3>Every hobby has its own group. Join it, ask a question, share a small win, reply and react.</td>
+<td valign="top"><h3>💬 Belong</h3>Every hobby has its own group. Share a photo, choose a reaction and chat in the replies. New messages appear by themselves, and photos stay inside the group.</td>
 <td valign="top"><h3>🌱 Grow</h3>Set a goal, split it into steps, time your practice, and let AI plan one small project for the time you have.</td>
 </tr>
 </table>
@@ -133,7 +143,7 @@ flowchart LR
 | Layer | Built with |
 |---|---|
 | 🏛️ Web | ASP.NET Core MVC on .NET 10, Razor views, an Admin area, JSON endpoints |
-| 🗄️ Data | Entity Framework Core (Code First, 20 migrations), SQL Server |
+| 🗄️ Data | Entity Framework Core (Code First, 21 migrations), SQL Server |
 | 🔐 Accounts | ASP.NET Core Identity with Member, Organizer and Admin roles, email confirmation, lockout |
 | 🎨 Interface | HTML, CSS and plain JavaScript, light and dark themes, English and Arabic |
 | 🗺️ Maps | MapLibre with OpenFreeMap, a file of 20,000 places in Jordan from OpenStreetMap, no API key |
@@ -222,7 +232,7 @@ dotnet run --project Tests/CliqSandbox
 dotnet run --project Tests/Journey
 ```
 
-They cover submission rules, CliQ requests, amounts and retries, and practice goals. The payment checks that need a database run only when you point them at a separate test database. The [documentation](docs/HobbyHub-Documentation.pdf) lists every test case with its result.
+They cover submission rules, CliQ requests, amounts and retries, and practice goals. The payment checks that need a database run only when you point them at a separate test database. The [documentation](docs/HobbyHub-Documentation.pdf) lists all 50 test cases with their results.
 
 </details>
 
