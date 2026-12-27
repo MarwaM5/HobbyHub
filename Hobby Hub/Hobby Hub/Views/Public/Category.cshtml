@@ -23,7 +23,7 @@
     <section class="placeHero categoryHero">
       <div class="hhContainer">
         <div class="placeWords">
-          <a class="categoryBack" data-route="home" href="#"><span aria-hidden="true">←</span> Back to all categories</a>
+          <a class="myBack" data-route="home" data-query="#explore" href="/#explore"><i aria-hidden="true">←</i><span>Back to all categories</span></a>
           <p class="placeEyebrow">Explore your interests</p>
           <h1 class="placeTitle" id="categoryTitle">@(Model?.Name ?? "Category unavailable")</h1>
           <p class="placeText" id="categoryDescription">Make room for imagination. Try something with your hands, find your style, and let small ideas become something wonderful.</p>
@@ -63,5 +63,6 @@
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
   <script type="application/json" id="categoryCatalog">@Json.Serialize(Model)</script>
   <script src="/pages/category/category.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

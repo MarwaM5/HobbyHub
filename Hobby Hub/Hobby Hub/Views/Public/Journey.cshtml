@@ -29,10 +29,10 @@
       </div>
       <div class="openArt trail" aria-hidden="true">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="M6 88C24 98 30 70 22 62S42 44 48 56S74 52 62 34S76 8 96 12"/></svg>
-        <span style="--i:0;--x:4%;--y:72%;--s:8;--r:-6deg"><img src="/animation/assets/hobbies/guitar.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:1;--x:14%;--y:38%;--s:11;--r:5deg"><img src="/animation/assets/hobbies/running.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:2;--x:38%;--y:46%;--s:13.5;--r:-4deg"><img src="/animation/assets/hobbies/drawing.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style="--i:3;--x:52%;--y:6%;--s:18;--r:4deg"><img src="/animation/assets/hobbies/hiking.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
+        <span style="--i:0;--x:4%;--y:72%;--s:8;--r:-6deg"><img src="/animation/assets/hobbies/guitar.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:1;--x:14%;--y:38%;--s:11;--r:5deg"><img src="/animation/assets/hobbies/running.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:2;--x:38%;--y:46%;--s:13.5;--r:-4deg"><img src="/animation/assets/hobbies/drawing.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style="--i:3;--x:52%;--y:6%;--s:18;--r:4deg"><img src="/animation/assets/hobbies/hiking.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
       </div>
     </section>
 
@@ -116,5 +116,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
   <script src="/pages/journey/introJourney/journeyIntro.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

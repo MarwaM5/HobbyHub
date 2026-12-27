@@ -53,9 +53,6 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
             .ToListAsync(cancellationToken);
 
         var goals = database.Goals.Where(goal => goal.UserId == profile.UserId);
-        var goalActivity = await goals.OrderByDescending(goal => goal.CreatedAt).Take(5)
-            .Select(goal => new MemberActivityViewModel("Goal created", goal.Title, goal.CreatedAt))
-            .ToListAsync(cancellationToken);
         // The dashboard garden: one plant for each goal, taller with every completed step.
         var recentGoals = await goals.OrderByDescending(goal => goal.CreatedAt).Take(5)
             .Select(goal => new MemberGoalViewModel(goal.Title,
@@ -64,6 +61,21 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
                 database.GoalMilestones.Where(step => step.GoalId == goal.GoalId && !step.IsCompleted)
                     .OrderBy(step => step.SortOrder).Select(step => step.Title).FirstOrDefault()))
             .ToListAsync(cancellationToken);
+
+        // The newest posts of other people in the communities this member joined.
+        var communityPosts = await (
+            from post in database.CommunityPosts
+            join community in database.Communities on post.CommunityId equals community.CommunityId
+            join author in database.UserProfiles on post.AuthorUserId equals author.UserId
+            where post.Status == "Visible" && post.AuthorUserId != profile.UserId &&
+                community.Status == "Active" && community.Hobby.IsActive && community.Hobby.Category.IsActive &&
+                database.CommunityMemberships.Any(membership =>
+                    membership.CommunityId == community.CommunityId && membership.UserId == profile.UserId)
+            orderby post.CreatedAt descending
+            select new MemberCommunityPostViewModel(post.PostId, author.FullName, community.Hobby.Name, community.Hobby.Slug,
+                post.Body, database.CommunityPostReplies.Count(reply => reply.PostId == post.PostId && reply.Status == "Visible"),
+                post.CreatedAt))
+            .Take(3).ToListAsync(cancellationToken);
 
         return new MemberOverviewViewModel(profile.FullName, profile.Email ?? "")
         {
@@ -75,11 +87,7 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
                 membership => membership.UserId == profile.UserId, cancellationToken),
             GoalCount = await goals.CountAsync(cancellationToken),
             RecentGoals = recentGoals,
-            RecentActivity = goalActivity
-                .Concat(hobbies.Select(hobby => new MemberActivityViewModel("Hobby saved", hobby.Name, hobby.SavedAt)))
-                .Concat(enrollments.Select(enrollment => new MemberActivityViewModel(
-                    "Enrollment confirmed", enrollment.Title, enrollment.BookedAt)))
-                .OrderByDescending(activity => activity.OccurredAt).Take(5).ToList()
+            CommunityPosts = communityPosts
         };
     }
 }

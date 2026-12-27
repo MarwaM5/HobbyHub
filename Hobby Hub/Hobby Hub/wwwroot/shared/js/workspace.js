@@ -69,6 +69,7 @@ const Workspace = (() => {
   addEventListener('scroll', () => document.body.classList.toggle('isDown', scrollY > 150), { passive: true });
   addEventListener('resize', moveLens);
   new ResizeObserver(moveLens).observe(menu);
+  document.addEventListener('hh:menu-mark', moveLens);   // components.js, when a link is clicked
 
   if (typeof applySiteSettings === 'function') applySiteSettings();
   find('[data-language-slot]').outerHTML = renderLanguageToggle();

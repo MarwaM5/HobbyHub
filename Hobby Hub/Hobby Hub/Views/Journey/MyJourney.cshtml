@@ -46,7 +46,7 @@
           {
               <section class="myPanel journeyGarden" aria-labelledby="yourGoals">
                 <div class="journeyHead"><h2 id="yourGoals">Your goals</h2><span class="myMuted" id="journeyGoalCount">@Model.Count @(Model.Count == 1 ? "goal" : "goals")</span></div>
-                <div class="journeyGoalsGrid isArriving" id="journeyGoalsGrid">
+                <div class="journeyGoalsGrid" id="journeyGoalsGrid">
                   @foreach (var goal in Model)
                   {
                     <article class="journeyGoalCard" data-goal-id="@goal.Id">
@@ -72,5 +72,6 @@
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/pages/journey/myJourney/myJourney.js"></script>
   <script src="/shared/js/living-sky.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

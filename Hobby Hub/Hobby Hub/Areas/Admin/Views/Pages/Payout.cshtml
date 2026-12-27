@@ -2,6 +2,7 @@
 @{
     Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Pay an organizer";
+    ViewData["BackTo"] = ("/admin/payments", "Back to payments");
     var id = ViewData["ActivityId"];
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/payment.css"> }
@@ -21,7 +22,7 @@
     </section>
     <section class="tillBox" aria-label="Payment">
         <div class="till @(Model is null ? "is-ready" : "is-paid")" id="till">
-            <div class="tillTop"><span class="brass"></span><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div><span class="brass"></span></div>
+            @await Html.PartialAsync("~/Views/Shared/Payment/_TillTop.cshtml")
             <div class="tillScreen" role="status"><small id="payWayText">@(Model is null ? "Pay by CliQ" : $"Paid by {Model.Method}")</small><b id="tillAmount">@(Model is null ? "JOD" : WorkspaceText.Money(Model.TotalFils))</b><span class="tillLamp">@(Model is null ? "Ready when you are" : "Paid")</span></div>
             <div id="payoutForm"></div>
             <div class="tillSlot"></div>

@@ -193,16 +193,39 @@ public class NotificationsController(ApplicationDbContext database) : Controller
                 where enrollment.UserId == memberId && enrollment.Status == "Confirmed" && enrollment.ConfirmedAt != null
                 select new NotificationEntry { Id = enrollment.EnrollmentId, At = enrollment.ConfirmedAt!.Value,
                     Title = "Booking confirmed", Detail = activity.Title, Url = "/Member/Profile#myEnrollments" });
+            // Posts the member can still open: visible, in an active community they belong to.
+            var openPosts = from post in database.CommunityPosts
+                            join community in database.Communities on post.CommunityId equals community.CommunityId
+                            where post.Status == "Visible" && community.Status == "Active" &&
+                                community.Hobby.IsActive && community.Hobby.Category.IsActive &&
+                                database.CommunityMemberships.Any(membership =>
+                                    membership.CommunityId == community.CommunityId && membership.UserId == memberId)
+                            select new { post.PostId, post.AuthorUserId, Hobby = community.Hobby.Name,
+                                Url = "/Communities/Feed/" + community.Hobby.Slug + "#post-" + post.PostId };
+            // A reply to the member's own post, or to a post where the member replied before.
             await AddAsync(from reply in database.CommunityPostReplies
-                join post in database.CommunityPosts on reply.PostId equals post.PostId
-                join community in database.Communities on post.CommunityId equals community.CommunityId
-                where post.AuthorUserId == memberId && reply.AuthorUserId != memberId &&
-                    reply.Status == "Visible" && post.Status == "Visible" && community.Status == "Active" &&
-                    community.Hobby.IsActive && community.Hobby.Category.IsActive &&
-                    database.CommunityMemberships.Any(membership => membership.CommunityId == community.CommunityId &&
-                        membership.UserId == memberId)
-                select new NotificationEntry { Id = reply.ReplyId, At = reply.CreatedAt, Title = "New reply to your post",
-                    Detail = community.Hobby.Name, Url = "/Communities/Feed/" + community.Hobby.Slug + "#post-" + post.PostId });
+                join post in openPosts on reply.PostId equals post.PostId
+                join author in database.UserProfiles on reply.AuthorUserId equals author.UserId
+                where reply.AuthorUserId != memberId && reply.Status == "Visible" &&
+                    (post.AuthorUserId == memberId || database.CommunityPostReplies.Any(mine =>
+                        mine.PostId == reply.PostId && mine.AuthorUserId == memberId && mine.Status == "Visible" &&
+                        mine.ReplyId < reply.ReplyId))
+                select new NotificationEntry { Id = reply.ReplyId, At = reply.CreatedAt,
+                    Title = post.AuthorUserId == memberId ? "New reply to your post" : "New reply in a conversation you joined",
+                    Detail = author.FullName + " · " + post.Hobby, Url = post.Url });
+            await AddAsync(from reaction in database.PostReactions
+                join post in openPosts on reaction.PostId equals post.PostId
+                join person in database.UserProfiles on reaction.UserId equals person.UserId
+                where post.AuthorUserId == memberId && reaction.UserId != memberId
+                select new NotificationEntry { Id = reaction.PostId, At = reaction.CreatedAt,
+                    Title = "New reaction to your post", Detail = person.FullName + " · " + post.Hobby, Url = post.Url });
+            await AddAsync(from reaction in database.CommunityReplyReactions
+                join reply in database.CommunityPostReplies on reaction.ReplyId equals reply.ReplyId
+                join post in openPosts on reply.PostId equals post.PostId
+                join person in database.UserProfiles on reaction.UserId equals person.UserId
+                where reply.AuthorUserId == memberId && reply.Status == "Visible" && reaction.UserId != memberId
+                select new NotificationEntry { Id = reaction.ReplyId, At = reaction.CreatedAt,
+                    Title = "New reaction to your reply", Detail = person.FullName + " · " + post.Hobby, Url = post.Url });
         }
 
         if (!countOnly) unread = entries.Count(entry => readThrough is null || entry.At > readThrough);

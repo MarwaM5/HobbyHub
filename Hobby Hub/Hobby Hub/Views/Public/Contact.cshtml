@@ -28,8 +28,8 @@
         </div>
       </div>
       <div class="openArt postcards" aria-hidden="true">
-      <span style=""><img src="/animation/assets/hobbies/windsurfing.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
-        <span style=""><img src="/animation/assets/hobbies/coffeebrewing.webp" alt="" width="900" height="600" decoding="async" draggable="false"></span>
+      <span style=""><img src="/animation/assets/hobbies/windsurfing.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
+        <span style=""><img src="/animation/assets/hobbies/coffeebrewing.webp" alt="" width="900" height="600" decoding="sync" draggable="false"></span>
       </div>
     </section>
 
@@ -132,5 +132,6 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_PublicScripts.cshtml")
   <script src="/pages/contact/contact.js"></script>
+  <i id="pageReady" hidden></i>
 </body>
 </html>

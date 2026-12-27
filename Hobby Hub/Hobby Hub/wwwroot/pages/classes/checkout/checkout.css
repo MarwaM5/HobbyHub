@@ -1,6 +1,4 @@
 /* checkout.css | What is booked on one side, the CliQ till on the other. The till itself is in payment.css. */
-.coHeading { margin: 8px 0 28px; }
-.coHeading h1 { margin-bottom: 6px; font-family: var(--fontDisplay); font-size: clamp(2rem, 3.6vw, 3rem); font-weight: 600; letter-spacing: -.02em; }
 .coSummary { overflow: hidden; }
 .coSummary img { display: block; width: 100%; height: 260px; object-fit: cover; }
 .coWords { padding: 24px 28px 28px; }
@@ -14,4 +12,4 @@
 .coFacts .total dd { font-size: 1.25rem; }
 .coAfter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
 .coTest { margin-top: 16px; text-align: center; color: var(--hhMuted); }
-@media (max-width: 767.98px) { .coSummary img { height: 150px; } .coWords { padding: 20px; } .coHeading { margin-bottom: 20px; } }
+@media (max-width: 767.98px) { .coSummary img { height: 150px; } .coWords { padding: 20px; } }

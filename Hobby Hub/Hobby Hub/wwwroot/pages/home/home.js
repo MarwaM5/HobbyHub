@@ -67,38 +67,94 @@ function renderFeatured() {
       </div>`;
     return;
   }
-  // شكل البطاقة بيحكي النوع: الدورة دفتر، والفعالية تذكرة، والتدريب ختم (الأشكال بـ home.css)
+  // تلفريك فوق التلال: كل نشاط كبينة معلّقة على الحبل، ولون الكبينة بيحكي النوع (الشكل بـ home.css)
   const types = ["Class", "Event", "Training"].filter(type => activityList.some(activity => activity.type === type));
   const filters = types.length < 2 ? "" : `
       <div class="featFilters" role="group" aria-label="Show activities by type">
         ${["All", ...types].map(type => `<button type="button" data-feat-filter="${type}" aria-pressed="${type === "All"}">${type}</button>`).join("")}
       </div>`;
-  grid.innerHTML = filters + activityList.map((activity, index) => `
-      <div class="featStop reveal" data-feat-type="${escapeHtml(activity.type)}" style="--delay:${index % 3 * 90}ms">
-        <a class="featCard" id="${activity.id}Card" data-activity-id="${activity.id}" data-activity-type="${escapeHtml(String(activity.type || "Class").toLowerCase())}"
+  grid.innerHTML = filters + `
+      <div class="ropeWay">
+        <span class="ropePylon"></span><span class="ropePylon isLast"></span>
+        <button class="ropeMove" type="button" data-rope-move="-1" aria-label="Previous activities"><span aria-hidden="true">←</span></button>
+        <div class="ropeLine">${activityList.map(renderCabin).join("")}</div>
+        <button class="ropeMove isNext" type="button" data-rope-move="1" aria-label="Next activities"><span aria-hidden="true">→</span></button>
+      </div>`;
+  startRopeWay(grid);
+  ActivityMedia.bind(grid);
+}
+
+function renderCabin(activity, index) {
+  const type = String(activity.type || "Class");
+  return `
+      <div class="featStop" data-feat-type="${escapeHtml(type)}" style="--place:${index}">
+        <a class="featCard" id="${activity.id}Card" data-activity-id="${activity.id}" data-activity-type="${escapeHtml(type.toLowerCase())}"
            href="${activityUrl(activity.id)}">
-          <span class="featStage">
-            <span class="featShape">
+          <span class="cabin">
+            <span class="cabinArm" aria-hidden="true"></span>
+            <span class="cabinBody">
               <span class="featPhoto"><img class="featCardCover" src="${escapeHtml(ActivityMedia.resolve(activity))}" alt="" width="1536" height="1024" loading="lazy" decoding="async"></span>
-              <span class="featType">${escapeHtml(activity.type)}</span>
+              <span class="cabinWords">
+                <span class="featType">${escapeHtml(type)}</span>
+                <span class="featCardTitle">${escapeHtml(activity.title)}</span>
+                <span class="featCardRow">
+                  <span class="featCardMeta">${formatPrice(activity.priceJod)}</span>
+                  <span class="featCardView">View</span>
+                </span>
+              </span>
             </span>
           </span>
-          <span class="featCardTitle">${escapeHtml(activity.title)}</span>
-          <span class="featCardRow">
-            <span class="featCardMeta">${formatPrice(activity.priceJod)}</span>
-            <span class="featCardView">View</span>
-          </span>
         </a>
-      </div>`).join("");
+      </div>`;
+}
+
+// الفلتر، وأزرار التحريك، ودخول الكبائن على الحبل
+function startRopeWay(grid) {
+  const line = grid.querySelector(".ropeLine");
+  const moves = [...grid.querySelectorAll("[data-rope-move]")];
+  const direction = document.documentElement.dir === "rtl" ? -1 : 1;
+
+  // الأزرار بتظهر بس إذا في كبائن برّا الشاشة
+  const showMoves = () => {
+    const hidden = line.scrollWidth - line.clientWidth, at = Math.abs(line.scrollLeft);
+    moves[0].hidden = at < 8;
+    moves[1].hidden = at > hidden - 8;
+  };
+  moves.forEach(button => button.addEventListener("click", () => {
+    const cabin = line.querySelector(".featStop:not([hidden])");
+    line.scrollBy({ left: direction * Number(button.dataset.ropeMove) * cabin.offsetWidth, behavior: "smooth" });
+  }));
+  line.addEventListener("scroll", showMoves, { passive: true });
+  new ResizeObserver(showMoves).observe(line);
+
   grid.querySelectorAll("[data-feat-filter]").forEach(button => button.addEventListener("click", () => {
     const chosen = button.dataset.featFilter;
     grid.querySelectorAll("[data-feat-filter]").forEach(other => other.setAttribute("aria-pressed", String(other === button)));
+    let place = 0;
     grid.querySelectorAll(".featStop").forEach(stop => {
       stop.hidden = chosen !== "All" && stop.dataset.featType !== chosen;
-      if (!stop.hidden) stop.classList.add("isVisible");
+      if (!stop.hidden) stop.style.setProperty("--place", place++);
     });
+    line.scrollLeft = 0;
+    showMoves();
+    ride();
   }));
-  ActivityMedia.bind(grid);
+
+  // الكبائن بتدخل ماشية على الحبل أول مرة بيوصل الزائر للقسم، وبعد كل فلتر
+  function ride() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rides = [...line.querySelectorAll(".featStop:not([hidden]) .featCard")].map((card, index) =>
+      card.animate([{ transform: `translateX(${direction * innerWidth}px)` }, { transform: "none" }],
+        { duration: 1300, delay: Math.min(index, 4) * 130, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" }));
+    Promise.allSettled(rides.map(ride => ride.finished)).then(showMoves);
+  }
+  let arrived = false;
+  new IntersectionObserver(([entry]) => {
+    grid.classList.toggle("isMoving", entry.isIntersecting);     // الكبائن بتتمايل بس وهي ظاهرة
+    if (!entry.isIntersecting || arrived) return;
+    arrived = true;
+    ride();
+  }, { threshold: 0.15 }).observe(line);
 }
 
 // Bootstrap accordion: سؤال واحد مفتوح بكل مرة، والأول مفتوح من البداية

@@ -857,7 +857,7 @@ websiteContent.blocks = {
     id: 'about-2',
     page: 'about',
     title: "Finding a hobby shouldn't feel overwhelming. Sometimes all you ne",
-    body: "Finding a hobby shouldn't feel overwhelming. Sometimes all you need is a little inspiration and a place to start. HobbyHub is being shaped to help you explore different interests, learn about activities and opportunities, and find options that fit what you enjoy.",
+    body: "Finding a hobby shouldn't feel overwhelming. Sometimes all you need is a little inspiration and a place to start. HobbyHub helps you explore different interests, learn about activities and opportunities, and find options that fit what you enjoy.",
     imageUrl: '',
   },
   'about-3': {
@@ -1060,7 +1060,7 @@ websiteContent.blocks = {
     id: 'privacy-7',
     page: 'privacy',
     title: 'To open an account, we ask for your name, email address and pass',
-    body: 'To open an account, we ask for your name, email address and password. Organizers also give a business name and a mobile number. You can add a mobile number and a photo to your profile. While you use HobbyHub, we save your bookings, the hobbies you like, your goals and notes, and what you write in communities or send to us.',
+    body: 'To open an account, we ask for your name, email address and password. Organizers also give a business name, a mobile number and the account we pay them to. You can add a mobile number and a photo to your profile. While you use HobbyHub, we save your bookings, the hobbies you like, your goals and notes, what you write and the photos you share in communities, and what you send to us.',
     imageUrl: '',
   },
   'privacy-8': {
@@ -1095,7 +1095,7 @@ websiteContent.blocks = {
     id: 'privacy-12',
     page: 'privacy',
     title: 'Your bookings, goals and notes appear only in your own account p',
-    body: 'Your bookings, goals and notes appear only in your own account pages. In a community, other members see your name, your photo and what you write. Organizers see how many seats are booked. The HobbyHub administrator manages accounts, bookings, messages and community posts.',
+    body: 'Your bookings, goals and notes appear only in your own account pages. In a community, other members see your name, your profile photo, what you write and the photos you share. Organizers see how many seats are booked. The HobbyHub administrator manages accounts, bookings, messages and community posts.',
     imageUrl: '',
   },
   'privacy-13': {
@@ -1116,7 +1116,7 @@ websiteContent.blocks = {
     id: 'privacy-15',
     page: 'privacy',
     title: 'You can change your name, mobile number and photo on your profil',
-    body: 'You can change your name, mobile number and photo on your profile page. You can leave a community at any time. To change your password, choose “Forgot password” on the login page.',
+    body: 'You can change your name, mobile number and photo on your profile page. You can leave a community at any time. You can also delete your own posts and replies, and then nobody sees them on the site. To change your password, choose “Forgot password” on the login page.',
     imageUrl: '',
   },
   'privacy-16': {
@@ -1278,14 +1278,14 @@ websiteContent.blocks = {
     id: 'terms-16',
     page: 'terms',
     title: 'You can write posts, replies, goals, notes and messages. Organiz',
-    body: 'You can write posts, replies, goals, notes and messages. Organizers can add activities and pictures. Share only what you have the right to share, and leave out private details.',
+    body: 'You can write posts, replies, goals, notes and messages, and share photos in communities. Organizers can add activities and pictures. Share only what you have the right to share, and leave out private details.',
     imageUrl: '',
   },
   'terms-17': {
     id: 'terms-17',
     page: 'terms',
     title: 'Other members see your community posts and replies with your nam',
-    body: 'Other members see your community posts and replies with your name. The messages you send from the Contact page reach the administrator.',
+    body: 'Other members see your community posts, replies and photos with your name. You can delete your own posts and replies. The messages you send from the Contact page reach the administrator.',
     imageUrl: '',
   },
   'terms-18': {

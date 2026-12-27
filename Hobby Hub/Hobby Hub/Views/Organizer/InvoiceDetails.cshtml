@@ -21,7 +21,7 @@
 @section Styles { <link rel="stylesheet" href="/shared/css/payment.css"> }
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
-    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>@(paper.IsPaid ? "Publishing fee" : "Pay the publishing fee")</h1><p>@(paper.IsPaid ? "This payment is complete." : "HobbyHub publishes your activity after the payment arrives.")</p></div></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><a class="myBack" href="/organizer/activities/@bill.RequestId"><i aria-hidden="true">←</i><span>Back to the activity</span></a><h1>@(paper.IsPaid ? "Publishing fee" : "Pay the publishing fee")</h1><p>@(paper.IsPaid ? "This payment is complete." : "HobbyHub publishes your activity after the payment arrives.")</p></div></div>
     <canvas class="mySkyLife" aria-hidden="true"></canvas>
 </div>
 <div class="myWrap myBody payGrid">
@@ -41,7 +41,7 @@
     </section>
     <section class="tillBox" aria-label="Payment">
         <div class="till @(paper.IsPaid ? "is-paid" : slow && !Model.CanSimulate ? "is-slow" : "is-ready")" id="till" data-way="@(payPal?.IsStarted == true && message is null ? "paypal" : "cliq")">
-            <div class="tillTop"><span class="brass"></span><div class="tillLogo">@await Html.PartialAsync("~/Views/Shared/Payment/_Logo.cshtml")</div><span class="brass"></span></div>
+            @await Html.PartialAsync("~/Views/Shared/Payment/_TillTop.cshtml")
             @if (payPal is not null) { @await Html.PartialAsync("~/Views/Shared/Payment/_Ways.cshtml", payPal with { IsStarted = payPal.IsStarted && message is null }) }
             <div class="byCliq">
             <div class="tillScreen" role="status"><small>@(paper.IsPaid ? $"Paid by {paper.Method}" : "Pay by CliQ")</small><b>@total</b><span class="tillLamp">@lamp</span></div>

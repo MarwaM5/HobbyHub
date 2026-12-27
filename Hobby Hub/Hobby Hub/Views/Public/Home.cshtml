@@ -26,14 +26,28 @@
   <script>
     document.documentElement.dataset.theme = 'light';
     try { if (localStorage.getItem('hhTheme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch { }
-    // كلام الهيرو بيطلع مع الغيوم (city-hero.js)، إلا إذا الزائر طالب تقليل الحركة
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('cityArriving');
+    // بنطلب لوحة المدينة من أول لحظة، قبل السكريبتات، عشان الغيوم تنزاح بسرعة. نفس المقاس اللي بيختاره city-hero.js
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const time = document.documentElement.dataset.theme === 'dark' ? 'night' : 'day';
+      const size = innerWidth < 768 || innerWidth * devicePixelRatio <= 2560 ? 2560 : 3840;
+      for (const file of [time === 'night' ? 'cloud-night.webp' : 'cloud-day.webp', `city-${time}-${size}.webp`, 'city-mask.webp']) {
+        const link = document.createElement('link');
+        Object.assign(link, { rel: 'preload', as: 'image', crossOrigin: 'anonymous', href: '/animation/assets/city/' + file, fetchPriority: file.startsWith('cloud') ? 'high' : 'auto' });
+        if (file.startsWith('cloud')) link.removeAttribute('crossorigin');
+        document.head.append(link);
+      }
+    }
   </script>
+  @* The browser shows the page only when it has read #pageReady at the end of it, so the navigation and the content appear together. *@
+  <link rel="expect" href="#pageReady" blocking="render">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..600&display=swap">
+  @* The two text fonts are asked for at once, so the words do not change their shape after they appear. *@
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeA.woff2">
+  <link rel="stylesheet" href="/shared/css/fonts.css">
 
   <!-- Bootstrap، وبعدها ملفاتنا المشتركة (الترتيب مهم) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="/shared/css/base.css">
   <link rel="stylesheet" href="/shared/css/components.css">
   <link rel="stylesheet" href="/shared/css/layout.css">
@@ -61,7 +75,7 @@
         <img class="cityNight" src="/animation/assets/city/city-night-1600.webp" alt="" width="1600" height="901" loading="lazy" decoding="async">
       </div>
       <div class="cityCanvas" aria-hidden="true"></div>
-      <div class="cityVeil" aria-hidden="true"></div>
+      <div class="cityClouds" aria-hidden="true"><b class="isFar"><i></i></b><b class="isFar isRight"><i></i></b><b><i></i></b><b class="isRight"><i></i></b></div>
       <div class="cityScrim" aria-hidden="true"></div>
 
       <div class="hhContainer heroContent">
@@ -174,8 +188,17 @@
           <h2 class="hhSectionTitle" data-content-key="home-10">Featured Classes, Events &amp; Training</h2>
           <p class="hhSectionSub" data-content-key="home-11">Learn something practical and meet people with similar interests.</p>
         </div>
-        <div id="featuredGrid"></div>
       </div>
+      <div id="featuredGrid"></div>
+      @* The valley under the cable car. The front hill has the colour of the next section, so the two meet. *@
+      <svg class="ropeHills" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path class="valleyFar" d="M0 190C160 90 270 120 400 170S640 60 800 110s260 90 400 20 280-60 400 20V420H0Z"/>
+        <path class="valleyMiddle" d="M0 270c140-70 300-90 460-20s270 60 420-10 260-70 400-10 220 50 320 10V420H0Z"/>
+        <g class="valleyHouses"><path d="M1010 206h34v34h-34zM1048 190h42v48h-42zM1094 202h30v34h-30zM1130 186h26v46h-26zM236 214h36v34h-36zM276 200h40v46h-40zM320 212h28v34h-28z"/></g>
+        <g class="valleyLights"><path d="M1022 218h7v10h-7zM1060 202h7v10h-7zM1074 202h7v10h-7zM1104 214h7v9h-7zM1139 199h7v10h-7zM249 226h7v10h-7zM288 212h7v10h-7zM301 212h7v10h-7zM330 223h7v9h-7z"/></g>
+        <path class="valleyTrees" d="M960 262c-9-22-7-54 0-76 7 22 9 54 0 76Zm26-4c-7-17-6-42 0-60 6 18 7 43 0 60Zm196-4c-9-22-7-54 0-76 7 22 9 54 0 76Zm-994 14c-9-22-7-54 0-76 7 22 9 54 0 76Zm28-4c-7-17-6-42 0-60 6 18 7 43 0 60Zm164 4c-8-20-7-48 0-68 7 20 8 48 0 68Z"/>
+        <path class="valleyNear" d="M0 340c190-50 380-40 590 0s400 30 610-6 290-30 400 0v86H0Z"/>
+      </svg>
     </section>
 
 <!-- HH_SCENE:islands:START -->
@@ -269,10 +292,10 @@
     <!-- الرحلة بتخلص بالليل: نفس المدينة، والأضواء بتطلع عالسما -->
     <canvas class="chapterSky" aria-hidden="true"></canvas>
     <svg class="chapterHills" viewBox="0 0 1600 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <path class="hillFar" d="M0 170Q180 90 380 150T760 120T1120 96T1600 150V260H0Z"/>
-      <path class="hillNear" d="M0 214Q200 168 420 206T800 196Q900 190 960 168H1000V126H1016Q1036 96 1056 126H1074V150H1108V104H1122V92H1134V104H1160V140H1192V112Q1212 84 1232 112V150H1268V130H1304V164Q1420 178 1600 160V260H0Z"/>
-      <path class="hillNear" d="M930 186q-7 -22 0 -56q7 34 0 56zM950 182q-5.6000000000000005 -17.6 0 -44.800000000000004q5.6000000000000005 27.200000000000003 0 44.800000000000004zM1330 172q-7.700000000000001 -24.200000000000003 0 -61.60000000000001q7.700000000000001 37.400000000000006 0 61.60000000000001zM1352 174q-5.6000000000000005 -17.6 0 -44.800000000000004q5.6000000000000005 27.200000000000003 0 44.800000000000004zM1375 176q-7 -22 0 -56q7 34 0 56zM500 212q-5.6000000000000005 -17.6 0 -44.800000000000004q5.6000000000000005 27.200000000000003 0 44.800000000000004zM522 212q-7 -22 0 -56q7 34 0 56zM210 196q-6.3 -19.8 0 -50.4q6.3 30.6 0 50.4z"/>
-      <path class="hillLights" d="M1012 146h7v12h-7zM1044 142h7v12h-7zM1120 122h7v12h-7zM1140 122h7v12h-7zM1132 148h7v12h-7zM1208 126h7v12h-7zM1246 162h7v11h-7zM1284 146h7v12h-7zM1070 170h7v11h-7z"/>
+      <path class="valleyFar" d="M0 170Q180 90 380 150T760 120T1120 96T1600 150V260H0Z"/>
+      <path class="valleyNear" d="M0 214Q200 168 420 206T800 196Q900 190 960 168H1000V126H1016Q1036 96 1056 126H1074V150H1108V104H1122V92H1134V104H1160V140H1192V112Q1212 84 1232 112V150H1268V130H1304V164Q1420 178 1600 160V260H0Z"/>
+      <path class="valleyNear" d="M930 186q-7 -22 0 -56q7 34 0 56zM950 182q-5.6000000000000005 -17.6 0 -44.800000000000004q5.6000000000000005 27.200000000000003 0 44.800000000000004zM1330 172q-7.700000000000001 -24.200000000000003 0 -61.60000000000001q7.700000000000001 37.400000000000006 0 61.60000000000001zM1352 174q-5.6000000000000005 -17.6 0 -44.800000000000004q5.6000000000000005 27.200000000000003 0 44.800000000000004zM1375 176q-7 -22 0 -56q7 34 0 56zM500 212q-5.6000000000000005 -17.6 0 -44.800000000000004q5.6000000000000005 27.200000000000003 0 44.800000000000004zM522 212q-7 -22 0 -56q7 34 0 56zM210 196q-6.3 -19.8 0 -50.4q6.3 30.6 0 50.4z"/>
+      <path class="valleyLights" d="M1012 146h7v12h-7zM1044 142h7v12h-7zM1120 122h7v12h-7zM1140 122h7v12h-7zM1132 148h7v12h-7zM1208 126h7v12h-7zM1246 162h7v11h-7zM1284 146h7v12h-7zM1070 170h7v11h-7z"/>
     </svg>
     <div class="hhContainer hhChapterLayout">
       <div class="hhChapterCopy">
@@ -300,7 +323,7 @@
   <div id="hhModals"></div>
 
   <!-- السكريبتات (الترتيب مهم): Bootstrap ← data ← dataService ← utils ← components ← سكريبت الصفحة ← أنميشن الصفحة -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/shared/js/data.js"></script>
   <script src="/shared/js/dataService.js"></script><script src="/shared/js/demo-store.js"></script>
   <script src="/shared/js/utils.js"></script>
@@ -312,10 +335,19 @@
   <script type="application/json" id="homeCatalog">@Json.Serialize(Model.Categories)</script>
   <script type="application/json" id="homeFeatured">@Json.Serialize(Model.Featured)</script>
   <script src="/pages/home/home.js"></script>
-  <script src="/animation/vendor/three-r160.min.js"></script>
-  <script src="/animation/home/city-hero.js"></script>
-  <script src="/animation/home/stitch-scenes.js"></script>
-  <script src="/animation/home/chapter-sky.js"></script>
-  <script src="/animation/home/home-animation.js"></script>
+  <i id="pageReady" hidden></i>
+  <script>
+    // The two clouds never stay longer than this, also when the painting is late.
+    setTimeout(() => document.getElementById('hero').classList.add('isOpening'), 1800);
+    // The big drawing files start after the page is on the screen, so they never hold it back. They keep this order.
+    requestAnimationFrame(() => setTimeout(() => {
+      for (const file of ['vendor/three-r160.min.js', 'home/city-hero.js', 'home/stitch-scenes.js', 'home/chapter-sky.js', 'home/home-animation.js']) {
+        const script = document.createElement('script');
+        script.src = '/animation/' + file;
+        script.async = false;
+        document.body.append(script);
+      }
+    }));
+  </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* theme.css | The redesign: dark colours, headings, navigation, buttons and footer.
    Light colours live in base.css. Pages join the redesign by setting data-theme on <html> and linking this file last. */
 html[data-theme] {
-  --fontDisplay: 'Fraunces', Georgia, serif;
+  --fontDisplay: 'Fraunces', 'Fraunces Wait', Georgia, serif;
   --hhOnPrimary: #fff;
   --hhSurface: #fffdf8;
   --hhGlass: rgba(250, 243, 232, .8);
@@ -46,7 +46,8 @@ html[data-theme] :is(.hhBtnOutline, .hhBtnWhite) { background: var(--hhSurface);
 html[data-theme] :is(.hhBtnOutline, .hhBtnWhite):hover { background: var(--hhTintGreen); color: var(--hhText); }
 
 /* Navigation: the same floating glass as the member pages (member.css), above the artwork */
-#hhNavbar:has(.hhNavbar) { height: var(--navH); }
+/* Its place is kept from the first moment, so the page does not jump when it arrives. */
+#hhNavbar:has(.hhNavbar), body:not(:has(#hhUserHeaderSlot)) #hhNavbar { height: var(--navH); }
 html[data-theme] #hhNavbar { pointer-events: none; }
 html[data-theme] .hhNavbar {
   position: relative;
@@ -198,3 +199,28 @@ html[data-theme] .hhFooterBottom { border-color: var(--hhBorder); }
 
 /* Shared surfaces that used fixed white */
 html[data-theme='dark'] :is(.hhCard, .hhAccordion .accordion-item, .hhAccordion .accordion-button, .modal-content) { background: var(--hhSurface); color: var(--hhText); border-color: var(--hhBorder); }
+
+/* Moving to another page: the navigation stays still and the page under it melts quickly into the next one.
+   Keep this short: the visitor waits until it is finished. */
+@view-transition { navigation: auto; }
+html[data-theme] :is(.hhNavbar, .hhUserHeaderInner) { view-transition-name: site-header; view-transition-class: stays; }
+::view-transition-group(*) { animation: none; }
+::view-transition-old(*.stays) { display: none; }
+::view-transition-new(*.stays) { animation: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }
+::view-transition { pointer-events: none; }
+
+/* Only when the next page is slow to arrive: a golden thread runs along the top, so the visitor knows it is on its way. */
+html.isLeaving::before { content: ''; position: fixed; z-index: 3000; inset: 0 0 auto; height: 4px; background: repeating-linear-gradient(90deg, #d99a2b 0 16px, transparent 16px 22px); clip-path: inset(0 100% 0 0); animation: leavingThread 4s .4s cubic-bezier(.1, .75, .2, 1) forwards; }
+html[dir='rtl'].isLeaving::before { scale: -1 1; }
+@keyframes leavingThread { to { clip-path: inset(0 6% 0 0); } }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+/* The back button, the same one on every page: a round arrow and where it goes. The arrow leans that way under the pointer. */
+.myBack { display: flex; align-items: center; gap: 12px; width: fit-content; min-height: 48px; margin: 0 0 20px; padding: 5px; padding-inline-end: 20px; border: 1px solid var(--hhBorder); border-radius: 999px; background: color-mix(in srgb, var(--hhSurface) 88%, transparent); font-size: 1rem; font-weight: 600; line-height: 1.3; text-decoration: none; color: var(--hhText); box-shadow: 0 4px 14px rgba(94, 60, 24, .1); transition: border-color .2s, box-shadow .2s; }
+.myBack i { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--hhPrimary); font-size: 1.125rem; font-style: normal; line-height: 1; color: var(--hhSurface); transition: translate .25s cubic-bezier(.22, .8, .3, 1); }
+.myBack:hover { border-color: var(--hhPrimary); color: var(--hhText); box-shadow: 0 6px 18px rgba(94, 60, 24, .16); }
+.myBack:hover i { translate: -3px 0; }
+html[dir='rtl'] .myBack:hover i { translate: 3px 0; }
+.myBack:focus-visible { outline: 3px solid var(--hhPrimary); outline-offset: 3px; }
+@media print { .myBack { display: none; } }

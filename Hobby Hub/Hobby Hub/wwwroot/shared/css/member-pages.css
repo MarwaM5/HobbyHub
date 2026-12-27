@@ -13,12 +13,13 @@
 .mySky { position: relative; isolation: isolate; overflow: hidden; margin-top: -80px; padding: 140px 0 132px; }
 .mySkyPicture {
   position: absolute;
-  inset: -24px;
+  inset: -24px -80px -24px -24px;
   z-index: -2;
   background: url(/animation/assets/home/world-day.webp) 0 42% / max(2300px, 170%) no-repeat;
   animation: skyDrift 40s ease-in-out infinite alternate;
 }
-@keyframes skyDrift { to { background-position-x: 7%; } }
+/* The picture is painted once and then only moved. Changing its background position would paint it again 60 times a second. */
+@keyframes skyDrift { to { translate: -54px 0; } }
 html[data-theme='dark'] .mySkyPicture { background-image: url(/animation/assets/home/world-night.webp); }
 html[dir='rtl'] .mySkyPicture { transform: scaleX(-1); }
 /* The page colour rises from below; at night the side with the words is darker. */
@@ -29,9 +30,6 @@ html[data-theme='dark'][dir='rtl'] .mySky::after { background: linear-gradient(t
 .mySkyInner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 32px; }
 
 .mySkyWords { position: relative; z-index: 2; }
-.mySkyWords > * { animation: skyWords .8s var(--ease) backwards; }
-.mySkyWords > :nth-child(2) { animation-delay: .1s; }
-.mySkyWords > :nth-child(3) { animation-delay: .2s; }
 @keyframes skyWords { from { opacity: 0; transform: translateY(20px); } }
 .mySkyWords h1 { margin: 0; font-family: var(--fontDisplay); font-size: clamp(2.5rem, 4.6vw, 4rem); font-weight: 600; line-height: 1.08; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .mySkyWords h1 span { display: block; }
@@ -75,8 +73,6 @@ html[data-theme='dark'] .skyArt :is(img, .skyIsle) { filter: brightness(.88) dro
 .myPanel { border: 1px solid var(--hhBorder); border-radius: 24px; background: var(--hhSurface); box-shadow: 0 10px 34px rgba(94, 60, 24, .1); }
 html[data-theme='dark'] .myPanel { box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
 .myPanel.isPadded { padding: 28px; }
-.myBack { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 8px; margin-inline-start: -14px; padding: 0 14px; border-radius: 999px; font-weight: 600; color: var(--hhText); }
-.myBack:hover { background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--hhText); }
 .myTag { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 14%, var(--hhSurface)); font-size: .875rem; font-weight: 600; color: var(--tone); }
 .myHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 32px 0 16px; }
 .myHead span { font-size: .875rem; color: var(--hhMuted); }
@@ -140,7 +136,6 @@ html[data-theme='dark'] .myPanel { box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
 [data-section] .ngRemoveMilestone:hover { border-color: var(--hhError); color: var(--hhError); }
 
 /* Things come in softly, one after the other */
-.isArriving > * { animation: skyWords .6s calc(min(var(--i, 0), 9) * 45ms) var(--ease) backwards; }
 
 @media (max-width: 1099.98px) { .mySky { margin-top: -72px; } }
 /* Tablets: the art keeps to its own half and never covers the words */

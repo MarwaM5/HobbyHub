@@ -207,16 +207,6 @@
         color = mix(color, cloudColor, wisp * uTravel * smoothstep(.12, .75, length((vScreen - .5) * vec2(1.2, 1.5))) * .8);
       }
 
-      // Arrival: clouds part from the portal outwards.
-      if (uReveal < 1.0) {
-        vec2 fromPortal = (vScreen - vec2(.62, .54)) * vec2(uAspect, 1.0);
-        float side = fromPortal.x / (abs(fromPortal.x) + .22) * uReveal;
-        float puff = cloud(vec2(vScreen.x * uAspect * 2.4 - side * 1.1, vScreen.y * 3.2));
-        float edge = mix(-.75, 2.1, uReveal);
-        float fog = smoothstep(edge - .3, edge + .3, length(fromPortal) + (puff - .5) * 1.1);
-        color = mix(color, cloudColor + (puff - .5) * .12, fog);
-      }
-
       // Departure: the portal opens and the world behind it (the quiz section) shows through.
       float open = (1.0 - smoothstep(.9, 1.0, portalDistance)) * smoothstep(0.0, .3, uEnter);
       float solid = 1.0 - max(open, smoothstep(.9, 1.0, uEnter));
@@ -366,8 +356,7 @@
     // An administrator can replace the picture. The tour only fits the original painting, so show theirs as is.
     const customPicture = !image.src.includes('/animation/assets/city/');
     hero.closest('.cityJourney').classList.toggle('isCustomPicture', customPicture);
-    const showCopyNow = () => document.documentElement.classList.remove('cityArriving');
-    if (preference.matches || customPicture || !window.THREE) { showCopyNow(); return () => {}; }
+    if (preference.matches || customPicture || !window.THREE) { hero.classList.add('isOpening'); return () => {}; }
 
     const journey = hero.closest('.cityJourney');
     const slot = hero.querySelector('.cityCanvas');
@@ -375,7 +364,7 @@
     try {
       renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
     } catch {
-      showCopyNow();
+      hero.classList.add('isOpening');
       return () => {};
     }
     const phone = innerWidth < 768;
@@ -405,7 +394,8 @@
       uView: { value: new THREE.Vector4(0, 0, 1, 1) }, uPointer: { value: new THREE.Vector2() },
       uTerraces: { value: TERRACE_IDS.map((id) => new THREE.Vector2(...toUv(TERRACES[id]))) },
       uLit: { value: [0, 0, 0, 0, 0, 0] }, uTime: { value: 0 }, uNight: { value: isNight() ? 1 : 0 },
-      uReveal: { value: 0 }, uEnter: { value: 0 }, uTravel: { value: 0 }, uDrift: { value: 0 },
+      uReveal: { value: 0 },
+      uEnter: { value: 0 }, uTravel: { value: 0 }, uDrift: { value: 0 },
       uSketch: { value: 0 }, uPainted: { value: 0 }, uBrush: { value: 0 }, uAspect: { value: 1 }, uScale: { value: 1 },
       uStretch: { value: 0 },
     };
@@ -463,12 +453,6 @@
       readScroll();
       request();
     }
-    // The words come out of the clouds with the city. If the picture is late, they do not wait for it.
-    let textLate = false;
-    const lateText = setTimeout(() => { if (!ready) { textLate = true; copy.style.setProperty('--arrive', 1); } }, 3500);
-    cleanups.push(() => clearTimeout(lateText));
-    copy.style.setProperty('--arrive', 0);
-    showCopyNow();
 
     // The picture on the easel is painted while the visitor is there, and finishes even if they move on.
     function paintEasel(dt) {
@@ -481,9 +465,6 @@
       uBrush.value = smooth(0, 0.04, uPainted.value) * (1 - smooth(0.9, 0.97, uPainted.value));
     }
     function showText() {
-      const arrive = textLate ? 1 : smooth(0.3, 0.86, uniforms.uReveal.value);
-      copy.style.setProperty('--arrive', arrive);
-      scrollHint.style.setProperty('--arrive', arrive);
       const leaving = smooth(0.012, 0.055, progress);
       copy.style.opacity = scrollHint.style.opacity = 1 - leaving;
       copy.style.transform = `translate3d(0, ${-leaving * 34}px, 0)`;
@@ -548,8 +529,8 @@
       if (destroyed || !visible || document.hidden || !ready) return;
       const passed = last ? (now - last) / 1000 : 0.016;
       last = now;
-      // The clouds follow the clock, so a slow device waits no longer than a fast one.
-      uniforms.uReveal.value = Math.min(1, uniforms.uReveal.value + Math.min(passed, 0.3) / 2.8);
+      // The birds, steam and sparks come in while the clouds part.
+      uniforms.uReveal.value = Math.min(1, uniforms.uReveal.value + Math.min(passed, 0.1) / 2.6);
       draw(Math.min(passed, 0.05));
       keepSmooth(passed);
       request();
@@ -595,15 +576,16 @@
 
     journey.classList.add('isLive');
     layout();
-    Promise.all([useArtwork(nightTarget), loadTexture('city-mask.webp').then((mask) => { uniforms.uMask.value = mask; })])
+    Promise.all([useArtwork(nightTarget), loadTexture('city-mask.webp').then((mask) => { uniforms.uMask.value = mask; }),
+      renderer.compileAsync(scene, lens)])   // prepared beside the page, so nothing stops when the clouds part
       .then(() => {
         if (destroyed) return;
         ready = true;
         // Someone who returns to the middle of the page should not wait for the clouds.
-        if (targetProgress > 0.03) uniforms.uReveal.value = 1;
+        if (targetProgress > 0.03) { uniforms.uReveal.value = 1; hero.classList.add('isOpen'); }
         progress = targetProgress;
         draw(0.016);
-        hero.classList.add('isPainted');
+        hero.classList.add('isPainted', 'isOpening');   // the two clouds part and the words come out between them (city-hero.css)
         wake();
         if (!phone && !navigator.connection?.saveData) setTimeout(() => !destroyed && useArtwork(!nightTarget).catch(() => {}), 3500);
       })
@@ -618,7 +600,7 @@
       details.geometry.dispose(); details.material.dispose();
       renderer.dispose(); renderer.domElement.remove();
       journey.classList.remove('isLive');
-      showCopyNow();
+      hero.classList.add('isOpening');
       hero.classList.remove('isPainted', 'isTouring', 'isEntering', 'isThrough');
       world.classList.remove('isFlying');
       world.removeAttribute('style');

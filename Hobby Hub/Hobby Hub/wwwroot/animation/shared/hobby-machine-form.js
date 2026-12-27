@@ -78,6 +78,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (kind === 'string') pluckSound([146.8, 155.6, 185, 196, 220][value]);
     if (kind === 'wood') { tone(420 * value, 0.07, 'triangle', 0.25); tone(190 * value, 0.12, 'sine', 0.25); }
     if (kind === 'shutter') { tone(1900, 0.03, 'square', 0.06); setTimeout(() => audio && tone(1300, 0.05, 'square', 0.06), 70); }
+    if (kind === 'clay') tone(180 + 240 * value, 0.22, 'sine', 0.16);          // higher while the vase grows
+    if (kind === 'wheel') tone(520, 0.05, 'triangle', 0.14);
     if (kind === 'wrong') tone(120, 0.35, 'sawtooth', 0.05);
   }
 
@@ -126,7 +128,9 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => machine?.setEmail(emailDone()), calm ? 0 : 600);
   }
   const written = {
-    Name() { const length = field('Name').value.trim().length; bead('Name', nameDone()); machine?.setName(Math.min(1, length / 8), nameDone()); },
+    Name(typed) { const length = field('Name').value.trim().length; bead('Name', nameDone()); machine?.setName(Math.min(1, length / 8), nameDone(), typed === true); },
+    BusinessName(typed) { const length = field('BusinessName').value.trim().length; bead('BusinessName', length >= 2); if (typed) machine?.setName(Math.min(1, length / 8), nameDone(), true); },
+    OrganizerPhone(typed) { bead('OrganizerPhone', isJordanianMobile(field('OrganizerPhone').value)); if (typed) machine?.spinWheels(); },
     Email() {
       machine?.pluck(0.07);
       clearTimeout(emailTimer);
@@ -143,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     ConfirmPassword(typed) { const state = confirmState(); bead('ConfirmPassword', state === 'match' && passwordDone()); machine?.setConfirm(state, typed === true); },
   };
-  const VIEWS = signup ? { Name: 'vase', Email: 'oud', Password: 'chess', ConfirmPassword: 'wheels' } : { Email: 'oud', Password: 'chess' };
+  const VIEWS = signup ? { BusinessName: 'vase', OrganizerPhone: 'wheels', Name: 'vase', Email: 'oud', Password: 'chess', ConfirmPassword: 'wheels' } : { Email: 'oud', Password: 'chess' };
 
   function listen() {
     for (const [name, view] of Object.entries(VIEWS)) {
@@ -158,6 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (field('Email').value.trim()) machine?.dropBall();
     });
     form.addEventListener('change', countLamps);
+    if (signup) field('Terms').addEventListener('change', () => field('Terms').checked && onSound('wood', 1.7));
   }
 
   /* ---------- Sending: the ball takes the photograph, then the form goes to the server as always ---------- */
@@ -171,9 +176,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let sent = false;
     const send = () => { if (!sent) { sent = true; form.submit(); } };
     form.classList.add('isSending');
-    caption = 'One moment…';
-    afterPhoto = () => setTimeout(send, 550);
-    setTimeout(send, 1900);                               // the form is never kept longer than this
+    caption = signup ? 'Nice to meet you' : 'Good to see you';
+    // The photograph needs a moment to get its colours. Without a photograph the form does not wait longer than this.
+    let photoIsOut = false;
+    afterPhoto = () => { photoIsOut = true; setTimeout(send, 900); };
+    setTimeout(() => { if (!photoIsOut) send(); }, 2300);
     scene.classList.remove('isDusk');
     try { machine.submit(); } catch { send(); }
   });
@@ -196,11 +203,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ---------- Start: after the page is ready, so the form never waits for the drawing ---------- */
-  function start() {
+  // Between two pieces of the machine the page can answer. While someone writes, the machine waits (3 seconds at most).
+  let lastKey = 0;
+  document.addEventListener('keydown', () => { lastKey = performance.now(); });
+  const rest = async () => {
+    const from = performance.now();
+    do await new Promise((next) => setTimeout(next, 16)); while (performance.now() - lastKey < 400 && lastKey && performance.now() - from < 3000);
+  };
+  async function start() {
     const canvas = scene.querySelector('.machineCanvas'), flash = scene.querySelector('.machineFlash');
     try {
-      machine = createHobbyMachine(canvas, {
-        calm, withSignup: signup, onSound, onPhoto: showPhoto,
+      machine = await createHobbyMachine(canvas, {
+        calm, withSignup: signup, onSound, rest, onPhoto: showPhoto,
         dark: () => root.dataset.theme === 'dark',
         onFlash() { flash.classList.remove('isOn'); void flash.offsetWidth; flash.classList.add('isOn'); }
       });
@@ -227,5 +241,6 @@ document.addEventListener('DOMContentLoaded', () => {
     scene.classList.remove('isReady', 'isDusk');
   }
   if (form) listen();
-  setTimeout(start, 60);
+  // After the first painting of the page
+  requestAnimationFrame(() => setTimeout(start, 60));
 });

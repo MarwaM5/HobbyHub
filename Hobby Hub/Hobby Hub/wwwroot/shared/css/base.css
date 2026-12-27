@@ -1,7 +1,6 @@
 /* base.css | الأساسيات: الخطوط + الألوان (variables) + reset. كل الصفحات بتربطه أول. */
 
-/* Inter للنص (نفس تصميمك) + Caveat خط يدوي للتفاصيل المرحة */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Caveat:wght@600;700&display=swap');
+/* Inter للنص + Caveat خط يدوي للتفاصيل المرحة. تعريف الخطوط بملف fonts.css */
 
 :root {
   /* الألوان الأساسية (نفس صفحة Settings بالأدمن) */

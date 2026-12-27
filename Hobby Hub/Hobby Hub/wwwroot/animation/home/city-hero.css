@@ -16,7 +16,7 @@
 html[data-theme='dark'] .cityHero { --scrim: 16, 20, 38; }
 .cityJourney.isLive .cityHero { position: sticky; top: 0; }
 
-.cityPicture, .cityPicture img, .cityCanvas, .cityCanvas canvas, .cityScrim, .cityVeil { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cityPicture, .cityPicture img, .cityCanvas, .cityCanvas canvas, .cityScrim { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cityPicture { z-index: -4; }
 .cityPicture img { object-fit: cover; object-position: 64% 50%; }
 .cityNight, html[data-theme='dark'] .cityDay { display: none; }
@@ -31,12 +31,49 @@ html[data-theme='dark'] .isCustomPicture .cityNight { display: none; }
 .cityHero.isEntering :is(.cityPicture, .cityScrim) { visibility: hidden; }
 .cityHero.isThrough { pointer-events: none; }
 
-/* Clouds cover the plain picture until the painting is ready, or fade out on their own. */
-.cityVeil { z-index: -2; pointer-events: none; opacity: 0; background: #fff6ec; }
-html[data-theme='dark'] .cityVeil { background: #332b66; }
-.cityJourney.isLive .cityVeil { animation: cityVeil 1.2s 3s both ease-out; }
-.cityJourney .cityHero.isPainted .cityVeil { animation: none; }
-@keyframes cityVeil { from { opacity: 1; } to { opacity: 0; } }
+/* The opening: two clouds cover the city from the first moment. .isOpening sends one to the left and one to the right,
+   and the words are born between them on the same clock. city-hero.js adds the class when the city is painted;
+   a timer in Home.cshtml adds it if the painting is late, so nobody waits long. */
+.cityHero { --open: 3.2s; --glide: cubic-bezier(.45, .05, .25, 1); }
+.cityClouds { position: absolute; z-index: 3; inset: 0; overflow: hidden; pointer-events: none; }
+.cityClouds b { position: absolute; top: -12%; left: -11%; width: 100%; height: 124%; will-change: transform; }
+.cityClouds b.isRight { left: auto; right: -11%; }
+.cityClouds b.isFar { top: -18%; height: 136%; width: 106%; }
+.cityClouds i { position: absolute; inset: 0; background: url('../assets/city/cloud-day.webp') 100% 50% / cover; animation: cloudBreath 5s ease-in-out infinite alternate; }
+.cityClouds .isRight i { scale: -1 1; animation-direction: alternate-reverse; }
+.cityClouds .isFar i { filter: brightness(.965); }
+html[data-theme='dark'] .cityClouds i { background-image: url('../assets/city/cloud-night.webp'); }
+@keyframes cloudBreath { from { transform: translate(-1%, .6%); } to { transform: translate(1%, -.6%) scale(1.015); } }
+.cityHero.isOpening .cityClouds b { animation: cloudsPart var(--open) var(--glide) both, cloudsMelt var(--open) linear both; --to: -56%; }
+.cityHero.isOpening .cityClouds b.isRight { --to: 56%; }
+.cityHero.isOpening .cityClouds b.isFar { animation-duration: calc(var(--open) * .84); }
+.cityHero.isOpening .cityClouds { animation: cloudsGone 0s var(--open) forwards; }
+/* A tall screen shows only a narrow part of the clouds, so they are placed by their edges: the two always meet in the middle. */
+@media (max-aspect-ratio: 1/1) {
+  .cityClouds b { width: 155svh; left: calc(62vw - 99svh); }
+  .cityClouds b.isRight { right: calc(62vw - 99svh); }
+  .cityClouds b.isFar { width: 170svh; left: calc(66vw - 109svh); }
+  .cityClouds b.isFar.isRight { left: auto; right: calc(66vw - 109svh); }
+  .cityHero.isOpening .cityClouds b { --to: -36%; }
+  .cityHero.isOpening .cityClouds b.isRight { --to: 36%; }
+}
+@keyframes cloudsPart { to { transform: translateX(var(--to)) scale(1.22); } }
+/* They become thinner little by little while they part, until nothing is left of them. */
+@keyframes cloudsMelt { 12% { opacity: 1; } 45% { opacity: .72; } 72% { opacity: .3; } to { opacity: 0; } }
+@keyframes cloudsGone { to { visibility: hidden; } }
+html.js .cityHero .heroContent > *, html.js .cityHero .heroScroll > * { opacity: 0; }
+html.js .cityHero.isOpening :is(.heroContent, .heroScroll) > * { animation: wordsBorn 1.35s calc(var(--open) * var(--after, .2)) cubic-bezier(.2, .7, .2, 1) both; }
+.cityHero .heroTitle { --after: .26; }
+.cityHero .heroText { --after: .36; }
+.cityHero .heroActions { --after: .44; }
+.cityHero .heroScroll > * { --after: .6; }
+html.js .cityHero:not(.isOpening, .isOpen) .heroScroll { visibility: hidden !important; }
+.cityHero.isOpening:not(.isOpen) .heroScroll { animation: cityFade .8s calc(var(--open) * .6) backwards; }
+@keyframes cityFade { from { opacity: 0; } }
+@keyframes wordsBorn { from { opacity: 0; transform: translateY(18px) scale(.94); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
+/* Someone who returns to the middle of the page does not see the opening again. */
+.cityHero.isOpen .cityClouds, html:not(.js) .cityClouds { display: none; }
+html.js .cityHero.isOpen :is(.heroContent, .heroScroll) > * { opacity: 1; animation: none; }
 
 .cityScrim {
   z-index: -1;
@@ -49,21 +86,6 @@ html[data-theme='dark'] .cityVeil { background: #332b66; }
 .cityHero { --side: max(var(--pagePadX), 5.5vw); }
 .cityHero .heroContent { max-width: none; padding-inline: var(--side); padding-top: var(--navH); will-change: transform, opacity; }
 .cityHero .heroEyebrow { margin-bottom: 1rem; font-size: 1.02rem; font-weight: 600; color: var(--hhText); }
-/* --arrive goes from 0 to 1 while the clouds open (city-hero.js). Each line starts a little after the one above it. */
-.cityHero .heroContent > * {
-  --shown: clamp(0, (var(--arrive, 1) - var(--after, 0)) * 2.2, 1);
-  opacity: var(--shown);
-  transform: translateY(calc((1 - var(--shown)) * 26px));
-  filter: blur(calc((1 - var(--shown)) * 9px));
-}
-.cityHero .heroTitle { --after: .12; }
-.cityHero .heroText { --after: .32; }
-.cityHero .heroActions { --after: .5; }
-.cityHero .heroScroll > * { opacity: var(--arrive, 1); }
-/* Before the scripts start: clouds only. If they never start, everything appears by itself. */
-html.cityArriving .cityHero .heroContent > * { opacity: 0; animation: heroSafety .6s 4.5s forwards; }
-html.cityArriving .cityVeil { opacity: 1; animation: cityVeil .6s 4.5s forwards; }
-@keyframes heroSafety { to { opacity: 1; transform: none; filter: none; } }
 .cityHero .heroTitle {
   max-width: 6.7em;
   font-family: var(--fontDisplay);
@@ -185,7 +207,8 @@ html[data-theme='dark'] .cityStop[data-tour-stop='gamesMind'] { --realm: #a9b8ff
   .cityStop p { font-size: 1rem; line-height: 1.5; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cityVeil { display: none; }
+  .cityClouds { display: none; }
+  html.js .cityHero :is(.heroContent, .heroScroll) > * { opacity: 1; animation: none; }
 }
 
 /* ===== The world behind the portal: the quiz, with the six hobbies floating around it ===== */

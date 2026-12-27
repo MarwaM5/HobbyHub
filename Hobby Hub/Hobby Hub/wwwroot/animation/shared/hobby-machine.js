@@ -8,13 +8,13 @@
    flowers, lamps, then time: "want" is what the form says, "now" is what the ball has done, follow() closes the gap. */
 (() => {
 'use strict';
-window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash, onSound }) => {
+// rest() lets the page breathe: the machine is built in pieces, so the fields always take letters.
+window.createHobbyMachine = async (canvas, { calm, dark, withSignup, onPhoto, onFlash, onSound, rest }) => {
   const T = THREE, V = (x, y, z) => new T.Vector3(x, y, z), rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.localClippingEnabled = true;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(28, 1, 1, 80);
 
   /* ---------- Light ---------- */
@@ -34,6 +34,7 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   const rim = new T.DirectionalLight(0xffb066, 1.5); rim.position.set(9, 7, -7);
   scene.add(rim, key, key.target, stageLight, stageLight.target, flashLight);
 
+  await rest();
   /* ---------- Materials ---------- */
   const materials = [];
   const mat = (options, kind = 'MeshStandardMaterial') => { const m = new T[kind](options); materials.push(m); return m; };
@@ -57,10 +58,10 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   worn.colorSpace = T.NoColorSpace;
   const brass = mat({ color: 0xc98a35, metalness: 1, roughness: .52, roughnessMap: worn }), gold = mat({ color: 0xffbd45, metalness: 1, roughness: .17 }), steel = mat({ color: 0xcfc4b4, metalness: 1, roughness: .5, roughnessMap: worn });
   const walnut = wood('#7a3f1f', '#2b1005'), maple = wood('#dd9f57', '#7c4316'), ebony = mat({ color: 0x1c1210, roughness: .38 }), felt = mat({ color: 0x96202c, roughness: 1 });
-  const clipFloor = [new T.Plane(V(0, 1, 0), -2.905)];
-  const carved = (base, line) => { const m = wood(base, line, .34, Math.PI / 2); m.clippingPlanes = clipFloor; m.clipShadows = true; m.clearcoat = .9; m.clearcoatRoughness = .16; return m; };
+  const carved = (base, line) => { const m = wood(base, line, .34, Math.PI / 2); m.clearcoat = .9; m.clearcoatRoughness = .16; return m; };
   const pieceDark = carved('#5d2410', '#1f0702'), pieceLight = carved('#e2ae68', '#8d5220');
 
+  await rest();
   /* ---------- Small builders ---------- */
   const machine = new T.Group(); scene.add(machine);
   function add(geometry, material, parent = machine, x = 0, y = 0, z = 0) { const m = new T.Mesh(geometry, material); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
@@ -92,6 +93,7 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   const spot = (x, y, z, w, d) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), softSpot); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 1; machine.add(m); };
   spot(-2.55, .012, -.4, 3, 2.3); spot(2.7, .012, .3, 3.4, 3.2); spot(-.55, .012, -.2, 1.7, 1.3); spot(.8, .012, -.15, 1.3, 1);
 
+  await rest();
   /* ---------- Books carry the machine ---------- */
   const COVERS = [['#6e1f28', 'OUD'], ['#4d5a34', 'CLAY'], ['#8b4c22', 'CHESS'], ['#1d4c43', 'TRAILS'], ['#b07a2c', 'LIGHT'], ['#4a2439', 'POEMS'], ['#2b3a55', 'STARS'], ['#a24a28', 'BREAD']];
   const cloth = (base) => { const map = picture(256, 256, (p, w, h) => { p.fillStyle = base; p.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { p.fillStyle = rand() > .5 ? `rgba(255,225,180,${rand() * .09})` : `rgba(0,0,0,${rand() * .2})`; p.fillRect(rand() * w, rand() * h, 1 + rand() * 5, 1 + rand() * 2); } }); return mat({ map, bumpMap: bumpOf(map), bumpScale: 1, roughness: .6 }); };
@@ -125,7 +127,7 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   for (const z of [-.62, .62]) add(new T.BoxGeometry(5.44, .035, .035), brass, machine, -.05, 2.905, z);
   const PIECE_X = [1.75, .6, -.6, -1.8];
   const foot = [[0, 0], [.35, 0], [.375, .02], [.38, .07], [.36, .11], [.33, .12], [.33, .14], [.355, .16], [.35, .2], [.28, .25], [.23, .28], [.245, .3], [.245, .33], [.2, .36], [.17, .44]];
-  const brass2 = mat({ color: 0xe0aa45, metalness: 1, roughness: .2, clippingPlanes: clipFloor, clipShadows: true });
+  const brass2 = mat({ color: 0xe0aa45, metalness: 1, roughness: .2 });
   const PIECES = [
     { h: 1.38, light: true, points: [...foot, [.13, .55], [.12, .8], [.2, .87], [.2, .92], [.12, .97]], head: (g, m) => add(new T.SphereGeometry(.23, 32, 20), m, g, 0, 1.15) },
     { h: 1.5, points: [...foot, [.18, .6], [.17, .95], [.26, 1.05], [.27, 1.1], [.27, 1.34], [.2, 1.34], [.2, 1.25], [0, 1.25]], head: (g, m) => { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; add(new T.BoxGeometry(.09, .16, .15), m, g, Math.cos(a) * .23, 1.42, Math.sin(a) * .23).rotation.y = -a; } } },
@@ -146,6 +148,7 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   const head = add(turned([[0, -.24], [.13, -.2], [.17, 0], [.12, .16], [0, .2]], 28), felt, hammer, -.08, 1.07); head.rotation.z = Math.PI / 2;
   add(block(.3, .16, .34, .03), brass, machine, 2.75, 2.97, 0);
 
+  await rest();
   /* ---------- Oud ---------- */
   const oud = new T.Group(); oud.rotation.order = 'ZXY'; oud.rotation.set(.5, 0, -.2); oud.position.set(-.75, 6.05, -.1); machine.add(oud);
   const L = 3.2, X0 = -1.3, half = (u) => .19 * (1 - u) + 1.14 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 1.67))), .56);
@@ -195,6 +198,7 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   oud.updateMatrixWorld(true);
   for (const x of [-1.65, .75]) { rod(V(x, 2.9, -.55), V(x, 5.5 - x * .2, -.55), .05, brass); add(turned([[0, 0], [.24, 0], [.24, .05], [.08, .1], [.05, .2]], 28), brass, machine, x, 2.9, -.55); const c = add(new T.TorusGeometry(.34, .045, 10, 30, Math.PI), brass, machine, x, 5.75 - x * .2, -.55); c.rotation.set(0, Math.PI / 2, Math.PI); }
 
+  await rest();
   /* ---------- The way of the ball ---------- */
   const R = .19, onString = (x) => oud.localToWorld(V(x, .115 + R, 0));
   const stringPoints = [-3.0, -2.2, -1.4, -.6, .2, 1.0].map(onString), railStart = onString(1.45).add(V(.05, .06, 0));
@@ -236,6 +240,7 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   const flashBulb = mat({ color: 0xffffff, emissive: 0xfff1cf, emissiveIntensity: .25, roughness: .3 }); add(new T.SphereGeometry(.12, 24, 16), flashBulb, dish, 0, .16);
   const plunger = add(new T.CylinderGeometry(.09, .09, .2, 24), brass, cam, -1.13, .66); plunger.rotation.z = Math.PI / 2;
 
+  await rest();
   /* ---------- Bicycle wheel, vase with brushes, yarn ---------- */
   const wheel = new T.Group(); wheel.position.set(3.05, 6.75, -1.55); machine.add(wheel);
   add(new T.TorusGeometry(1.42, .075, 16, 90), mat({ color: 0x241f22, roughness: .85 }), wheel); add(new T.TorusGeometry(1.385, .062, 14, 90), covers[2], wheel); add(new T.TorusGeometry(1.31, .045, 12, 90), brass, wheel);
@@ -264,6 +269,7 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   [[-.16, .1, 0x1e6b52], [.12, .02, 0xc83f4a], [.02, -.14, 0x27396b], [.2, .16, 0xe0a83a]].forEach(([x, z, color], i) => { const b = new T.Group(); b.position.set(-.55 + x * .6, 1.1, -.25 + z * .6); b.rotation.set(z * 1.6, 0, -x * 1.7); brushes.add(b); rod(V(0, 0, 0), V(0, .95, 0), .03, maple, b); add(new T.CylinderGeometry(.045, .035, .16, 16), steel, b, 0, 1.02); add(turned([[0, 0], [.045, 0], [.07, .1], [.04, .22], [0, .3]], 18), mat({ color, roughness: .8 }), b, 0, 1.1); });
   { const yarn = new T.Group(); yarn.position.set(.78, .46, -.2); machine.add(yarn); const wool = mat({ color: 0xb8432c, roughness: 1, bumpMap: worn, bumpScale: 2 }); add(new T.SphereGeometry(.42, 32, 20), wool, yarn); const g = new T.TorusGeometry(.43, .021, 7, 44); for (let i = 0; i < 80; i++) { const m = add(g, wool, yarn); const band = i % 3; m.rotation.set(band * 1.1 + (rand() - .5) * .75, band * 1.9 + (rand() - .5) * .75, 0); m.scale.setScalar(.97 + rand() * .06); } rod(V(-.3, .1, .2), V(.55, .95, .1), .024, steel, yarn); rod(V(.35, .1, .25), V(-.45, .98, 0), .024, steel, yarn); }
 
+  await rest();
   /* ---------- Leaves and flowers: the flowers open with every right step ---------- */
   const leaves = [], blooms = [], away = V(0, 0, 0);
   const upright = new T.Vector3(0, 0, 1);
@@ -307,12 +313,14 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   const load = (name, done) => new T.TextureLoader().load(name, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; done(t); });
   load('/animation/assets/home/village-watercolor.webp', (t) => { t.repeat.set(.9, .62); t.offset.set(.03, .06); const g = new T.Group(); g.position.set(.72, 1.42, -1.05); g.rotation.set(-.1, -.06, 0); machine.add(g); add(block(1.72, 1.52, .1, .04), brass, g); add(new T.PlaneGeometry(1.5, 1.3), mat({ map: t, roughness: .85 }), g, 0, 0, .056); for (const x of [-.55, .55]) rod(V(x, .7, -.02), V(x * 1.25, -1.45, .1), .035, maple, g); add(block(1.8, .07, .2, .02), maple, g, 0, -.8, .06); });
 
+  await rest();
   /* ---------- Lamps: more of them burn with every step ---------- */
   const glow = picture(128, 128, (p) => { const g = p.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); p.fillStyle = g; p.fillRect(0, 0, 128, 128); });
   const wire = new T.CatmullRomCurve3([V(-7.5, 9.6, -1), V(-4.2, 8.35, -.9), V(-.6, 7.85, -.8), V(2.6, 8.55, -1), V(6.5, 10, -1.2)]), lamps = [];
   add(new T.TubeGeometry(wire, 80, .014, 6), ebony).castShadow = false;
   for (let i = 0; i < 12; i++) { const p = wire.getPointAt(.12 + i * .069), m = mat({ color: 0xffe3a6, emissive: 0xffb043, emissiveIntensity: .06, roughness: .2, transparent: true, opacity: .92 }); add(new T.CylinderGeometry(.045, .055, .12, 16), brass, machine, p.x, p.y - .07, p.z); const b = add(turned([[0, -.3], [.1, -.24], [.12, -.14], [.05, 0]], 24), m, machine, p.x, p.y - .12, p.z); b.castShadow = false; const halo = new T.Sprite(new T.SpriteMaterial({ map: glow, color: 0xffb648, transparent: true, opacity: 0, depthWrite: false })); halo.scale.setScalar(1.5); halo.position.set(p.x, p.y - .28, p.z + .1); machine.add(halo); lamps.push({ m, halo, now: .06 }); }
 
+  await rest();
   /* ---------- Speed: everything that never moves becomes one piece for each material ---------- */
   function join(root, skip = []) {
     root.updateMatrixWorld(true); const back = root.matrixWorld.clone().invert(), sets = new Map();
@@ -330,6 +338,7 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   let detail = 1.5, slow = 0, quick = 0;                             // fewer pixels on a slow computer
 
+  await rest();
   /* ---------- Time ---------- */
   let speed = 1, clock = 0; const moves = new Set();
   const smooth = (t) => t * t * (3 - 2 * t), heavy = (t) => t * t;
@@ -408,9 +417,9 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
     const real = time - before, passed = Math.min(.1, real / 1000 || 0); before = time; if (document.hidden) return; clock += passed;
     for (const m of [...moves]) { m.age += passed * speed; const t = Math.min(1, m.age / m.seconds); m.step(m.ease(t)); if (t === 1) { moves.delete(m); m.done(); } }
     for (const s of strings) if (s.power > .0008) { bendString(s, clock * 2); s.power *= Math.pow(.02, passed); } else if (s.power) { s.power = 0; bendString(s, 0); }
-    for (const p of pieces) {                                      // a spring lifts every piece out of the board
+    for (const p of pieces) {                                      // a spring makes every piece grow out of the board
       p.speed += ((p.up ? 1 : 0) - p.rise) * 130 * passed; p.speed *= Math.pow(.0009, passed); p.rise += p.speed * passed;
-      p.body.position.y = (p.rise - 1) * (p.h + .06); p.body.rotation.y = (1 - p.rise) * 3; p.pivot.rotation.z = p.fall; p.body.visible = p.rise > .01;
+      p.body.scale.y = Math.max(.01, p.rise); p.body.rotation.y = (1 - p.rise) * 3; p.pivot.rotation.z = p.fall; p.body.visible = p.rise > .01;
     }
     wheelSpeed += ((joy ? 5 : .25) - wheelSpeed) * passed * .8; wheel.rotation.z -= wheelSpeed * passed;
     // Clay rises on the potter's wheel while a name is written, then it gets its painting
@@ -435,16 +444,19 @@ window.createHobbyMachine = (canvas, { calm, dark, withSignup, onPhoto, onFlash,
     draw();
     if (real < 400) { slow = real > 40 ? slow + 1 : Math.max(0, slow - .5); if (slow > 14 && detail > .8) { detail -= .2; slow = 0; resize(); } }
   }
-  new ResizeObserver(resize).observe(canvas); resize(); requestAnimationFrame(frame);
+  new ResizeObserver(resize).observe(canvas); resize();
+  // The graphics card prepares its programs beside the page. Without this wait the fields would not take a letter for seconds.
+  await renderer.compileAsync(scene, camera); await rest(); requestAnimationFrame(frame);
   addEventListener('pointermove', (e) => { if (!calm && e.pointerType === 'mouse') { eye.px = e.clientX / innerWidth * 2 - 1; eye.py = e.clientY / innerHeight * 2 - 1; } });
 
   return {
     pluck, focus: setView, resize, dropBall, now, isBusy: () => busy,
     setEmail(ok) { want.email = ok; follow(); }, setPassword(ok) { want.password = ok; follow(); },
     setRules(list) { list.forEach((ok, i) => { if (pieces[i].up === ok) return; pieces[i].up = ok; onSound('wood', 1 + i * .15); }); },
-    submit() { Object.assign(want, { email: true, password: true, sent: true }); pieces.forEach((p) => { p.up = true; }); speed = 2.2; setView('camera'); follow(); },
-    setName(part, done) { clay.goal = .3 + .7 * part; clay.done = done; clay.spin = Math.max(clay.spin, 7); if (calm) clay.now = clay.goal; },
+    submit() { Object.assign(want, { email: true, password: true, sent: true }); pieces.forEach((p) => { p.up = true; }); speed = [5.5, 4.5, 2.2, 2.2][now.ball]; setView('camera'); follow(); },
+    setName(part, done, typed) { if (typed) onSound('clay', part); if (done && !clay.done && typed) onSound('wood', 1.3); clay.goal = .3 + .7 * part; clay.done = done; clay.spin = Math.max(clay.spin, 7); if (calm) clay.now = clay.goal; },
     setConfirm(state, typed) { if (typed) bike.kick = 5; if (state !== bike.state && state) onSound(state === 'miss' ? 'wrong' : 'wood', 1.5); bike.state = state; },
+    spinWheels() { bike.kick = 5; onSound('wheel'); },
     setLamps(count) { lampsOn = count; },
     // How the page opens after an answer from the server: 'refused' or 'done'
     open(state) {
