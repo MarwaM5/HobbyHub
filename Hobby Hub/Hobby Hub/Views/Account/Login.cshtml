@@ -8,21 +8,20 @@
     var forgotError = TempData["ForgotError"] as string;
     var forgotMessage = TempData["ForgotMessage"] as string;
     var showForgot = forgotError is not null || forgotMessage is not null;
-    var resetForm = ViewData["ResetPassword"] as Hobby_Hub.ViewModels.Accounts.ResetPasswordViewModel;
 }<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFF8F1">
-  <title>@(resetForm is null ? "Log in" : "Reset password") | HobbyHub</title>
+  <title>Log in | HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
   <link href="/pages/login/login.css" rel="stylesheet">
   <link href="/shared/css/auth.css" rel="stylesheet">
   <link href="/animation/shared/hobby-machine.css" rel="stylesheet">
 </head>
 <body data-page="login" data-root="/">
-  <main class="loginPage" inert="@(resetForm is not null)">
+  <main class="loginPage">
     <div class="loginShell">
       <section class="loginFormPanel" aria-labelledby="loginTitle">
         <div class="authTop">
@@ -86,11 +85,6 @@
   </main>
 
   <div id="hhModals"></div>
-
-  @if (resetForm is not null)
-  {
-      @await Html.PartialAsync("ResetPassword", resetForm)
-  }
 
   <div class="loginDialogBackdrop" id="forgotDialog" hidden="@(!showForgot)">
     <section class="loginForgotDialog" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">

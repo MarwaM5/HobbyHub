@@ -142,6 +142,7 @@ a {
 .item small {
   color: var(--hhMuted);
   font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 .quiet {
   display: flex;

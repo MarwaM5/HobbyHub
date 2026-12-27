@@ -159,7 +159,7 @@ public class AccountController(
         }
 
         var sent = await emailSender.SendAsync(form.Email, "Confirm your HobbyHub account",
-            $"Open this link to confirm your HobbyHub account:\n\n{link}", cancellationToken, AccountEmailTemplates.ConfirmEmail(link));
+            $"Open this link to confirm your HobbyHub account:\n\n{link}", cancellationToken, AccountEmailTemplates.ConfirmEmail(link, form.Name));
 
         TempData["SignupMessage"] = sent
             ? "Check your email for a link to confirm your account."
@@ -232,7 +232,7 @@ public class AccountController(
             return InvalidResetLink();
         }
 
-        return ShowResetPassword(new ResetPasswordViewModel { UserId = user.Id, Token = token });
+        return View(new ResetPasswordViewModel { UserId = user.Id, Token = token });
     }
 
     [HttpPost]
@@ -242,7 +242,7 @@ public class AccountController(
         ProtectResetLink();
         if (!ModelState.IsValid)
         {
-            return ShowResetPassword(form);
+            return View(form);
         }
 
         var user = await users.FindByIdAsync(form.UserId);
@@ -266,7 +266,7 @@ public class AccountController(
             {
                 ModelState.AddModelError(string.Empty, error.Description);
             }
-            return ShowResetPassword(form);
+            return View(form);
         }
 
         TempData["LoginMessage"] = "Your password was updated. Log in with your new password.";
@@ -282,13 +282,7 @@ public class AccountController(
     private IActionResult InvalidResetLink()
     {
         Response.StatusCode = StatusCodes.Status400BadRequest;
-        return ShowResetPassword(new ResetPasswordViewModel());
-    }
-
-    private IActionResult ShowResetPassword(ResetPasswordViewModel form)
-    {
-        ViewData["ResetPassword"] = form;
-        return View(nameof(Login), new LoginViewModel());
+        return View(nameof(ResetPassword), new ResetPasswordViewModel());
     }
 
     private IActionResult InvalidConfirmLink()
