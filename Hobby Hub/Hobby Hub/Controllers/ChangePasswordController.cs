@@ -52,7 +52,10 @@ public class ChangePasswordController(UserManager<ApplicationUser> users,
         {
             foreach (var error in result.Errors)
             {
-                ModelState.AddModelError(string.Empty, error.Description);
+                // A wrong temporary password is shown under its own field.
+                var wrongTemporary = error.Code == nameof(IdentityErrorDescriber.PasswordMismatch);
+                ModelState.AddModelError(wrongTemporary ? nameof(form.CurrentPassword) : string.Empty,
+                    wrongTemporary ? "This is not the temporary password from your email." : error.Description);
             }
             return View(form);
         }

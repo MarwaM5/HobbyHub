@@ -6,7 +6,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const scene = document.querySelector('.machineScene');
   if (!scene) return;
   const page = document.body.dataset.page, signup = page === 'signup';
-  const form = document.getElementById(page + 'Form');
+  // Reset password uses the page of Sign up, with only the two password fields.
+  const form = document.getElementById(page + 'Form') || document.getElementById('newPasswordForm');
   const field = (name) => document.getElementById(page + name);
   const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let machine = null;
@@ -103,8 +104,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* ---------- What the fields say ---------- */
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const emailDone = () => emailPattern.test(field('Email').value.trim());
-  const nameDone = () => field('Name').value.trim().length >= 2;
+  const emailDone = () => !field('Email') || emailPattern.test(field('Email').value.trim());
+  const nameDone = () => !field('Name') || field('Name').value.trim().length >= 2;
+  const termsDone = () => !field('Terms') || field('Terms').checked;
   const rules = () => signup
     ? [...form.querySelectorAll('[data-rule]')].map((rule) => rule.classList.contains('isMet'))   // signup.js marks them
     : [1, 3, 5, 8].map((length) => field('Password').value.length >= length);
@@ -117,8 +119,8 @@ document.addEventListener('DOMContentLoaded', () => {
     scene.classList.toggle('isDusk', view === 'chess');
   }
   function countLamps() {
-    form.classList.toggle('isReady', emailDone() && passwordDone() && (!signup || (nameDone() && confirmState() === 'match' && field('Terms').checked)));
-    if (signup) machine?.setLamps((nameDone() ? 2 : 0) + (emailDone() ? 3 : 0) + (passwordDone() ? 3 : 0) + (confirmState() === 'match' ? 2 : 0) + (field('Terms').checked ? 2 : 0));
+    form.classList.toggle('isReady', emailDone() && passwordDone() && (!signup || (nameDone() && confirmState() === 'match' && termsDone())));
+    if (signup) machine?.setLamps((nameDone() ? 2 : 0) + (emailDone() ? 3 : 0) + (passwordDone() ? 3 : 0) + (confirmState() === 'match' ? 2 : 0) + (termsDone() ? 2 : 0));
   }
   let emailTimer, passwordTimer;
   function emailIsGood() {
@@ -147,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     ConfirmPassword(typed) { const state = confirmState(); bead('ConfirmPassword', state === 'match' && passwordDone()); machine?.setConfirm(state, typed === true); },
   };
-  const VIEWS = signup ? { BusinessName: 'vase', OrganizerPhone: 'wheels', Name: 'vase', Email: 'oud', Password: 'chess', ConfirmPassword: 'wheels' } : { Email: 'oud', Password: 'chess' };
+  const VIEWS = !field('Email') ? { Password: 'chess', ConfirmPassword: 'wheels' } : signup ? { BusinessName: 'vase', OrganizerPhone: 'wheels', Name: 'vase', Email: 'oud', Password: 'chess', ConfirmPassword: 'wheels' } : { Email: 'oud', Password: 'chess' };
 
   function listen() {
     for (const [name, view] of Object.entries(VIEWS)) {
@@ -157,12 +159,12 @@ document.addEventListener('DOMContentLoaded', () => {
       input.addEventListener('change', () => { written[name](); countLamps(); });      // also saved passwords filled by the browser
       input.addEventListener('blur', () => setTimeout(() => { if (!sending && !Object.keys(VIEWS).some((other) => field(other) === document.activeElement)) look('all'); }, 60));
     }
-    field('Email').addEventListener('blur', () => {
+    field('Email')?.addEventListener('blur', () => {
       if (emailDone()) emailIsGood();
       else if (field('Email').value.trim()) machine?.dropBall();
     });
     form.addEventListener('change', countLamps);
-    if (signup) field('Terms').addEventListener('change', () => field('Terms').checked && onSound('wood', 1.7));
+    field('Terms')?.addEventListener('change', () => field('Terms').checked && onSound('wood', 1.7));
   }
 
   /* ---------- Sending: the ball takes the photograph, then the form goes to the server as always ---------- */
@@ -176,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let sent = false;
     const send = () => { if (!sent) { sent = true; form.submit(); } };
     form.classList.add('isSending');
-    caption = signup ? 'Nice to meet you' : 'Good to see you';
+    caption = !field('Email') ? 'All set' : signup ? 'Nice to meet you' : 'Good to see you';
     // The photograph needs a moment to get its colours. Without a photograph the form does not wait longer than this.
     let photoIsOut = false;
     afterPhoto = () => { photoIsOut = true; setTimeout(send, 900); };
@@ -196,8 +198,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function readFields() {
-    if (signup) written.Name();
-    if (emailDone()) { bead('Email', true); machine?.setEmail(true); }
+    if (field('Name')) written.Name();
+    if (emailDone()) { if (field('Email')) bead('Email', true); machine?.setEmail(true); }
     if (field('Password').value) written.Password();
     countLamps();
   }

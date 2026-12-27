@@ -717,15 +717,6 @@ body[data-page='login'] { --navH: 0px; }
   display: none;
 }
 
-#resetDialog .loginForgotDialog {
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
-}
-
 #forgotDialog [hidden] {
   display: none;
-}
-
-#resetDialog .loginDialogClose {
-  text-decoration: none;
 }

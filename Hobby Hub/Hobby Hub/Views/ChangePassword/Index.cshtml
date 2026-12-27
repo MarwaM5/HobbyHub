@@ -1,45 +1,31 @@
 @model Hobby_Hub.ViewModels.Accounts.ChangePasswordViewModel
-@{ Layout = null; }
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Change your password | HobbyHub</title>
-    @await Html.PartialAsync("~/Views/Shared/_PublicHead.cshtml")
-    <link rel="stylesheet" href="/pages/login/login.css">
-    <link rel="stylesheet" href="/shared/css/auth.css">
-</head>
-<body data-page="changePassword">
-    <main class="loginDialogBackdrop">
-        <section class="loginForgotDialog" aria-labelledby="changePasswordTitle">
-            <h2 id="changePasswordTitle">Change your password</h2>
-            <p>Choose a new password to finish setting up your HobbyHub account.</p>
-            <form method="post" action="/Account/ChangePassword">
-                @Html.AntiForgeryToken()
-                <div asp-validation-summary="All" class="loginError"></div>
-                <div class="loginFieldGroup">
-                    <label asp-for="CurrentPassword" class="loginLabel">Temporary password</label>
-                    <input asp-for="CurrentPassword" type="password" autocomplete="current-password" required>
-                </div>
-                <div class="loginFieldGroup">
-                    <label asp-for="NewPassword" class="loginLabel">New password</label>
-                    <input asp-for="NewPassword" type="password" autocomplete="new-password" minlength="8" required>
-                    <small>Use 8 or more characters with uppercase and lowercase letters, a number, and a special character.</small>
-                </div>
-                <div class="loginFieldGroup">
-                    <label asp-for="ConfirmPassword" class="loginLabel">Confirm new password</label>
-                    <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" required>
-                </div>
-                <button class="hhBtn hhBtnPrimary loginSubmit" type="submit">Change password</button>
-            </form>
-            <form method="post" action="/Account/Logout" asp-antiforgery="false">
-                @Html.AntiForgeryToken()
-                <button class="loginTextButton" type="submit">Log out</button>
-            </form>
-        </section>
-    </main>
-    <script src="/shared/js/language.js"></script>
-  <i id="pageReady" hidden></i>
-</body>
-</html>
+@{
+    Layout = "~/Views/Account/_NewPasswordLayout.cshtml";
+    ViewData["Title"] = "Choose your password";
+    var temporaryError = ViewData.ModelState["CurrentPassword"]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+<p class="loginEyebrow">WELCOME TO HOBBYHUB</p>
+<h1 id="newPasswordTitle">Make it <em>yours</em></h1>
+<p class="signupIntro">One last step: change the temporary password from your email to one that only you know.</p>
+<form id="newPasswordForm" method="post" action="/Account/ChangePassword" novalidate>
+  @Html.AntiForgeryToken()
+  <input type="hidden" autocomplete="username" value="@User.Identity?.Name">
+  <div class="signupFieldGroup">
+    <label class="signupLabel" for="temporaryPassword">Temporary password</label>
+    <div class="signupInputWrap">
+      <input id="temporaryPassword" name="CurrentPassword" type="password" autocomplete="current-password" placeholder="Copy it from the email" required aria-describedby="temporaryPasswordError">
+      <button class="signupShowPassword" type="button" data-toggle-password="temporaryPassword" aria-label="Show password" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+      </button>
+    </div>
+    <small class="signupError" id="temporaryPasswordError" aria-live="polite">@temporaryError</small>
+  </div>
+  @await Html.PartialAsync("~/Views/Account/_NewPasswordFields.cshtml", "NewPassword")
+  <button class="hhBtn hhBtnPrimary signupSubmit" id="btnCreateAccount" type="submit">
+    <span>Save and start</span><span aria-hidden="true">→</span>
+  </button>
+</form>
+<form class="signupLoginPrompt" method="post" action="/Account/Logout" asp-antiforgery="false">
+  @Html.AntiForgeryToken()
+  <button class="loginTextButton" type="submit">Log out</button>
+</form>

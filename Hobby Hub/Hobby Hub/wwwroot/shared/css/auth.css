@@ -89,7 +89,7 @@ body[data-page='signup'] .signupPasswordRules .isMet .ruleMark { transform: none
 .signupTermsGroup input:checked { border-color: var(--hhPrimary); background: var(--hhPrimary); box-shadow: inset 0 0 0 3px var(--hhSurface); }
 .signupTermsGroup label { color: var(--hhMuted); font-size: .93rem; line-height: 1.5; }
 .signupTermsGroup label a, .loginTextButton, :is(.loginSignupPrompt, .signupLoginPrompt) a { color: var(--hhPrimary); font-weight: 700; }
-.loginTextButton { padding: .3rem 0; font-size: .92rem; }
+.loginTextButton { padding: .3rem 0; border: 0; background: none; font-size: .92rem; }
 .signupTermsError { margin-inline-start: 2.1rem; }
 
 :is(.loginSubmit, .signupSubmit) { min-height: 52px; margin-top: .5rem; padding-inline: 1.5rem; border-radius: 999px; font-size: 1.02rem; box-shadow: none; }
@@ -108,7 +108,15 @@ html[dir='rtl'] :is(.loginSubmitArrow, .signupSubmit span:last-child) { transfor
 :is(.loginNotice, .signupFormAlert) { margin: .2rem 0; border-radius: 14px; background: var(--hhTintGreen); color: var(--hhText); font-size: .95rem; }
 :is(.loginNotice, .signupFormAlert).isError { background: color-mix(in srgb, var(--hhError) 16%, var(--hhSurface)); color: var(--hhText); }
 
-/* Password windows: forgot, reset, change */
+/* Reset password and the first password: the form of Sign up with fewer fields */
+#newPasswordForm { display: grid; gap: 1rem; }
+#newPasswordForm .signupFieldGroup { margin: 0; }
+.authLogo { display: flex; align-items: center; gap: .5rem; min-height: 46px; font: 600 1.3rem var(--fontDisplay); }
+.authLogo img { width: 1.7rem; height: 1.7rem; }
+html[data-theme='dark'] .authLogo img { content: url('../assets/logo/logo-icon-dark.svg'); }
+.signupInputWrap input::-ms-reveal { display: none; }   /* the page has its own button to show a password */
+
+/* The "forgot password" window */
 .loginDialogBackdrop { overflow-y: auto; background: rgba(16, 20, 38, .6); }
 .loginForgotDialog { border: 1px solid var(--hhBorder); border-radius: 26px; background: var(--hhBg); color: var(--hhText); }
 .loginForgotDialog > p:not(.loginEyebrow) { color: var(--hhMuted); }
@@ -116,7 +124,6 @@ html[dir='rtl'] :is(.loginSubmitArrow, .signupSubmit span:last-child) { transfor
 .loginForgotDialog input:not([type='hidden']) { min-height: 50px; border: 1px solid color-mix(in srgb, var(--hhText) 26%, transparent); border-radius: 14px; background: var(--hhSurface); color: var(--hhText); }
 .loginDialogClose { inset-inline: auto .85rem; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--hhText); }
 .loginDialogClose:hover { background: var(--hhTintGreen); }
-body[data-page='changePassword'] .loginDialogBackdrop { background: var(--hhBg); backdrop-filter: none; }
 
 @media (max-height: 880px) and (min-width: 901px) {
   :is(.loginFormPanel, .signupFormPanel) { padding-block: .8rem; }

@@ -45,36 +45,16 @@ public static class ActivityOfferEmailTemplate
               <td style="padding:9px 0;border-bottom:1px solid #ead9cb;vertical-align:top;overflow-wrap:anywhere;font-size:14px;">{H(row.Value)}</td>
             </tr>
             """));
-        var html = $"""
-            <!doctype html>
-            <html lang="en">
-            <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-            <body style="margin:0;background:#FFF8F1;color:#332E2A;font:16px/1.5 Arial,sans-serif;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                <tr><td align="center" style="padding:24px 12px;">
-                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #ead9cb;border-radius:16px;text-align:left;">
-                    <tr><td style="padding:24px;background:#FCE9DC;border-radius:16px 16px 0 0;">
-                      <p style="margin:0 0 8px;color:#3a342e;font:bold 22px Georgia,serif;">Hobby<span style="color:#1f6b50;">Hub</span></p>
-                      <h1 style="margin:0;font-size:25px;line-height:1.25;overflow-wrap:anywhere;">{H(title)}</h1>
-                      <p style="margin:8px 0 0;color:#69594f;font-size:14px;">Activity offer · Version {offer.VersionNumber}</p>
-                    </td></tr>
-                    <tr><td style="padding:24px;">
-                      <p style="margin:0 0 16px;overflow-wrap:anywhere;">Hello {H(request.SubmitterName)}, here are the proposed terms for your activity.</p>
-                      <table aria-label="Offer details" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed;">
-                        {rows}
-                      </table>
-                      <div style="margin:20px 0;padding:14px;background:#edf2e8;border-radius:8px;overflow-wrap:anywhere;">
-                        <strong>Publishing fee, paid once: {H(Jod(fees))}</strong>
-                        <p style="margin:4px 0 0;font-size:14px;">{H(receiving)}</p>
-                      </div>
-                      <p style="margin:0;font-size:14px;">{H(reply)}</p>
-                    </td></tr>
-                  </table>
-                </td></tr>
-              </table>
-            </body>
-            </html>
-            """;
+        var html = EmailLayout.Page(EmailLayout.IslandsPicture, "Hobby islands above the clouds", H(title),
+            EmailLayout.Text($"Hello {H(request.SubmitterName)}, here are the terms we propose for your activity. This is version {offer.VersionNumber}.") + $"""
+            <table aria-label="Offer details" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed;">
+              {rows}
+            </table>
+            <div style="margin:20px 0;padding:16px 18px;background:#fff3dc;border:2px dashed #d9a441;border-radius:16px;overflow-wrap:anywhere;">
+              <strong style="font-size:17px;">Publishing fee, paid once: {H(Jod(fees))}</strong>
+              <p style="margin:4px 0 0;font-size:14px;">{H(receiving)}</p>
+            </div>
+            """, H(reply));
         return (plainText, html);
     }
 

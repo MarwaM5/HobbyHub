@@ -4,51 +4,42 @@ namespace Hobby_Hub.Services.Email;
 
 public static class AccountEmailTemplates
 {
-    public static string ConfirmEmail(string link) => Render(link, "Confirm your email",
-        "Welcome to HobbyHub! Confirm your email to finish setting up your account.",
-        "Confirm my email", "If you didn’t create a HobbyHub account, you can ignore this email.");
+    public static string ConfirmEmail(string link, string name) => EmailLayout.Page(EmailLayout.WelcomePicture,
+        "An orange door opens and hobbies fly out of it", $"The door is open, {WebUtility.HtmlEncode(name)}",
+        EmailLayout.Text("Welcome to HobbyHub! Confirm your email and step in. Your next hobby may be right behind this door.") +
+        EmailLayout.Button(link, "Confirm my email") +
+        EmailLayout.Arabic("أهلًا بك في HobbyHub. اضغط الزر لتأكيد بريدك والدخول إلى حسابك."),
+        "If you didn’t create a HobbyHub account, you can ignore this email.");
 
-    public static string ResetPassword(string link) => Render(link, "Reset your password",
-        "Use the link below to choose a new password for your HobbyHub account.",
-        "Reset my password", "If you didn’t request a password reset, you can ignore this email.");
+    public static string ResetPassword(string link) => EmailLayout.Page(EmailLayout.NightPicture,
+        "The HobbyHub gate at night, under the stars", "Forgot it? It happens.",
+        EmailLayout.Text("The lights are still on for you. Choose a new password and come back in. This button works once, for one day.") +
+        EmailLayout.Button(link, "Choose a new password") +
+        EmailLayout.Arabic("نسيت كلمة المرور؟ بسيطة. اضغط الزر واختر كلمة جديدة. الرابط يعمل مرة واحدة ولمدة يوم."),
+        "If you didn’t ask for this, you can ignore this email. Your password stays the same.");
 
-    public static string Welcome(string link, string temporaryPassword) => Render(link, "Welcome to HobbyHub",
-        "An administrator created your account. Sign in with the temporary password below to choose a new one.",
-        "Log in to HobbyHub", "If you weren't expecting this email, you can ignore it.", temporaryPassword);
+    // The account that an administrator made. The two things needed for the first login look like a ticket.
+    public static string Welcome(string link, string name, string email, string temporaryPassword) => EmailLayout.Page(
+        EmailLayout.WelcomePicture, "An orange door opens and hobbies fly out of it", $"Welcome, {WebUtility.HtmlEncode(name)}!",
+        EmailLayout.Text("HobbyHub made an account for you. Here is your ticket in:") + $"""
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 22px;background:#fff3dc;border:2px dashed #d9a441;border-radius:16px;">
+          <tr><td style="padding:18px 20px 14px;border-bottom:2px dashed #ecd3a0;">
+            <span style="font-size:12px;font-weight:bold;letter-spacing:1px;color:#94591c;">YOUR EMAIL</span><br>
+            <span style="font-size:17px;font-weight:bold;color:#35302b;overflow-wrap:anywhere;word-break:break-word;">{WebUtility.HtmlEncode(email)}</span>
+          </td></tr>
+          <tr><td style="padding:14px 20px 18px;">
+            <span style="font-size:12px;font-weight:bold;letter-spacing:1px;color:#94591c;">TEMPORARY PASSWORD</span><br>
+            <span style="font:bold 18px/1.6 'Courier New',monospace;color:#a8322d;white-space:nowrap;">{WebUtility.HtmlEncode(temporaryPassword)}</span>
+          </td></tr>
+        </table>
+        """ +
+        EmailLayout.Text("<b>1.</b> Log in with this ticket.<br><b>2.</b> Choose a password that only you know.<br><b>3.</b> Find the hobby that feels like you.") +
+        EmailLayout.Button(link, "Log in to HobbyHub") +
+        EmailLayout.Arabic("أهلًا بك في HobbyHub. سجّل الدخول بالبريد وكلمة المرور المؤقتة أعلاه، ثم اختر كلمة مرور خاصة بك."),
+        "If you weren’t expecting this email, you can ignore it.");
 
     // name and text are already encoded.
-    public static string Message(string link, string name, string text) => Render(link, $"Hello {name},", text,
-        "Open HobbyHub", "To answer, log in and choose “Write to HobbyHub”, or use the Contact page.");
-
-    private static string Render(string link, string title, string description, string button, string footer,
-        string? temporaryPassword = null)
-    {
-        var safeLink = WebUtility.HtmlEncode(link);
-        var passwordLine = temporaryPassword is null
-            ? string.Empty
-            : $"<p style=\"margin:0 0 24px;\"><strong>Temporary password:</strong> {WebUtility.HtmlEncode(temporaryPassword)}</p>";
-
-        return $"""
-            <!doctype html>
-            <html lang="en">
-            <body style="margin:0;background:#f6efe2;color:#3a342e;font-family:Arial,sans-serif;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-                <tr><td align="center" style="padding:24px 12px;">
-                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
-                         style="max-width:540px;background:#ffffff;border:1px solid #ead9cb;border-radius:16px;text-align:left;">
-                    <tr><td style="padding:32px;">
-                      <p style="margin:0 0 20px;color:#3a342e;font:bold 22px Georgia,serif;">Hobby<span style="color:#1f6b50;">Hub</span></p>
-                      <h1 style="margin:0 0 12px;font-size:26px;">{title}</h1>
-                      <p style="margin:0 0 24px;line-height:1.5;">{description}</p>
-                      {passwordLine}
-                      <a href="{safeLink}" style="display:inline-block;background:#1f6b50;color:#ffffff;border-radius:999px;padding:14px 22px;font-weight:bold;text-decoration:none;">{button}</a>
-                      <p style="margin:24px 0 0;font-size:14px;line-height:1.5;">{footer}</p>
-                    </td></tr>
-                  </table>
-                </td></tr>
-              </table>
-            </body>
-            </html>
-            """;
-    }
+    public static string Message(string link, string name, string text) => EmailLayout.Page(EmailLayout.IslandsPicture,
+        "Hobby islands above the clouds", $"Hello {name},", EmailLayout.Text(text) + EmailLayout.Button(link, "Open HobbyHub"),
+        "To answer, log in and choose “Write to HobbyHub”, or use the Contact page.");
 }

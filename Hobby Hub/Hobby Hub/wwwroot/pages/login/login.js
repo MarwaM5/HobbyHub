@@ -135,14 +135,8 @@ document.addEventListener("DOMContentLoaded", () => {
     (forgotDone || forgotEmail).focus();
   }
 
-  const resetDialog = document.getElementById("resetDialog");
-  if (resetDialog) {
-    document.body.classList.add("loginDialogOpen");
-    resetDialog.querySelector("[autofocus], .loginDialogClose")?.focus();
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") window.location.assign("/Account/Login");
-    });
-  }
+  // "Send me a new link" on the page of an old reset link
+  if (window.location.hash === "#forgot" && forgotDialog.hidden) openForgotDialog();
 
   applyRoutes(document);
 });
