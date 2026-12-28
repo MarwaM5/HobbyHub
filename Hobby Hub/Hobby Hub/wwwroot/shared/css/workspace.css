@@ -1229,7 +1229,11 @@ a {
   font: 700 0.75rem/1 var(--fontBody);
 }
 .side .count {
+  flex: none;
   margin-inline-start: auto;
+}
+.side nav a > span:not(.count) {
+  white-space: nowrap;
 }
 .side a[aria-current] .count {
   background: var(--hhSurface);
@@ -2284,12 +2288,17 @@ html[data-theme="dark"] .lens {
   font-size: 0.7rem;
 }
 .top .hhLanguage {
-  min-height: 44px;
+  min-width: 44px;
   height: 44px;
+  min-height: 44px;
   border: 0;
-  background: none;
   color: var(--hhText);
-  cursor: pointer;
+}
+.top .hhLanguage:hover {
+  background: color-mix(in srgb, var(--hhText) 9%, transparent);
+}
+.top .hhLanguage:hover span {
+  background: none;
 }
 .hhUserAccountName small {
   display: block;
@@ -2767,9 +2776,6 @@ html[data-theme="dark"] .lens {
   .err .isFix {
     margin: 4px 0 0;
     flex: 1 1 100%;
-  }
-  .top .hhLanguage span.isOn {
-    display: none;
   }
 }
 .sideLogo,
@@ -3278,24 +3284,6 @@ html[data-theme='dark'] #toast {
 html[dir='rtl'] #tip.isBeside {
   transform: translate(-100%, -50%);
 }
-/* ---------- What to do, and what comes next ---------- */
-.nextHead {
-  margin: 26px 0 14px;
-  padding-top: 20px;
-  border-top: 1px solid var(--hhBorder);
-  font: 600 1.125rem/1.3 var(--fontDisplay);
-}
-.todo.isNext li {
-  grid-template-columns: 56px minmax(0, 1fr) auto 104px;
-}
-.todo .nextDate {
-  color: var(--hhText);
-  text-align: end;
-}
-.nextDate small {
-  display: block;
-  color: var(--hhMuted);
-}
 .allDone {
   display: flex;
   align-items: center;
@@ -3312,17 +3300,6 @@ html[dir='rtl'] #tip.isBeside {
 }
 .allDone strong {
   font-size: 1.125rem;
-}
-@media (max-width: 767.98px) {
-  .todo.isNext li {
-    grid-template-columns: 48px minmax(0, 1fr);
-  }
-  .todo .nextDate {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: space-between;
-    text-align: start;
-  }
 }
 /* A person: photo and name together */
 .person {
@@ -3413,3 +3390,108 @@ html[dir='rtl'] #tip.isBeside {
 /* Moving to another page: the menu and the top bar stay where they are */
 #sideSlot { view-transition-name: work-menu; view-transition-class: stays; }
 .top { view-transition-name: work-bar; view-transition-class: stays; }
+
+/* ---------- Header and menu ----------
+   Two sheets of glass side by side: the menu is as tall as the page, and the header floats over the content only. */
+.top {
+  top: 16px;
+  gap: 8px;
+  width: min(1240px, calc(100% - 64px));
+  height: 64px;
+  margin: 16px auto 0;
+  padding: 0 10px 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 26px;
+  background: linear-gradient(165deg, rgba(255, 253, 248, 0.86), rgba(255, 250, 240, 0.7));
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 12px 32px rgba(92, 58, 24, 0.14);
+}
+html[dir='rtl'] .top {
+  padding: 0 22px 0 10px;
+}
+html[data-theme='dark'] .top {
+  border-color: rgba(190, 180, 255, 0.26);
+  background: linear-gradient(165deg, rgba(35, 28, 72, 0.9), rgba(30, 24, 62, 0.78));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+.top::after {
+  display: none;
+}
+@media (min-width: 1100px) {
+  html[dir='rtl'] #sideSlot {
+    padding: 16px 16px 16px 0;
+  }
+}
+/* The sky starts at the top of the page, behind the header */
+.work .mySky {
+  margin-top: -80px !important;
+  border-radius: 0;
+}
+.work .mySky.isPage,
+.work .mySky.isPage.isShort {
+  padding-top: 116px;
+}
+.editor > * {
+  top: 96px;
+}
+/* A long title gives way to its button, so they stay on one line */
+.panelHead > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.fill small {
+  display: block;
+  color: var(--hhMuted);
+}
+@media (max-width: 1099.98px) {
+  .top,
+  html[dir='rtl'] .top {
+    top: 12px;
+    margin-top: 12px;
+    padding: 0 8px;
+    border-radius: 24px;
+  }
+  .work .mySky {
+    margin-top: -76px !important;
+  }
+  .editor > * {
+    top: auto;
+  }
+  /* Opened on a phone, the menu is a full sheet: nothing behind it shows through. */
+  html .side,
+  html[data-theme="dark"] .side {
+    z-index: 80;
+    background: var(--hhSurface);
+  }
+  html[dir='rtl'] body:not(.isOpen) .side {
+    transform: translateX(110%);
+  }
+  #sideSlot {
+    z-index: 80;
+  }
+}
+@media (max-width: 767.98px) {
+  .top {
+    width: calc(100% - 32px);
+  }
+  .work .mySky.isPage,
+  .work .mySky.isPage.isShort {
+    padding-top: 100px;
+  }
+}
+/* ---------- Kind of a message ---------- */
+.kind {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kind) 14%, var(--hhSurface));
+  color: color-mix(in srgb, var(--kind) 72%, var(--hhText)) !important;
+  font-weight: 600;
+}
+.kind.isReply { --kind: var(--you); }
+.kind.isOrganizer { --kind: var(--hhPrimary); }
+.kind.isContact { --kind: #2a72b5; }

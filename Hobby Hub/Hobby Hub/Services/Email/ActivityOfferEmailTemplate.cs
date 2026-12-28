@@ -18,7 +18,7 @@ public static class ActivityOfferEmailTemplate
             ("Shown on the homepage", offer.IsHomepageFeatured ? "Included" : "Not included"),
             ("Ticket price", offer.TicketPriceFils == 0 ? "Free" : Jod(offer.TicketPriceFils)),
             ("HobbyHub keeps from each ticket", offer.CommissionPercent.ToString("0.##", CultureInfo.InvariantCulture) + "%"),
-            ("Fee for the Activities page", Jod(offer.ListingFeeFils)),
+            ("Fee for the Classes page", Jod(offer.ListingFeeFils)),
             ("Fee for the homepage", Jod(offer.HomepageFeeFils))
         };
         var receiving = fees > 0

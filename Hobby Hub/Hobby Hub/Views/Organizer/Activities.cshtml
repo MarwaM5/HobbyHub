@@ -1,17 +1,17 @@
 @model Hobby_Hub.ViewModels.Activities.OrganizerActivitiesPage
 @{
     Layout = "_WorkspaceLayout";
-    ViewData["Title"] = "Activities";
+    ViewData["Title"] = "My classes & events";
     var rows = Model.Activities.Where(row => OrganizerActivitiesPage.Matches(row, Model.Filter)).ToList();
-    (string Key, string Label)[] filters = [("all", "All"), ("you", "Your turn"), ("wait", "With HobbyHub"), ("live", "Live")];
+    (string Key, string Label)[] filters = [("all", "All"), ("you", "Needs you"), ("wait", "With HobbyHub"), ("live", "Published")];
 }
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
     <div class="myWrap mySkyInner">
         <div class="mySkyWords">
-            <h1>Your activities</h1>
-            <p>Every activity, its bookings and what happens next.</p>
-            <div class="mySkyActions onPhone"><a class="hhBtn hhBtnPrimary" href="/organizer/activities/new">New activity</a></div>
+            <h1>My classes &amp; events</h1>
+            <p>Everything you sent to HobbyHub, its bookings and its next step.</p>
+            <div class="mySkyActions onPhone"><a class="hhBtn hhBtnPrimary" href="/organizer/activities/new">Add a class or event</a></div>
         </div>
     </div>
     <canvas class="mySkyLife" aria-hidden="true"></canvas>
@@ -19,7 +19,7 @@
 <div class="myWrap myBody">
     <section class="myPanel">
         <div class="tools">
-            <label class="mySearch">@Html.Icon("find")<input type="search" data-find placeholder="Search by activity name" aria-label="Search activities"></label>
+            <label class="mySearch">@Html.Icon("find")<input type="search" data-find placeholder="Search by name" aria-label="Search classes and events"></label>
             <nav class="myChips" aria-label="Show">
                 @foreach (var (key, label) in filters)
                 {
@@ -29,9 +29,9 @@
         </div>
         @await Html.PartialAsync("~/Views/Shared/Workspace/_Rows.cshtml", rows)
         <div class="myEmpty" data-none hidden="@(rows.Count > 0)">
-            <h2>@(Model.Activities.Count == 0 ? "No activities yet" : "No activity matches")</h2>
-            <p>@(Model.Activities.Count == 0 ? "Send your first activity. HobbyHub reviews it with you." : "Try another word or show all activities.")</p>
-            <a class="hhBtn isSoft" href="@(Model.Activities.Count == 0 ? "/organizer/activities/new" : "/organizer/activities")">@(Model.Activities.Count == 0 ? "New activity" : "Show all")</a>
+            <h2>@(Model.Activities.Count == 0 ? "No classes or events yet" : "Nothing matches")</h2>
+            <p>@(Model.Activities.Count == 0 ? "Send your first class or event. HobbyHub reviews it with you." : "Try another word or show everything.")</p>
+            <a class="hhBtn isSoft" href="@(Model.Activities.Count == 0 ? "/organizer/activities/new" : "/organizer/activities")">@(Model.Activities.Count == 0 ? "Add a class or event" : "Show all")</a>
         </div>
     </section>
 </div>

@@ -79,7 +79,7 @@
     return `<dl class="ledger">${line('Ticket', offer.ticketPriceFils ? fils(offer.ticketPriceFils) : 'Free')}
       ${offer.ticketPriceFils ? line('HobbyHub keeps', `${offer.commissionPercent}% of each ticket`) : ''}
       ${line('Show it from', time(offer.publishAt))}${line('Close bookings', time(offer.bookingClosesAt))}
-      ${line('Shown on the Activities page', offer.listingFeeFils ? fils(offer.listingFeeFils) : 'Included')}
+      ${line('Shown on the Classes page', offer.listingFeeFils ? fils(offer.listingFeeFils) : 'Included')}
       ${offer.isHomepageFeatured ? line('Shown on the homepage', fils(offer.homepageFeeFils)) : ''}
       <div class="total"><dt>Publishing fee, paid once</dt><dd>${fils(fee)}</dd></div></dl>`;
   }
@@ -164,7 +164,7 @@
     },
     publish() {
       const paid = fee === 0 ? 'There is no publishing fee.' : `The fee of ${fils(fee)} has arrived.`;
-      return title('Publish the activity', `${paid} Members will see it on ${time(offer.publishAt)}.`) + button('schedule', 'Publish the activity') + terms();
+      return title('Publish it now', `${paid} Members will see it on ${time(offer.publishAt)}.`) + button('schedule', 'Publish it now') + terms();
     },
     published() {
       return `<dl class="ledger"><div><dt>${item.publicationStarted ? 'On the site since' : 'Members see it from'}</dt><dd>${time(item.publishAt)}</dd></div>

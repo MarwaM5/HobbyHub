@@ -183,10 +183,7 @@
                     <div>
                       <h3>@hobby.Name</h3>
                       <p>@hobby.Category</p>
-                      @if (hobby.HasCommunity)
-                      {
-                          <a href="@Url.Action("Feed", "Communities", new { id = hobby.Slug })">Open community</a>
-                      }
+                      <a href="@Url.Action("Hobby", "Member", new { id = hobby.Slug })">See classes and next steps</a>
                     </div>
                   </article>
               }

@@ -1,21 +1,21 @@
 @model AdminActivitiesPage
 @{
     Layout = "_WorkspaceLayout";
-    ViewData["Title"] = "Activities";
+    ViewData["Title"] = "Classes & events";
     ViewData["Admin"] = true;
     var rows = Model.Activities.Where(row => AdminActivitiesPage.Matches(row, Model.Filter))
         .OrderBy(row => row.IsFinished).ThenBy(row => row.FirstSession).ToList();
-    (string Key, string Label)[] filters = [("all", "All"), ("open", "Live"), ("finished", "Finished")];
+    (string Key, string Label)[] filters = [("all", "All"), ("open", "Open for booking"), ("finished", "Finished")];
 }
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
-    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>Activities</h1><p>Everything that is on the site or coming soon, and how many seats are booked.</p></div></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>Classes &amp; events</h1><p>Every published class, event and training, and how many seats are booked.</p></div></div>
     <canvas class="mySkyLife" aria-hidden="true"></canvas>
 </div>
 <div class="myWrap myBody">
     <section class="myPanel">
         <div class="tools">
-            <label class="mySearch">@Html.Icon("find")<input type="search" data-find placeholder="Search by activity or organizer" aria-label="Search activities"></label>
+            <label class="mySearch">@Html.Icon("find")<input type="search" data-find placeholder="Search by name or organizer" aria-label="Search classes and events"></label>
             <nav class="myChips" aria-label="Show">
                 @foreach (var (key, label) in filters)
                 {
@@ -25,7 +25,7 @@
         </div>
         @await Html.PartialAsync("~/Views/Shared/Workspace/_Rows.cshtml", rows)
         <div class="myEmpty" data-none hidden="@(rows.Count > 0)">
-            <h2>No activity here</h2><p>An activity appears here after you publish its request.</p>
+            <h2>Nothing here yet</h2><p>A class or event appears here after you publish its request.</p>
             <a class="hhBtn isSoft" href="/admin/requests">Open requests</a>
         </div>
     </section>

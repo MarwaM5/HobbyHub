@@ -108,7 +108,6 @@ html[data-theme] .hhNavbar .hhNavActions { gap: 8px; }
 html[data-theme] .hhNavbar .hhNavActions .hhBtn { min-height: 44px; padding: 0 20px; font-size: 1rem; font-weight: 600; }
 html[data-theme] .hhNavbar :is(.hhThemeToggle, .hhLanguage) { min-height: 44px; height: 44px; border: 0; }
 html[data-theme] .hhNavbar .hhThemeToggle { width: 44px; }
-html[data-theme] .hhNavbar .hhLanguage .isOn { display: none; }
 html[data-theme] .hhNavbar :is(.hhThemeToggle, .hhLanguage):hover { background: color-mix(in srgb, var(--hhText) 9%, transparent); }
 html[data-theme] .hhNavbar .hhLanguage:hover span:not(.isOn) { background: none; }
 html[data-theme] .hhNavActions .hhBtnPrimary { background: var(--hhPrimary); color: var(--hhOnPrimary); }
@@ -134,7 +133,8 @@ html[data-theme] .hhNavbar .navbar-toggler-icon {
 /* Language: both names are shown, the open one is filled */
 .hhLanguage { display: inline-flex; flex: none; align-items: center; min-height: 46px; padding: 4px; border: 1px solid color-mix(in srgb, var(--hhText) 30%, transparent); border-radius: 999px; background: transparent; color: var(--hhText); font-size: .92rem; font-weight: 600; }
 .hhLanguage span { padding: .5rem .75rem; border-radius: 999px; line-height: 1.2; transition: background .25s; }
-.hhLanguage .isOn { background: var(--hhTintGreen); }
+/* Everywhere on the site, the button shows only the language it changes to. */
+.hhLanguage .isOn { display: none; }
 .hhLanguage:hover span:not(.isOn) { background: color-mix(in srgb, var(--hhTintGreen) 45%, transparent); }
 .hhThemeToggle:hover { background: var(--hhTintGreen); }
 .hhThemeToggle svg { grid-area: 1 / 1; width: 22px; height: 22px; transition: transform .7s var(--ease), opacity .4s; }
@@ -170,7 +170,6 @@ html[data-theme='dark'] .hhThemeToggle .hhMoon { transform: none; opacity: 1; }
 @media (max-width: 767.98px) { html[data-theme] .hhNavbar { width: calc(100% - 32px); } }
 /* Little room: only the other language is shown */
 @media (max-width: 480px), (min-width: 1100px) and (max-width: 1279.98px) {
-  .hhLanguage .isOn { display: none; }
   .hhLanguage span { padding-inline: .55rem; }
 }
 @media (max-width: 620px) {

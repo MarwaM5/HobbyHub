@@ -26,15 +26,15 @@
       const income = [now.commissionFils, now.homepageFils, now.listingFils];
       const total = sum(income.map(sum));
       box.innerHTML = fact('Members', data.members, now.newMembers ? `<span class="up">↑ ${now.newMembers}</span> <span>new members</span>` : 'no new members') +
-        bookings + filled + fact('Organizers', box.dataset.organizers, `${box.dataset.hosting} with a live activity`);
+        bookings + filled + fact('Organizers', box.dataset.organizers, `${box.dataset.hosting} offering something now`);
       find('#earnings').textContent = fils(total);
       find('#earningsPeriod').textContent = period === 'weeks' ? 'Last 8 weeks' : 'Last 6 months';
       find('#earningsSplit').innerHTML = income.map((list, i) => sum(list)
         ? `<span style="--w:${100 * sum(list) / total}%;--c:var(--c${i + 1})"></span>` : '').join('');
       find('#earningsSplit').hidden = !total;
       findAll('[data-income]').forEach((node, i) => { node.textContent = fils(sum(income[i])); });
-      find('#chartTitle').textContent = period === 'weeks' ? 'Earnings per week, JOD' : 'Earnings per month, JOD';
-      find('#chart').innerHTML = columns(income.map(inDinars), now.labels, ['Bookings', 'Homepage', 'Free activities']);
+      find('#chartTitle').textContent = period === 'weeks' ? 'HobbyHub income per week, JOD' : 'HobbyHub income per month, JOD';
+      find('#chart').innerHTML = columns(income.map(inDinars), now.labels, ['Commission', 'Homepage fees', 'Free listing fees']);
     } else {
       box.innerHTML = bookings + filled + fact('Your earnings', fils(now.shareFils), 'after HobbyHub’s part') +
         fact('Most booked', top ? escapeHtml(top.name) : '–', top ? `${top.bookings} ${top.bookings === 1 ? 'booking' : 'bookings'} in 8 weeks` : 'no bookings yet');

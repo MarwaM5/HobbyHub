@@ -13,3 +13,6 @@
 .coAfter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
 .coTest { margin-top: 16px; text-align: center; color: var(--hhMuted); }
 @media (max-width: 767.98px) { .coSummary img { height: 150px; } .coWords { padding: 20px; } }
+/* After the payment: what to do next, under both columns */
+.coNext { grid-column: 1 / -1; }
+.coNext h2 { margin: 0; }

@@ -3,7 +3,7 @@
 @if (Model.Count > 0)
 {
     <div class="rows" style="--middle:3">
-        @await Html.PartialAsync("~/Views/Shared/Workspace/_Titles.cshtml", new[] { "Activity", "First session", "Ticket price", "Next step", "Status", "Action" })
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Titles.cshtml", new[] { "Class or event", "First session", "Ticket price", "Next step", "Status", "Action" })
         @foreach (var row in Model) { @await Html.PartialAsync("~/Views/Shared/Workspace/_Row.cshtml", row) }
     </div>
 }

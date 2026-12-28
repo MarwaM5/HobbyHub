@@ -1,0 +1,115 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Hobby_Hub.ViewModels.Accounts.MemberHobbyPageViewModel
+@{
+    Layout = null;
+    var picture = $"/animation/assets/hobbies/{Model.Slug.ToLowerInvariant()}.webp";
+    const string spare = "this.onerror=null;this.src='/animation/assets/featured-pottery.jpg'";
+    var classesUrl = Url.Action("Browse", "Classes", new { hobby = Model.Slug });
+    var shown = Model.Activities.Take(3).ToList();
+}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@Model.Name — HobbyHub</title>
+  @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+  <link rel="stylesheet" href="/pages/classes/classesBrowse/classesBrowse.css">
+  <link rel="stylesheet" href="/pages/hobby/hobby.css">
+</head>
+<body data-page="hobby" data-root="/">
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+  <div id="hhNavbar"></div>
+  <div class="hhUserApp">
+    <div class="hhUserMain">
+      <div id="hhUserHeaderSlot"></div>
+      <main data-section="classes">
+        <section class="mySky isPage">
+          <div class="mySkyPicture" aria-hidden="true"></div>
+          <div class="myWrap mySkyInner">
+            <div class="mySkyWords">
+              <a class="myBack" href="@Url.Action("Dashboard", "Member")"><i aria-hidden="true">←</i><span>Back to my dashboard</span></a>
+              <h1>@Model.Name</h1>
+              <p>@Model.Definition</p>
+              <div class="mySkyActions">
+                @if (shown.Count > 0) { <a class="hhBtn hhBtnPrimary" href="#hobbyClasses">See its classes</a> }
+                else if (Model.Community is not null) { <a class="hhBtn hhBtnPrimary" href="@Url.Action("Feed", "Communities", new { id = Model.Slug })">Open community</a> }
+              </div>
+            </div>
+            <img class="hobbyPicture" src="@picture" alt="" onerror="@spare">
+          </div>
+          <canvas class="mySkyLife" aria-hidden="true"></canvas>
+        </section>
+
+        <div class="myWrap myBody">
+          <section class="myPanel isPadded" aria-labelledby="hobbyNextTitle">
+            <h2 id="hobbyNextTitle">Your next steps</h2>
+            <ol class="nextSteps">
+              <li>
+                <h3>Take a first step</h3>
+                <p>@Model.StarterStep</p>
+                <p class="myMuted"><strong>What you may need:</strong> <span>@Model.StartingRequirements</span></p>
+              </li>
+              <li>
+                <h3>Learn with a teacher</h3>
+                <p>@(shown.Count > 0 ? "There are classes you can book now." : "No free seats for this hobby right now. New classes are added often.")</p>
+                <a class="hhBtn hhBtnOutline" href="@(shown.Count > 0 ? classesUrl : Url.Action("Browse", "Classes"))">@(shown.Count > 0 ? "Choose a class" : "See other classes")</a>
+              </li>
+              @if (Model.Community is { } community)
+              {
+                  <li>
+                    <h3>Meet people who like it</h3>
+                    <p>@(community.Joined ? "You are in this community. Ask a question or share a photo." : "Join the community to ask questions and share what you make.")</p>
+                    <a class="hhBtn hhBtnOutline" href="@Url.Action("Feed", "Communities", new { id = Model.Slug })">@(community.Joined ? "Open community" : "See the community")</a>
+                  </li>
+              }
+              <li>
+                <h3>Follow your progress</h3>
+                @if (Model.Goal is { } goal)
+                {
+                    <p><span>Your goal:</span> <strong translate="no" dir="auto">@goal.Title</strong></p>
+                    <a class="hhBtn hhBtnOutline" href="@Url.Action("Goal", "Journey", new { id = goal.GoalId })">Continue your goal</a>
+                }
+                else
+                {
+                    <p>Set a small goal and tick off its steps.</p>
+                    <a class="hhBtn hhBtnOutline" href="@Url.Action("NewGoal", "Journey", new { hobby = Model.Slug })">Set a goal</a>
+                }
+              </li>
+            </ol>
+          </section>
+
+          @if (shown.Count > 0)
+          {
+              <section id="hobbyClasses" aria-labelledby="hobbyClassesTitle">
+                <div class="myHead"><h2 id="hobbyClassesTitle">Classes you can book</h2><a class="hhBtn hhBtnOutline" href="@classesUrl">See all</a></div>
+                <div class="classGrid">
+                  @foreach (var activity in shown)
+                  {
+                      <article class="classCard myPanel">
+                        <div class="classPicture"><img src="@(activity.ImageUrl ?? picture)" alt="" loading="lazy" onerror="@spare"></div>
+                        <div class="classWords">
+                          <p class="classKind"><span>@activity.Type</span><span>@(activity.Delivery == "Online" ? "Online" : "In person")</span></p>
+                          <h3 translate="no">@activity.Title</h3>
+                          <p class="classHost" translate="no">@activity.Organizer</p>
+                          <div class="classFoot">
+                            <p><strong>@(activity.PriceJod == 0 ? "Free" : $"{activity.PriceJod:0.##} JOD")</strong><span>@(activity.Seats == 1 ? "1 spot left" : $"{activity.Seats} spots left")</span></p>
+                            <a class="hhBtn hhBtnOutline" href="@Url.Action("Details", "Classes", new { id = activity.Id })">View</a>
+                          </div>
+                        </div>
+                      </article>
+                  }
+                </div>
+              </section>
+          }
+        </div>
+      </main>
+      <div id="hhFooter"></div>
+    </div>
+  </div>
+  <div id="hhModals"></div>
+  @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
+  <script>mountSharedUi({ userApp: true, active: "dashboard", hideHeading: true });</script>
+  <script src="/shared/js/living-sky.js"></script>
+  <i id="pageReady" hidden></i>
+</body>
+</html>

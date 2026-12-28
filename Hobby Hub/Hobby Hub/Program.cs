@@ -50,6 +50,7 @@ builder.Services.AddScoped<SmtpEmailSender>();
 builder.Services.AddScoped<AccountRegistrationService>();
 builder.Services.AddScoped<MemberIdentityService>();
 builder.Services.AddScoped<MemberOverviewService>();
+builder.Services.AddScoped<MemberHobbyService>();
 builder.Services.AddScoped<CatalogReadService>();
 builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<JourneyService>();

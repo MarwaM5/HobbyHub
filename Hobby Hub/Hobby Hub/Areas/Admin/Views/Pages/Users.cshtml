@@ -1,10 +1,10 @@
 @{
     Layout = "_WorkspaceLayout";
-    ViewData["Title"] = "People";
+    ViewData["Title"] = "Members & organizers";
     var tab = Context.Request.Query["tab"] == "organizers" ? "organizers" : "members";
     if (tab == "members") { ViewData["Add"] = "Add member"; }
 }
-@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("People", tab == "members" ? "People who joined HobbyHub. A new member gets a temporary password by email." : "The studios and people who host activities. They sign up by themselves."))
+@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Members & organizers", tab == "members" ? "People who joined HobbyHub. A new member gets a temporary password by email." : "The studios and people who offer classes and events. They sign up by themselves."))
 <div class="myWrap myBody" id="people" data-tab="@tab">
     @await Html.PartialAsync("~/Views/Shared/Workspace/_Tabs.cshtml", new WorkspaceTabs("/admin/users", tab, new("members", "Members"), new("organizers", "Organizers")))
     @await Html.PartialAsync("~/Views/Shared/Workspace/_List.cshtml", tab == "members" ? "Search members" : "Search organizers")

@@ -3,17 +3,17 @@
 @model List<Hobby_Hub.ViewModels.Catalog.CatalogCategoryViewModel>
 @{
     Layout = "_WorkspaceLayout";
-    ViewData["Title"] = "New activity";
+    ViewData["Title"] = "Add a class or event";
     var organizer = (Hobby_Hub.Models.Organizer)ViewData["Organizer"]!;
     // Hobbies this organizer hosted before. The latest one is already chosen.
     var hobbies = Model.SelectMany(category => category.Hobbies).ToList();
     var mine = ((List<string>)ViewData["MyHobbies"]!).Select(slug => hobbies.Find(hobby => hobby.Id == slug)).OfType<Hobby_Hub.ViewModels.Catalog.CatalogHobbyViewModel>().ToList();
-    string[] steps = ["Activity", "Dates and place", "Price and fees", "Review"];
+    string[] steps = ["Class or event", "Dates and place", "Price and fees", "Review"];
     string[] days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 }
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
-    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>New activity</h1><p>Four steps. You can go back and change anything before you send.</p></div></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><h1>Add a class or event</h1><p>Four steps. You can go back and change anything before you send.</p></div></div>
     <canvas class="mySkyLife" aria-hidden="true"></canvas>
 </div>
 <div class="myWrap myBody wiz">
@@ -37,7 +37,7 @@
                 <fieldset class="field"><legend>What are you hosting?</legend><div class="pick">
                     @foreach (var type in new[] { "Class", "Event", "Training" }) { <label><input type="radio" name="type" value="@type" checked="@(type == "Class")"><span>@type</span></label> }
                 </div></fieldset>
-                <div class="field"><label for="title">Name of the activity</label><input id="title" name="title" maxlength="150" placeholder="For example, Hand-built Pottery Weekend" aria-describedby="titleError"><small class="err" id="titleError"></small></div>
+                <div class="field"><label for="title">Name of the class or event</label><input id="title" name="title" maxlength="150" placeholder="For example, Hand-built Pottery Weekend" aria-describedby="titleError"><small class="err" id="titleError"></small></div>
                 <div class="two">
                     <div class="field"><label for="hobbyId">Hobby</label><select id="hobbyId" name="hobbyId" aria-describedby="hobbyHelp hobbyError">
                         @if (mine.Count == 0) { <option value="">Choose a hobby</option> }
@@ -49,7 +49,7 @@
                         {
                             <optgroup label="@category.Name">@foreach (var hobby in category.Hobbies.Except(mine)) { <option value="@hobby.Id">@hobby.Name</option> }</optgroup>
                         }
-                    </select>@if (mine.Count > 0) { <small id="hobbyHelp">From your last activity. Change it if this one is different.</small> }<small class="err" id="hobbyError"></small></div>
+                    </select>@if (mine.Count > 0) { <small id="hobbyHelp">From your last class or event. Change it if this one is different.</small> }<small class="err" id="hobbyError"></small></div>
                     <div class="field"><label for="level">Level</label><select id="level" name="level">@foreach (var level in new[] { "Beginner", "All levels", "Intermediate", "Advanced" }) { <option>@level</option> }</select></div>
                 </div>
                 <div class="field"><label for="description">What will people do?</label><textarea id="description" name="description" rows="4" maxlength="3000" placeholder="What they will make or try, and what to bring" aria-describedby="descriptionError"></textarea><small class="err" id="descriptionError"></small></div>
@@ -90,7 +90,7 @@
 
             <div data-step="2" hidden>
                 <div class="two">
-                    <div class="field"><label for="priceJod">Ticket price, JOD</label><input id="priceJod" name="priceJod" type="number" min="0" step="0.001" placeholder="0 for a free activity" aria-describedby="priceError"><small class="err" id="priceError"></small></div>
+                    <div class="field"><label for="priceJod">Ticket price, JOD</label><input id="priceJod" name="priceJod" type="number" min="0" step="0.001" placeholder="0 if it is free" aria-describedby="priceError"><small class="err" id="priceError"></small></div>
                     <div class="field"><label for="seats">Number of seats</label><input id="seats" name="seats" type="number" min="1" max="100000" step="1" aria-describedby="seatsError"><small class="err" id="seatsError"></small></div>
                 </div>
                 <div class="two">
@@ -125,7 +125,7 @@
         </form>
         <div class="myEmpty" id="sent" tabindex="-1" hidden>
             <h2>Sent to HobbyHub</h2><p>We review it and send you an offer. You’ll get a notification when it’s your turn.</p>
-            <div class="pair"><a class="hhBtn hhBtnPrimary" href="/organizer/activities">See your activities</a><a class="hhBtn isSoft" href="/organizer/activities/new">Send another one</a></div>
+            <div class="pair"><a class="hhBtn hhBtnPrimary" href="/organizer/activities">See my classes & events</a><a class="hhBtn isSoft" href="/organizer/activities/new">Send another one</a></div>
         </div>
     </section>
     <aside class="myPanel live" id="live" aria-label="Preview"></aside>

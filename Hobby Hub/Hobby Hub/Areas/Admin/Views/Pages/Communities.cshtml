@@ -1,9 +1,9 @@
 @{
     Layout = "_WorkspaceLayout";
-    ViewData["Title"] = "Groups";
+    ViewData["Title"] = "Communities";
 }
-@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Groups", "Every hobby has one group. Open a group to edit it or to hide a post."))
-<div class="myWrap myBody">@await Html.PartialAsync("~/Views/Shared/Workspace/_List.cshtml", "Search groups")</div>
+@await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Communities", "Every hobby has one community. Open one to edit it or to hide a post."))
+<div class="myWrap myBody">@await Html.PartialAsync("~/Views/Shared/Workspace/_List.cshtml", "Search communities")</div>
 @section Scripts {
     <script src="/admin/shared/js/records.js"></script>
     <script src="/admin/communities/communities.js"></script>

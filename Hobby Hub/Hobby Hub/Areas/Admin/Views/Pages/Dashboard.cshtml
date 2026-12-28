@@ -12,9 +12,8 @@
     var waiting = rows.Where(row => row.NeedsAdmin).OrderBy(row => row.SubmittedAt).ToList();
     var total = waiting.Count + Model.Settlements.Ready + Model.NewMessages;
     var jobs = waiting.Take(linesOnPage).ToList();
-    // When there is little to do, the free lines show what comes next.
-    var next = rows.Where(row => row.NeedsOrganizer || row is { IsLive: true, IsFinished: false })
-        .OrderBy(row => row.NeedsOrganizer ? row.OfferStartsAt : row.FirstSession).Take(Math.Max(0, linesOnPage - jobs.Count)).ToList();
+    // Published classes and events, the nearest first session at the top.
+    var upcoming = live.Where(row => row.FirstSession > DateTime.UtcNow).OrderBy(row => row.FirstSession).Take(6).ToList();
     var top = Model.Statistics.Hobbies.Count > 0 ? Model.Statistics.Hobbies.Max(hobby => hobby.Bookings) : 1;
 }
 <div class="mySky isPage isDesk">
@@ -44,7 +43,7 @@
             {
                 <li>
                     <span class="num">@Html.Icon("money")</span>
-                    <div><strong>Pay organizers</strong><span>@(Model.Settlements.Ready == 1 ? "1 activity has ended and is ready to pay" : $"{Model.Settlements.Ready} activities have ended and are ready to pay")</span></div>
+                    <div><strong>Pay organizers</strong><span>@(Model.Settlements.Ready == 1 ? "1 class or event has ended. Send the organizer their part" : $"{Model.Settlements.Ready} classes and events have ended. Send the organizers their part")</span></div>
                     <a class="hhBtn hhBtnPrimary" href="/admin/payments" aria-label="Pay organizers">Pay</a>
                 </li>
             }
@@ -65,29 +64,46 @@
                 </li>
             }
         </ul>
-        @if (next.Count > 0)
-        {
-            <h3 class="nextHead">Coming next</h3>
-            <ul class="todo isNext">
-                @foreach (var row in next)
-                {
-                    <li>
-                        <img class="pic" src="@WorkspaceText.SmallPicture(row.HobbySlug)" alt="">
-                        <div><strong>@row.Title</strong><span>@(row.NeedsOrganizer ? WorkspaceText.NextStep(row, true) : $"{row.Booked} of {row.Capacity} seats booked")</span></div>
-                        <span class="nextDate"><small>@(row.NeedsOrganizer ? "Answer before" : "First session")</small>@((row.NeedsOrganizer ? row.OfferStartsAt : row.FirstSession) is { } date ? WorkspaceText.DayAndTime(date) : "")</span>
-                        <a class="hhBtn isSoft" href="/admin/requests/@row.RequestId" aria-label="View: @row.Title">View</a>
-                    </li>
-                }
-            </ul>
-        }
     </section>
     <section class="myPanel isPadded s5">
-        <div class="panelHead"><h2>Earnings</h2><a class="hhBtn isSoft" href="/admin/payments">See payments</a></div>
+        <div class="panelHead"><div><h2>Upcoming classes and events</h2><p>Published, and not started yet.</p></div><a class="hhBtn isSoft" href="/admin/activities">See all</a></div>
+        @if (upcoming.Count == 0) { <p class="myMuted">Nothing is coming up. A class or event appears here after you publish it.</p> }
+        <ul class="fill">
+            @foreach (var row in upcoming)
+            {
+                <li><a href="/admin/requests/@row.RequestId">
+                    <img class="pic" src="@WorkspaceText.SmallPicture(row.HobbySlug)" alt="">
+                    <div><strong>@row.Title</strong><small>@WorkspaceText.DayAndTime(row.FirstSession!.Value)</small></div>
+                    <b>@row.Booked of @row.Capacity seats</b>
+                </a></li>
+            }
+        </ul>
+    </section>
+    <section class="myPanel isPadded s12">
+        <div class="panelHead">
+            <div><h2>Organizer requests, step by step</h2><p>A red ring means it needs you. Select a picture to open it.</p></div>
+            <a class="hhBtn isSoft" href="/admin/requests">See all</a>
+        </div>
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Road.cshtml", rows)
+    </section>
+    <section class="myPanel isPadded s12">
+        <div class="panelHead"><h2>HobbyHub in numbers</h2>@await Html.PartialAsync("~/Views/Shared/Workspace/_PeriodSwitch.cshtml")</div>
+        <dl class="facts" id="facts" data-seats="@live.Sum(row => row.Capacity)" data-booked="@live.Sum(row => row.Booked)" data-organizers="@Model.Organizers" data-hosting="@live.Select(row => row.Organizer).Distinct().Count()"></dl>
+    </section>
+    <section class="myPanel isPadded s7">
+        <div class="panelHead"><h2 id="chartTitle"></h2></div>
+        <div class="legend">
+            <span><i style="--c:var(--c1)"></i><span>Commission</span></span><span><i style="--c:var(--c2)"></i><span>Homepage fees</span></span><span><i style="--c:var(--c3)"></i><span>Free listing fees</span></span>
+        </div>
+        <div id="chart"></div>
+    </section>
+    <section class="myPanel isPadded s5">
+        <div class="panelHead"><h2>HobbyHub income</h2><a class="hhBtn isSoft" href="/admin/payments">See all</a></div>
         <div class="sum"><b id="earnings"></b></div>
         <p class="myMuted" id="earningsPeriod"></p>
         <div class="split" id="earningsSplit" aria-hidden="true"></div>
         <dl class="ledger">
-            @{ string[] income = ["From paid bookings", "From the homepage", "From free activities"]; }
+            @{ string[] income = ["Commission from bookings", "Homepage fees", "Free listing fees"]; }
             @for (var i = 0; i < income.Length; i++)
             {
                 <div><dt><i class="k" style="--c:var(--c@(i + 1))"></i>@income[i]</dt><dd data-income></dd></div>
@@ -99,35 +115,17 @@
     <section class="myPanel isPadded s12">
         @{ var money = Model.Settlements; }
         <div class="panelHead">
-            <div><h2>Money from bookings</h2><p>Members pay HobbyHub. HobbyHub keeps its part and sends the rest to the organizers.</p></div>
+            <div><h2>Payments from members</h2><p>Members pay HobbyHub. HobbyHub keeps its part and sends the rest to the organizers.</p></div>
             <a class="hhBtn isSoft" href="/admin/payments">Pay organizers</a>
         </div>
         <dl class="facts">
             <div><dt>Members paid</dt><dd><b>@WorkspaceText.Money(money.GrossFils)</b><span>@(money.PaidBookings == 1 ? "1 paid booking" : $"{money.PaidBookings} paid bookings")</span></dd></div>
             <div><dt>HobbyHub keeps</dt><dd><b>@WorkspaceText.Money(money.CommissionFils)</b><span>from the paid bookings</span></dd></div>
             <div><dt>Sent to organizers</dt><dd><b>@WorkspaceText.Money(money.PaidToOrganizersFils)</b><span>already paid</span></dd></div>
-            <div><dt>Still to send</dt><dd><b>@WorkspaceText.Money(money.OutstandingFils)</b><span>@(money.Ready switch { 0 => "after the last session", 1 => "1 activity is ready to pay", _ => $"{money.Ready} activities are ready to pay" })</span></dd></div>
+            <div><dt>Still to send</dt><dd><b>@WorkspaceText.Money(money.OutstandingFils)</b><span>@(money.Ready switch { 0 => "after the last session", 1 => "1 is ready to pay", _ => $"{money.Ready} are ready to pay" })</span></dd></div>
         </dl>
     </section>
     <section class="myPanel isPadded s12">
-        <div class="panelHead">
-            <div><h2>Where every request is</h2><p>A ringed picture is waiting for you. Select any picture to open it.</p></div>
-            <a class="hhBtn isSoft" href="/admin/requests">All requests</a>
-        </div>
-        @await Html.PartialAsync("~/Views/Shared/Workspace/_Road.cshtml", rows)
-    </section>
-    <section class="myPanel isPadded s12">
-        <div class="panelHead"><h2>How HobbyHub is doing</h2>@await Html.PartialAsync("~/Views/Shared/Workspace/_PeriodSwitch.cshtml")</div>
-        <dl class="facts" id="facts" data-seats="@live.Sum(row => row.Capacity)" data-booked="@live.Sum(row => row.Booked)" data-organizers="@Model.Organizers" data-hosting="@live.Select(row => row.Organizer).Distinct().Count()"></dl>
-    </section>
-    <section class="myPanel isPadded s7">
-        <div class="panelHead"><h2 id="chartTitle"></h2></div>
-        <div class="legend">
-            <span><i style="--c:var(--c1)"></i><span>Bookings</span></span><span><i style="--c:var(--c2)"></i><span>Homepage</span></span><span><i style="--c:var(--c3)"></i><span>Free activities</span></span>
-        </div>
-        <div id="chart"></div>
-    </section>
-    <section class="myPanel isPadded s5">
         <div class="panelHead"><div><h2>Most booked hobbies</h2><p>Bookings in the last 8 weeks</p></div></div>
         @if (Model.Statistics.Hobbies.Count == 0) { <p class="myMuted">The first bookings appear here.</p> }
         <div class="bars">

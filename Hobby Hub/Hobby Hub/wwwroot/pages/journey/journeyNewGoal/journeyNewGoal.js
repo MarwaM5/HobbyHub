@@ -9,6 +9,9 @@ function initJourneyNewGoal(){
  if(!isLoggedIn()){window.location.href=buildUrl("login");return;}
  mountSharedUi({userApp:true,active:"journeyApp",hideHeading:true});applyRoutes(document);
  const hobbySelect=document.getElementById('goalHobby');
+ // The page of a hobby opens this form with that hobby chosen. An unknown one leaves the list empty.
+ const askedHobby=new URLSearchParams(location.search).get('hobby');
+ if([...hobbySelect.options].some(option=>option.value===askedHobby))hobbySelect.value=askedHobby;
  enhanceHobbySelect(hobbySelect);
  const durationPicker=mountSessionDuration(document.getElementById("goalSessionDuration"),"goalDuration");
  addNewGoalMilestone();addNewGoalMilestone();addNewGoalMilestone();

@@ -47,7 +47,7 @@
                     <section class="mySky isPage isShort">
                         <div class="mySkyPicture" aria-hidden="true"></div>
                         <div class="myWrap mySkyInner"><div class="mySkyWords">
-                            <a class="myBack" id="checkoutBack" href="@Url.Action("Details", "Classes", new { id = Model.Id })"><i aria-hidden="true">←</i><span>Back to activity</span></a>
+                            <a class="myBack" id="checkoutBack" href="@Url.Action("Details", "Classes", new { id = Model.Id })"><i aria-hidden="true">←</i><span>Back to details</span></a>
                             <h1>@(receipt is null ? "Book your seat" : "Your seat is booked")</h1>
                             <p>@(receipt is null ? "Your seat is confirmed after the payment." : "Find it any time in your profile, under My bookings.")</p>
                         </div></div>
@@ -103,6 +103,17 @@
                             else if (localDemo) { <p class="coTest">Practice payment. No real money moves.</p> }
                             else { <p class="coTest">CliQ Sandbox test payment. No real money moves.</p> }
                         </section>
+                        @if (receipt is not null)
+                        {
+                            <section class="myPanel isPadded coNext" aria-labelledby="coNextTitle">
+                                <h2 id="coNextTitle">What to do next</h2>
+                                <ol class="nextSteps">
+                                    <li><h3>Get ready</h3><p>@(Model.Delivery == "InPerson" ? "Check the date and the place, and see the way on the map." : "Open the online session from here when it is time to join.")</p><a class="hhBtn hhBtnOutline" href="@Url.Action("Details", "Classes", new { id = Model.Id })">Date and details</a></li>
+                                    <li><h3>Get to know your hobby</h3><p>Its first step, its community and more classes in one page.</p><a class="hhBtn hhBtnOutline" href="@Url.Action("Hobby", "Member", new { id = Model.HobbyId })">Open the hobby page</a></li>
+                                    <li><h3>Follow your progress</h3><p>Set a small goal and tick off its steps.</p><a class="hhBtn hhBtnOutline" href="@Url.Action("NewGoal", "Journey", new { hobby = Model.HobbyId })">Set a goal</a></li>
+                                </ol>
+                            </section>
+                        }
                     </div>
                 }
             </main>

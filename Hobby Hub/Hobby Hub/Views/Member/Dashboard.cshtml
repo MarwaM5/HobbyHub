@@ -17,6 +17,19 @@
     var hobbies = Model.Hobbies.Take(3).ToList();
     var goal = Model.RecentGoals.FirstOrDefault(item => item.NextStep is not null);
 
+    // What a member can do on HobbyHub. A step is done when the member already has it, and the first open one is suggested.
+    var firstHobby = Model.Hobbies.FirstOrDefault();
+    (string Title, string Text, string Button, string? Url, bool Done)[] steps =
+    [
+        ("Find your hobby", "Take the short quiz and save the ones you like.", "Take the quiz", Url.Action("Flow", "Discovery"), Model.Hobbies.Count > 0),
+        ("Book a class or event", "Already know what you like? Start here, without the quiz.", "Browse classes",
+            Url.Action("Browse", "Classes"), Model.Enrollments.Count > 0),
+        ("Meet people", "Join a community, ask questions and share photos.", "See communities", Url.Action("Browse", "Communities"), Model.CommunityCount > 0),
+        ("Follow your progress", "Set a small goal and tick off its steps.", "Set a goal",
+            Url.Action("NewGoal", "Journey", new { hobby = firstHobby?.Slug }), Model.GoalCount > 0)
+    ];
+    var suggested = Array.FindIndex(steps, step => !step.Done);
+
     // Each category has a floating island. The administrator can choose another one for it.
     string[] islands = ["creative", "musicDance", "outdoorAdventure", "sportsFitness", "foodHome", "gamesMind"];
     string Island(string? chosen, string category) => islands.Contains(chosen) ? chosen! : islands.Contains(category) ? category : islands[0];
@@ -71,7 +84,7 @@
             <div class="myIslands" data-count="@hobbies.Count">
               @foreach (var hobby in hobbies)
               {
-                  <a class="myIsland" href="@(hobby.HasCommunity ? Url.Action("Feed", "Communities", new { id = hobby.Slug }) : Url.Action("Profile", "Member"))">
+                  <a class="myIsland" href="@Url.Action("Hobby", "Member", new { id = hobby.Slug })">
                     <img src="/animation/assets/home/island-@(Island(hobby.CategoryIcon, hobby.CategorySlug)).webp" alt="" width="512" height="512">
                     <span>@hobby.Name</span>
                   </a>
@@ -89,6 +102,30 @@
         </section>
 
         <div class="myWrap myCards" id="dashboardNextSteps" data-enrollment-count="@Model.Enrollments.Count" data-goal-count="@Model.GoalCount">
+          @if (suggested >= 0)
+          {
+              <section class="myCard isPlain isFull" id="dashboardGuide" aria-labelledby="dashboardGuideTitle" style="--tone: var(--toneDashboard)">
+                <div class="myCardWords">
+                  <h2 id="dashboardGuideTitle">What you can do next</h2>
+                  <p>Start with any step. You don’t have to follow the order.</p>
+                  <ol class="nextSteps">
+                    @for (var i = 0; i < steps.Length; i++)
+                    {
+                        var step = steps[i];
+                        <li class="@(step.Done ? "isDone" : i == suggested ? "isNow" : null)">
+                          <h3>@step.Title</h3>
+                          @if (step.Done) { <p>Done</p> }
+                          else
+                          {
+                              <p>@step.Text</p>
+                              <a class="hhBtn @(i == suggested ? "hhBtnPrimary" : "hhBtnOutline")" href="@step.Url">@step.Button</a>
+                          }
+                        </li>
+                    }
+                  </ol>
+                </div>
+              </section>
+          }
           <section class="myCard myCardWide" id="dashboardLearning" data-dashboard-card-id="dashboardLearning" style="--tone: var(--toneClasses)">
             <div class="myCardWords">
               <p class="myCardLabel">

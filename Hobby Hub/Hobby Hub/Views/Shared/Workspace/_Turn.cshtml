@@ -7,6 +7,6 @@
 @if (Model.IsClosed) { <span class="turn">Closed</span> }
 else if (Model.Stage is null) { <span class="turn">Declined</span> }
 else if (Model.IsFinished) { <span class="turn">Finished</span> }
-else if (Model.IsLive) { <span class="turn isLive">@(Model.Booked >= Model.Capacity ? "Live · full" : "Live")</span> }
-else if (mine) { <span class="turn isYou">Your turn</span> }
-else { <span class="turn">@(admin ? "Organizer’s turn" : "HobbyHub’s turn")</span> }
+else if (Model.IsLive) { <span class="turn isLive">@(Model.Booked >= Model.Capacity ? "Published · full" : "Published")</span> }
+else if (mine) { <span class="turn isYou">Needs you</span> }
+else { <span class="turn">@(admin ? "With the organizer" : "With HobbyHub")</span> }

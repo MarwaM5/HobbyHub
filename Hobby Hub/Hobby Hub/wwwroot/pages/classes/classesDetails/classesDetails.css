@@ -1,5 +1,6 @@
 /* classesDetails.css | One activity: the picture and words, then the plan. The price stays in view on wide screens. */
 .activity { display: grid; grid-template-columns: minmax(0, 1fr) 350px; grid-template-areas: 'picture price' 'words price' 'plan price' 'about price'; column-gap: 40px; align-items: start; }
+.activityNext { grid-column: 1 / -1; margin-top: 32px; }
 .activityPicture { grid-area: picture; overflow: hidden; aspect-ratio: 21 / 10; border-radius: 24px; background: color-mix(in srgb, var(--tone) 16%, var(--hhSurface)); }
 .activityPicture img { width: 100%; height: 100%; object-fit: cover; animation: pictureNear 14s ease-out both; }
 @keyframes pictureNear { from { scale: 1.12; } }

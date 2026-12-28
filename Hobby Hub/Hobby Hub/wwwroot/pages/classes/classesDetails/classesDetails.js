@@ -46,7 +46,7 @@
     ? '<a href="' + escapeHtml(VenueMap.link(activity.latitude, activity.longitude, activityVenue(activity))) +
       '" target="_blank" rel="noopener noreferrer">' + escapeHtml(activityVenue(activity)) + ' ↗</a>'
     : escapeHtml(activityVenue(activity)||(alreadyEnrolled?'Venue details are currently unavailable. Contact HobbyHub for directions.':'Venue details are currently unavailable. Contact HobbyHub for the location.'))}</strong></div>`:''}
-   <div>${icon('<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/>')}<span>Activity dates &amp; session times</span><strong>${escapeHtml(schedule.dates)}<br>${escapeHtml(schedule.hours)}<br>${escapeHtml(schedule.days)}</strong>${schedule.individual?.length ? '<details><summary>View session times</summary><ul>' + schedule.individual.map(value => '<li>' + escapeHtml(value) + '</li>').join('') + '</ul></details>' : ''}</div>
+   <div>${icon('<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/>')}<span>Dates &amp; session times</span><strong>${escapeHtml(schedule.dates)}<br>${escapeHtml(schedule.hours)}<br>${escapeHtml(schedule.days)}</strong>${schedule.individual?.length ? '<details><summary>View session times</summary><ul>' + schedule.individual.map(value => '<li>' + escapeHtml(value) + '</li>').join('') + '</ul></details>' : ''}</div>
    <div>${icon('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>')}<span>Duration</span><strong>${escapeHtml([...new Set([schedule.duration || activity.duration,activity.sessions].filter(Boolean))].join(' · ')||'Details provided by host')}</strong></div>
    <div>${icon('<path d="M6 12V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v6M4 12h16v5H4ZM6 17v3M18 17v3"/>')}<span>Spots available</span><strong>${seats===1?'1 spot left':seats+' spots left'}</strong></div>
    ${hasPin ? `<div class="activityWay"><div class="venueMap" id="venueMap" dir="ltr" role="application" aria-label="Map"></div><a class="hhBtn hhBtnPrimary" href="${VenueMap.link(activity.latitude, activity.longitude)}" target="_blank" rel="noopener noreferrer">Get directions ↗</a></div>` : ''}
@@ -63,7 +63,18 @@
    button.addEventListener("click", showActivityLogin);
    return;
   }
+  // After booking, the page says what the member can do until the first session.
+  function showNextSteps() {
+   const step = (title, text, button, url) => `<li><h3>${title}</h3><p>${text}</p><a class="hhBtn hhBtnOutline" href="${escapeHtml(url)}">${button}</a></li>`;
+   const slug = encodeURIComponent(activity.hobbyId);
+   host.querySelector(".activity").insertAdjacentHTML("beforeend", `<section class="myPanel isPadded activityNext"><h2>What to do next</h2><ol class="nextSteps">
+    ${step("Find your booking", "Your date, place and receipt are in your profile.", "My bookings", buildUrl("profile", "#myEnrollments"))}
+    ${step("Get to know your hobby", "Its first step, its community and more classes in one page.", "Open the hobby page", "/Member/Hobby/" + slug)}
+    ${step("Follow your progress", "Set a small goal and tick off its steps.", "Set a goal", "/Journey/NewGoal?hobby=" + slug)}
+   </ol></section>`);
+  }
   function showEnrollmentLink() {
+   showNextSteps();
    button.textContent = online ? "Continue to Live Session →" : "Go to my bookings →";
    const url = online
     ? liveSessionUrl(activity.id)

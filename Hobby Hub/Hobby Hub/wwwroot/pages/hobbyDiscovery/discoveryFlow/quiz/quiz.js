@@ -34,7 +34,13 @@
       app.scrollIntoView({ block: 'start', behavior: 'auto' });
     }
     function actions() {
-      return `<section class="quizNextBlock"><div><h2>Try something that interests you.</h2><p>Check the level, schedule and price before booking a class.</p></div><a class="hhBtn hhBtnPrimary" href="${escape(buildUrl('classesBrowse'))}">Explore classes →</a><a class="quizBack" href="${escape(buildUrl('profile'))}">View my profile →</a></section>`;
+      const step = (title, text, button, route) => `<li><h3>${title}</h3><p>${text}</p>${route ? `<a class="hhBtn hhBtnOutline" href="${escape(buildUrl(route))}">${button}</a>` : ''}</li>`;
+      return `<section class="quizNextBlock"><h2>What to do next</h2><ol class="nextSteps">
+        ${step('Save what you like', 'Press “Save hobby” on a card above. You will find it on your dashboard.')}
+        ${step('Book a class or event', 'Check the level, schedule and price before booking a class.', 'Browse classes', 'classesBrowse')}
+        ${step('Meet people', 'Join a community, ask questions and share photos.', 'See communities', 'groups')}
+        ${step('Come back any time', 'Your dashboard shows your hobbies, bookings and next steps.', 'Go to my dashboard', 'dashboard')}
+      </ol></section>`;
     }
     function renderStart() {
       app.innerHTML = `<section class="quizPanel"><h1>Find a hobby worth trying.</h1><p>You do not need experience. Imagine you have suitable tools and guidance, then tell us what you would enjoy.</p><ol class="quizStages"><li><strong>Your interests</strong><span>${interests.length} short prompts, two at a time.</span></li><li><strong>Your preferences</strong><span>${contexts.length} questions about making a start.</span></li></ol><p>You can go back and change an answer. There is no time limit.</p><button class="quizNext" id="quizStart">Start discovery →</button></section>`;
@@ -215,9 +221,8 @@
               button.classList.toggle('isSaved', saved);
               button.setAttribute('aria-pressed', String(saved));
               button.textContent = saved ? '✓ Saved' : '♡ Save hobby';
-              notice.textContent = saved
-                ? 'Hobby saved. Open your profile to see it.'
-                : 'Hobby removed from your saved hobbies.';
+              if (saved && session) notice.innerHTML = `<span>Hobby saved.</span> <a href="/Member/Hobby/${encodeURIComponent(id)}">See what to do next</a>`;
+              else notice.textContent = saved ? 'Hobby saved. Open your profile to see it.' : 'Hobby removed from your saved hobbies.';
             } catch (error) {
               notice.textContent = error.message || 'Could not update your saved hobbies.';
             } finally {

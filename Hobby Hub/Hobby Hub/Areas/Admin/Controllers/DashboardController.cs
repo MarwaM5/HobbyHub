@@ -33,6 +33,10 @@ public class DashboardController(ApplicationDbContext database, ContactAnswerSer
                              database.Activities.Any(activity => activity.ActivityId == request.ActivityId &&
                                  activity.Title == message.SubjectOrTopic))))
                     .OrderByDescending(update => update.CreatedAt).Select(update => update.Text).FirstOrDefault(),
+                FromOrganizer = database.Organizers.Any(organizer => organizer.IsActive &&
+                    database.UserProfiles.Any(profile => profile.UserId == message.UserId &&
+                        profile.IdentityUserId == organizer.IdentityUserId)),
+                IsAnswered = database.OrganizerUpdates.Any(update => update.ContactMessageId == message.MessageId),
                 Profile = database.UserProfiles.Where(profile => profile.UserId == message.UserId)
                     .Select(profile => new { profile.IdentityUserId, profile.ProfileImage }).FirstOrDefault()
             }).ToListAsync(token);
@@ -40,7 +44,9 @@ public class DashboardController(ApplicationDbContext database, ContactAnswerSer
         {
             Id = row.message.MessageId, Name = row.message.SenderName, Email = row.message.SenderEmail,
             Topic = row.message.SubjectOrTopic, Message = row.message.Body, SentAt = row.message.SubmittedAt,
-            row.Before, IsNew = row.message.Status == "New",
+            row.Before, IsNew = row.message.Status == "New", row.IsAnswered,
+            // The section on the page: an organizer answering HobbyHub, an organizer asking, or the Contact page.
+            Kind = !row.FromOrganizer ? "contact" : row.Before is not null ? "reply" : "organizer",
             Photo = ProfilePhotoStorage.AdminUrl(row.Profile?.IdentityUserId, row.Profile?.ProfileImage)
         }));
     }

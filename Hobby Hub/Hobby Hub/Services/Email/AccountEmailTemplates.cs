@@ -41,5 +41,5 @@ public static class AccountEmailTemplates
     // name and text are already encoded.
     public static string Message(string link, string name, string text) => EmailLayout.Page(EmailLayout.IslandsPicture,
         "Hobby islands above the clouds", $"Hello {name},", EmailLayout.Text(text) + EmailLayout.Button(link, "Open HobbyHub"),
-        "To answer, log in and choose “Write to HobbyHub”, or use the Contact page.");
+        "To answer, log in, open Messages and choose “Write to HobbyHub”, or use the Contact page.");
 }

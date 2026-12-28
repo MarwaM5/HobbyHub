@@ -21,6 +21,7 @@ html[data-theme='dark'] .myIsland span { border-color: rgba(255, 255, 255, .16);
 .myCard { position: relative; display: grid; grid-column: span 5; overflow: hidden; border: 1px solid var(--hhBorder); border-radius: 24px; background: var(--hhSurface); box-shadow: 0 10px 34px rgba(94, 60, 24, .1); }
 html[data-theme='dark'] .myCard { box-shadow: 0 10px 34px rgba(0, 0, 0, .3); }
 .myCardWide { grid-column: span 7; }
+.myCard.isFull { grid-column: 1 / -1; }
 .mySplit { grid-template-columns: minmax(0, 1fr) 40%; }
 .isPlain { grid-template-columns: minmax(0, 1fr); }
 .myCardWords { padding: 28px; }

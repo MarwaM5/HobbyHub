@@ -7,30 +7,30 @@
     var groups = Model.IsAdmin
         ? new[]
         {
-            ("Today", Items(
+            ("Daily work", Items(
                 ("Dashboard", "/admin/dashboard", "home", 0, []),
-                ("Requests", "/admin/requests", "inbox", Model.Waiting, []),
+                ("Organizer requests", "/admin/requests", "inbox", Model.Waiting, []),
                 ("Messages", "/admin/messages", "mail", Model.Messages, []),
-                ("Activities", "/admin/activities", "cal", 0, []),
+                ("Classes & events", "/admin/activities", "cal", 0, []),
                 ("Payments", "/admin/payments", "money", 0, ["/admin/invoices"]))),
-            ("Community", Items(
+            ("Hobbies and members", Items(
                 ("Hobbies", "/admin/catalog", "star", 0, []),
-                ("Groups", "/admin/communities", "group", 0, []),
-                ("People", "/admin/users", "user", 0, []))),
+                ("Communities", "/admin/communities", "group", 0, []),
+                ("Members & organizers", "/admin/users", "user", 0, []))),
             ("Website", Items(
-                ("Pages and colours", "/admin/settings", "brush", 0, []),
-                ("Prices", "/admin/prices", "tag", 0, [])))
+                ("Page texts & colours", "/admin/settings", "brush", 0, []),
+                ("Fees & commission", "/admin/prices", "tag", 0, [])))
         }
         : new[]
         {
             ("Work", Items(
                 ("Dashboard", "/organizer", "home", 0, []),
-                ("Activities", "/organizer/activities", "cal", Model.Waiting, []),
+                ("My classes & events", "/organizer/activities", "cal", Model.Waiting, []),
                 ("Payments", "/organizer/payments", "money", 0, ["/organizer/payments", "/organizer/invoices", "/organizer/statements"]))),
             ("Good to know", Items(("How fees work", "/organizer/fees", "help", 0, []), ("Messages", "/organizer/messages", "inbox", 0, [])))
         };
     // A detail page such as /organizer/activities/7 keeps its menu item selected.
-    // The New activity page has its own button, so the Activities item stays unselected there.
+    // The page that adds a class or event has its own button, so the list item stays unselected there.
     const string newActivity = "/organizer/activities/new";
     bool IsHere(string url, string[] also) => path != newActivity && (path == url ||
         (url != "/organizer" && path.StartsWith(url + "/")) || also.Any(start => path.StartsWith(start + "/")));
@@ -48,8 +48,8 @@
     </div>
     @if (!Model.IsAdmin)
     {
-      <a class="hhBtn hhBtnPrimary sideNew" href="@newActivity" data-label="New activity" aria-current="@(path == newActivity ? "page" : null)">
-        <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#plus"></use></svg><span>New activity</span>
+      <a class="hhBtn hhBtnPrimary sideNew" href="@newActivity" data-label="Add a class or event" aria-current="@(path == newActivity ? "page" : null)">
+        <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#plus"></use></svg><span>Add a class or event</span>
       </a>
     }
     <nav>
@@ -63,12 +63,6 @@
             <a href="@item.Url" data-label="@item.Label" aria-current="@(IsHere(item.Url, item.Also) ? "page" : null)">
               <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#@item.Icon"></use></svg><span>@item.Label</span>
               @if (item.Count > 0) { <b class="count" aria-label="@item.Count waiting">@item.Count</b> }
-            </a>
-          }
-          @if (!Model.IsAdmin && title == "Good to know")
-          {
-            <a href="/Contact" data-label="Write to HobbyHub" data-write="">
-              <svg class="ic" aria-hidden="true"><use href="/shared/assets/icons/workspace.svg#mail"></use></svg><span>Write to HobbyHub</span>
             </a>
           }
         </section>
