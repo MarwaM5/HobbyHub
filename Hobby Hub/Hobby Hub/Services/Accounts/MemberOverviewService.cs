@@ -1,12 +1,14 @@
 using System.Security.Claims;
 using Hobby_Hub.Data;
 using Hobby_Hub.Services.Activities;
+using Hobby_Hub.Services.Catalog;
 using Hobby_Hub.ViewModels.Accounts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Accounts;
 
-public class MemberOverviewService(ApplicationDbContext database, ActivityPreviewClock clock)
+public class MemberOverviewService(ApplicationDbContext database, ActivityPreviewClock clock,
+    PublishedActivityReadService activities)
 {
     public async Task<MemberOverviewViewModel> GetAsync(ClaimsPrincipal account, CancellationToken cancellationToken)
     {
@@ -49,13 +51,14 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
                 activity.ActivityType, activity.Delivery, enrollment.ConfirmedAt ?? enrollment.CreatedAt,
                 endsAt, enrollment.BookedPriceFils, endsAt != null && endsAt <= now, activity.VenueAddress,
                 activity.VenueLatitude, activity.VenueLongitude,
-                nextStartsAt, activity.CoverImage ?? hobby.HomeImagePath, enrollment.EnrollmentId))
+                nextStartsAt, activity.CoverImage ?? hobby.HomeImagePath, enrollment.EnrollmentId, hobby.Slug))
             .ToListAsync(cancellationToken);
 
         var goals = database.Goals.Where(goal => goal.UserId == profile.UserId);
-        // The dashboard garden: one plant for each goal, taller with every completed step.
-        var recentGoals = await goals.OrderByDescending(goal => goal.CreatedAt).Take(5)
-            .Select(goal => new MemberGoalViewModel(goal.Title,
+        var goalList = await goals.OrderByDescending(goal => goal.CreatedAt)
+            .Select(goal => new MemberGoalViewModel(goal.GoalId,
+                database.Hobbies.Where(hobby => hobby.HobbyId == goal.HobbyId).Select(hobby => hobby.Slug).FirstOrDefault() ?? "",
+                goal.Title,
                 database.GoalMilestones.Count(step => step.GoalId == goal.GoalId),
                 database.GoalMilestones.Count(step => step.GoalId == goal.GoalId && step.IsCompleted),
                 database.GoalMilestones.Where(step => step.GoalId == goal.GoalId && !step.IsCompleted)
@@ -77,6 +80,9 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
                 post.CreatedAt))
             .Take(3).ToListAsync(cancellationToken);
 
+        // The same list as the Classes page, without the ones that are full.
+        var published = await activities.GetBrowseAsync(true, cancellationToken);
+
         return new MemberOverviewViewModel(profile.FullName, profile.Email ?? "")
         {
             PhoneNumber = profile.PhoneNumber,
@@ -85,8 +91,9 @@ public class MemberOverviewService(ApplicationDbContext database, ActivityPrevie
             Enrollments = enrollments,
             CommunityCount = await database.CommunityMemberships.CountAsync(
                 membership => membership.UserId == profile.UserId, cancellationToken),
-            GoalCount = await goals.CountAsync(cancellationToken),
-            RecentGoals = recentGoals,
+            GoalCount = goalList.Count,
+            Goals = goalList,
+            OpenActivities = published.Where(activity => activity.Seats > 0).ToList(),
             CommunityPosts = communityPosts
         };
     }

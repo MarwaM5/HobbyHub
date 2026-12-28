@@ -11,10 +11,14 @@ function updateGoalProgress(){
  // The tree in the sky grows with the progress.
  document.getElementById("goalProgressCircle").style.scale=.55+progress*.0045;
  document.getElementById("goalMilestoneCount").textContent=done+" of "+total;
+ // The first unfinished step is the next one, and its hoop is larger.
+ const next=document.querySelector(".jdMilestone:not(.isDone)");
+ document.querySelectorAll(".jdMilestone").forEach(step=>step.classList.toggle("isNext",step===next));
 }
 function renderGoalMilestones(){
- document.getElementById("goalMilestones").innerHTML=activeJourneyGoal.milestones.map(m=>`<label class="jdMilestone ${m.done?"isDone":""}" for="milestone-${m.id}"><input id="milestone-${m.id}" type="checkbox" data-milestone-id="${m.id}" ${m.done?"checked":""}><span>${escapeHtml(m.text)}${m.description ? " — " + escapeHtml(m.description) : ""}</span></label>`).join("");
+ document.getElementById("goalMilestones").innerHTML=activeJourneyGoal.milestones.map((m,index)=>`<label class="jdMilestone ${m.done?"isDone":""}" for="milestone-${m.id}"><input id="milestone-${m.id}" type="checkbox" data-milestone-id="${m.id}" ${m.done?"checked":""}><span class="hoop" aria-hidden="true"><span><b>${index+1}</b><i data-stitch="star"></i></span></span><span class="jdStep"><strong dir="auto">${escapeHtml(m.text)}</strong>${m.description ? `<small dir="auto">${escapeHtml(m.description)}</small>` : ""}</span></label>`).join("");
  updateGoalProgress();
+ window.StitchPicture?.mount(document.getElementById("goalMilestones"));
  document.querySelectorAll("#goalMilestones input").forEach(input => input.addEventListener("change", saveMilestone));
 }
 function renderGoalNotes(){

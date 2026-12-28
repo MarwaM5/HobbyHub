@@ -15,7 +15,8 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Hobby_Hub.Controllers;
 
 public class DiscoveryController(CatalogReadService catalog, DiscoveryQuestionReadService questions,
-    DiscoveryAiService analyst, IMemoryCache results, DiscoverySavedHobbies savedHobbies) : Controller
+    DiscoveryAiService analyst, IMemoryCache results, DiscoverySavedHobbies savedHobbies,
+    PublishedActivityReadService activities) : Controller
 {
     private static readonly ConcurrentDictionary<string, byte> ActiveAnalyses = new();
     // The same time as the session in Program.cs, so the answers and their suggestions stay together.
@@ -48,7 +49,10 @@ public class DiscoveryController(CatalogReadService catalog, DiscoveryQuestionRe
         }
 
         var savedHobbyIds = await savedHobbies.GetSavedSlugsAsync(AccountId, cancellationToken);
-        return View(new DiscoveryQuizViewModel(hobbies, questionBank, attempt, savedHobbyIds, bankVersion));
+        // The results page shows what is open now for the chosen hobby.
+        var published = await activities.GetBrowseAsync(true, cancellationToken);
+        var open = published.Where(activity => activity.Seats > 0).OrderBy(activity => activity.NextStartsAt).ToList();
+        return View(new DiscoveryQuizViewModel(hobbies, questionBank, attempt, savedHobbyIds, bankVersion, open));
     }
 
     [Authorize(Roles = AccountRoles.User)]

@@ -4,4 +4,4 @@ public record ActivityBrowseViewModel(List<ActivityCardViewModel> Activities, Li
 
 public record ActivityCardViewModel(int Id, string Title, string Type, string Description, string HobbyId,
     string HobbyName, string CategoryId, string CategoryName, string? ImageUrl, string Organizer, string Level,
-    string Delivery, decimal PriceJod, int Seats, int SessionCount);
+    string Delivery, decimal PriceJod, int Seats, int SessionCount, DateTime? NextStartsAt, string? Venue);

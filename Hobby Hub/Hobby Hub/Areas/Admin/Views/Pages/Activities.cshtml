@@ -3,9 +3,12 @@
     Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Classes & events";
     ViewData["Admin"] = true;
-    var rows = Model.Activities.Where(row => AdminActivitiesPage.Matches(row, Model.Filter))
+    var rows = Model.Activities.Where(row => AdminActivitiesPage.Matches(row, Model.Filter, Model.Type))
         .OrderBy(row => row.IsFinished).ThenBy(row => row.FirstSession).ToList();
     (string Key, string Label)[] filters = [("all", "All"), ("open", "Open for booking"), ("finished", "Finished")];
+    (string Key, string Label)[] types = [("all", "All types"), ("Class", "Classes"), ("Event", "Events"), ("Training", "Training")];
+    // Both choices stay in the address, so one does not clear the other.
+    string Address(string filter, string type) => Url.Action("Activities", new { view = filter == "all" ? null : filter, type = type == "all" ? null : type })!;
 }
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
@@ -19,14 +22,28 @@
             <nav class="myChips" aria-label="Show">
                 @foreach (var (key, label) in filters)
                 {
-                    <a class="myChip" href="/admin/activities@(key == "all" ? "" : "?view=" + key)" aria-current="@(key == Model.Filter ? "true" : null)"><span>@label</span> · @Model.Activities.Count(row => AdminActivitiesPage.Matches(row, key))</a>
+                    <a class="myChip" href="@Address(key, Model.Type)" aria-current="@(key == Model.Filter ? "true" : null)"><span>@label</span> · @Model.Activities.Count(row => AdminActivitiesPage.Matches(row, key, Model.Type))</a>
+                }
+            </nav>
+            <nav class="myChips" aria-label="Type">
+                @foreach (var (key, label) in types)
+                {
+                    <a class="myChip" href="@Address(Model.Filter, key)" aria-current="@(key == Model.Type ? "true" : null)">@label</a>
                 }
             </nav>
         </div>
         @await Html.PartialAsync("~/Views/Shared/Workspace/_Rows.cshtml", rows)
         <div class="myEmpty" data-none hidden="@(rows.Count > 0)">
-            <h2>Nothing here yet</h2><p>A class or event appears here after you publish its request.</p>
-            <a class="hhBtn isSoft" href="/admin/requests">Open requests</a>
+            @if (Model.Filter != "all" || Model.Type != "all")
+            {
+                <h2>Nothing matches these filters</h2>
+                <a class="hhBtn isSoft" href="/admin/activities">Clear all filters</a>
+            }
+            else
+            {
+                <h2>Nothing here yet</h2><p>A class or event appears here after you publish its request.</p>
+                <a class="hhBtn isSoft" href="/admin/requests">Open requests</a>
+            }
         </div>
     </section>
 </div>

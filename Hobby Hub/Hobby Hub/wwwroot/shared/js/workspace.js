@@ -55,7 +55,10 @@ const Workspace = (() => {
     moveLens();
   });
   find('[data-drawer]').addEventListener('click', () => openDrawer(true));
-  find('[data-close]').addEventListener('click', () => openDrawer(false));
+  findAll('[data-close]').forEach((place) => place.addEventListener('click', () => {
+    openDrawer(false);
+    find('[data-drawer]').focus();
+  }));
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !document.body.classList.contains('isOpen')) return;
     openDrawer(false);

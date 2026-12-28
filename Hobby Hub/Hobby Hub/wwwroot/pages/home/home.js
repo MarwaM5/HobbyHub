@@ -97,8 +97,9 @@ function renderCabin(activity, index) {
               <span class="cabinWords">
                 <span class="featType">${escapeHtml(type)}</span>
                 <span class="featCardTitle">${escapeHtml(activity.title)}</span>
+                <span class="featCardWhen">${ActivityMedia.when(activity.nextStartsAt)}</span>
                 <span class="featCardRow">
-                  <span class="featCardMeta">${formatPrice(activity.priceJod)}</span>
+                  <span class="featCardMeta"><span>${formatPrice(activity.priceJod)}</span><small>${activity.seats <= 0 ? "Sold out" : activity.seats === 1 ? "1 spot left" : activity.seats + " spots left"}</small></span>
                   <span class="featCardView">View</span>
                 </span>
               </span>

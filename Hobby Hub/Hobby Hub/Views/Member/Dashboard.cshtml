@@ -15,7 +15,8 @@
     var nextWord = next?.Type.ToLowerInvariant();
     var nextUrl = Url.Action("Details", "Classes", new { id = next?.ActivityId });
     var hobbies = Model.Hobbies.Take(3).ToList();
-    var goal = Model.RecentGoals.FirstOrDefault(item => item.NextStep is not null);
+    var goal = Model.Goals.FirstOrDefault(item => item.NextStep is not null);
+    var tickets = hobbies.Select(Model.Ticket).ToList();
 
     // What a member can do on HobbyHub. A step is done when the member already has it, and the first open one is suggested.
     var firstHobby = Model.Hobbies.FirstOrDefault();
@@ -30,6 +31,16 @@
     ];
     var suggested = Array.FindIndex(steps, step => !step.Done);
 
+    // The second line of an island: a booking comes first, then what is open, then an idea for home.
+    string Hint(Hobby_Hub.ViewModels.Accounts.HobbyTicketViewModel ticket) =>
+        ticket.Booking is { } booking ? booking.NextStartsAt is { } day ? $"Booked {Show(Amman(day), "dddd")}" : "Booked"
+        : ticket.Open.Count > 0 ? $"{ticket.Open.Count} open now" : "Practice idea";
+
+    // "Open now for your hobbies": the nearest one of each hobby first, then a second one until the rope has three.
+    var openNow = tickets.SelectMany(ticket => ticket.Open.Select((activity, place) => (activity, place)))
+        .OrderBy(item => item.place).ThenBy(item => item.activity.NextStartsAt).Select(item => item.activity).Take(3).ToList();
+    var quietHobby = tickets.FirstOrDefault(ticket => ticket.Open.Count == 0 && ticket.Booking is null)?.Hobby;
+
     // Each category has a floating island. The administrator can choose another one for it.
     string[] islands = ["creative", "musicDance", "outdoorAdventure", "sportsFitness", "foodHome", "gamesMind"];
     string Island(string? chosen, string category) => islands.Contains(chosen) ? chosen! : islands.Contains(category) ? category : islands[0];
@@ -41,6 +52,7 @@
   <title>Dashboard — HobbyHub</title>
   <meta name="description" content="Your HobbyHub overview: discover hobbies, continue learning and keep growing.">
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+  <link rel="stylesheet" href="/shared/css/hobby-ticket.css">
   <link rel="stylesheet" href="/pages/dashboard/memberDashboard.css">
 </head>
 <body data-page="dashboard" data-root="/" data-member-name="@Model.Name" data-member-email="@Model.Email">
@@ -52,7 +64,7 @@
       <main>
         <section class="mySky" id="mySky" aria-labelledby="dashboardGreeting">
           <div class="mySkyPicture" aria-hidden="true"></div>
-          <div class="myWrap mySkyInner">
+          <div class="myWrap mySkyInner" data-tickets>
             <div class="mySkyWords">
               <h1 id="dashboardGreeting"><span id="dashboardGreetingWord">Welcome back,</span> <span id="dashboardUserName">@Model.Name</span></h1>
               @if (next is not null)
@@ -81,19 +93,22 @@
               }
             </div>
 
+            @foreach (var ticket in tickets) { @await Html.PartialAsync("~/Views/Shared/_HobbyTicket.cshtml", ticket) }
+
             <div class="myIslands" data-count="@hobbies.Count">
-              @foreach (var hobby in hobbies)
+              @foreach (var ticket in tickets)
               {
-                  <a class="myIsland" href="@Url.Action("Hobby", "Member", new { id = hobby.Slug })">
+                  var hobby = ticket.Hobby;
+                  <a class="myIsland" href="@Url.Action("Hobby", "Member", new { id = hobby.Slug })" data-open-ticket="@hobby.Slug">
                     <img src="/animation/assets/home/island-@(Island(hobby.CategoryIcon, hobby.CategorySlug)).webp" alt="" width="512" height="512">
-                    <span>@hobby.Name</span>
+                    <span class="myIslandName"><strong>@hobby.Name</strong><small>@Hint(ticket)</small></span>
                   </a>
               }
               @if (hobbies.Count == 0)
               {
                   <a class="myIsland isWaiting" href="@Url.Action("Flow", "Discovery")">
                     <img src="/animation/assets/home/island-creative.webp" alt="" width="512" height="512">
-                    <span>Your first hobby</span>
+                    <span class="myIslandName"><strong>Your first hobby</strong><small>Take the quiz</small></span>
                   </a>
               }
             </div>
@@ -171,103 +186,105 @@
             <div class="myCardWords">
               <p class="myCardLabel">
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21v-9M12 14c-5 0-7-2.5-7-6.5 4.5 0 7 2 7 6.5ZM12 11c0-4 2.500-6.500 7-6.500 0 4.500-2.500 6.500-7 6.500Z"/></svg>
-                <span>Your journey</span>
+                <span>@(goal is null ? "Your journey" : "Pick up where you left off")</span>
               </p>
-              @if (Model.GoalCount == 0)
+              @if (goal is not null)
               {
-                  <h2>Plant your first goal</h2>
-                  <p>Choose something small you want to reach.</p>
+                  <h2><bdi translate="no">@goal.NextStep</bdi></h2>
+                  <p><span>Next step for</span> <strong translate="no" dir="auto">@goal.Title</strong></p>
+                  <p class="myProgressText">@goal.CompletedStepCount of @goal.StepCount steps done</p>
+                  <progress class="myProgress" max="@Math.Max(1, goal.StepCount)" value="@goal.CompletedStepCount" aria-label="@goal.Title"></progress>
+                  <div class="myGoalActions">
+                    <a class="hhBtn hhBtnOutline" id="dashboardJourneyAction" href="@Url.Action("Goal", "Journey", new { id = goal.GoalId })">Open this goal</a>
+                    @if (Model.GoalCount > 1) { <a class="textLink" href="@Url.Action("MyJourney", "Journey")">All my goals</a> }
+                  </div>
+              }
+              else if (Model.GoalCount > 0)
+              {
+                  <h2>@(Model.GoalCount == 1 ? "1 goal growing" : $"{Model.GoalCount} goals growing")</h2>
+                  <p>Every step here is done. Ready for a new goal?</p>
+                  <a class="hhBtn hhBtnOutline" id="dashboardJourneyAction" href="@Url.Action("MyJourney", "Journey")">Open journey</a>
               }
               else
               {
-                  <h2>@(Model.GoalCount == 1 ? "1 goal growing" : $"{Model.GoalCount} goals growing")</h2>
-                  @if (goal is not null)
-                  {
-                      <p><span>Next step:</span> <strong>@goal.NextStep</strong></p>
-                  }
-                  else
-                  {
-                      <p>Every step here is done. Ready for a new goal?</p>
-                  }
-                  <ul class="myGoals">
-                    @foreach (var item in Model.RecentGoals.Take(3))
-                    {
-                        <li>
-                          <span><strong>@item.Title</strong><span>@item.CompletedStepCount of @item.StepCount</span></span>
-                          <progress max="@Math.Max(1, item.StepCount)" value="@item.CompletedStepCount" aria-label="@item.Title"></progress>
-                        </li>
-                    }
-                  </ul>
+                  <h2>Plant your first goal</h2>
+                  <p>Choose something small you want to reach.</p>
+                  <a class="hhBtn hhBtnOutline" id="dashboardJourneyAction" href="@Url.Action("NewGoal", "Journey", new { hobby = firstHobby?.Slug })">Set a goal</a>
               }
-              <a class="hhBtn hhBtnOutline" id="dashboardJourneyAction" href="@Url.Action("MyJourney", "Journey")">Open journey</a>
             </div>
             <div class="myPlants" aria-hidden="true">
-              @foreach (var plant in Model.RecentGoals.DefaultIfEmpty(new Hobby_Hub.ViewModels.Accounts.MemberGoalViewModel("", 0, 0, null)))
+              @foreach (var plant in Model.Goals.Take(5).DefaultIfEmpty(new Hobby_Hub.ViewModels.Accounts.MemberGoalViewModel(0, "", "", 0, 0, null)))
               {
                   @await Html.PartialAsync("~/Views/Shared/_GoalPlant.cshtml", (plant.CompletedStepCount, plant.StepCount))
               }
             </div>
           </section>
-
-          <section class="myCard myCardWide isPlain" id="dashboardCommunities" aria-labelledby="communityPostsHeading" style="--tone: var(--toneGroups)">
-            <div class="myCardWords">
-              <p class="myCardLabel">
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6.500a2.500 2.500 0 0 1 2.500-2.500h11A2.500 2.500 0 0 1 20 6.500v7a2.500 2.500 0 0 1-2.500 2.500H11l-4.500 4v-4A2.500 2.500 0 0 1 4 13.500Z"/></svg>
-                <span>Your communities</span>
-              </p>
-              @if (Model.CommunityPosts.Count > 0)
-              {
-                  <h2 id="communityPostsHeading">What people are saying</h2>
-                  <ul class="myTalk">
-                    @foreach (var post in Model.CommunityPosts)
-                    {
-                        <li>
-                          <a href="@Url.Action("Feed", "Communities", new { id = post.HobbySlug })#post-@post.PostId">
-                            <span class="myFace" aria-hidden="true" translate="no">@post.Author[..1].ToUpperInvariant()</span>
-                            <span class="myTalkWords">
-                              <span class="myTalkWho"><strong translate="no">@post.Author</strong> <span>@post.Hobby</span></span>
-                              <span class="myTalkText" dir="auto" translate="no">@post.Body</span>
-                              <span class="myTalkWho"><time datetime="@post.WrittenAt.ToString("yyyy-MM-dd")">@Show(Amman(post.WrittenAt), "d MMM yyyy")</time>@if (post.ReplyCount > 0) { <span>@(post.ReplyCount == 1 ? "1 reply" : $"{post.ReplyCount} replies")</span> }</span>
-                            </span>
-                          </a>
-                        </li>
-                    }
-                  </ul>
-              }
-              else if (Model.CommunityCount > 0)
-              {
-                  <h2 id="communityPostsHeading">It’s quiet here</h2>
-                  <p>Nobody else has written yet. Share a photo or ask a question.</p>
-                  <a class="hhBtn hhBtnOutline" href="@Url.Action("Browse", "Communities")">Open communities</a>
-              }
-              else
-              {
-                  <h2 id="communityPostsHeading">Find your people</h2>
-                  <p>Join a community and you will see what its members share here.</p>
-                  <a class="hhBtn hhBtnOutline" href="@Url.Action("Browse", "Communities")">Open communities</a>
-              }
-            </div>
-          </section>
-
-          <section class="myCard mySplit" id="dashboardDiscover" data-dashboard-card-id="dashboardDiscover" style="--tone: var(--toneDiscover)">
-            <div class="myCardWords">
-              <p class="myCardLabel">
-                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m15.500 8.500-2 5-5 2 2-5Z"/></svg>
-                <span>Discover</span>
-              </p>
-              <h2>@(Model.Hobbies.Count == 0 ? "What would you enjoy?" : "Curious about something else?")</h2>
-              <p>@(Model.Hobbies.Count == 0 ? "There are no wrong answers in the quiz." : "Take the quiz again whenever your interests change.")</p>
-              <a class="hhBtn hhBtnOutline" id="dashboardDiscoverAction" href="@Url.Action("Flow", "Discovery")">Take the quiz</a>
-            </div>
-            <img class="myCardPicture isDoor" src="/animation/assets/portal-world.webp" alt="">
-          </section>
         </div>
+
+        <section class="land">
+          <div class="myWrap">
+            @if (openNow.Count > 0)
+            {
+                <div class="landHead"><h2 id="dashboardOpenTitle">Open now for your hobbies</h2><a class="textLink" href="@Url.Action("Browse", "Classes")">See all classes &amp; events</a></div>
+                <div class="ropes isRow" id="dashboardOpen">
+                  @foreach (var activity in openNow) { @await Html.PartialAsync("~/Views/Shared/_Cabin.cshtml", activity) }
+                  @if (quietHobby is not null && openNow.Count < 3)
+                  {
+                      <article class="cab isNone">
+                        <span class="cabArm" aria-hidden="true"></span>
+                        <div class="cabNote">
+                          <img src="/animation/assets/home/fly-compass.webp" alt="">
+                          <h3>@($"Nothing for {quietHobby.Name} yet")</h3>
+                          <p class="cabSmall">A new class will hang here. Until then, practise something small at home.</p>
+                          <a class="hhBtn hhBtnOutline" href="@Url.Action("IdeaGenerator", "Journey", new { hobby = quietHobby.Slug })">Get an idea</a>
+                        </div>
+                      </article>
+                  }
+                </div>
+            }
+          </div>
+          @await Html.PartialAsync("~/Views/Shared/_Hills.cshtml")
+        </section>
+
+        <section class="deepLand" id="dashboardCommunities" aria-labelledby="communityPostsHeading">
+          <div class="myWrap">
+            <div class="landHead">
+              <h2 id="communityPostsHeading">@(Model.CommunityPosts.Count > 0 ? "From your communities" : Model.CommunityCount > 0 ? "It’s quiet here" : "Find your people")</h2>
+              <a class="textLink" href="@Url.Action("Browse", "Communities")">All communities</a>
+            </div>
+            <div class="myWindows" data-count="@Model.CommunityPosts.Count">
+              @foreach (var post in Model.CommunityPosts)
+              {
+                  <a class="myWindow" href="@Url.Action("Feed", "Communities", new { id = post.HobbySlug })#post-@post.PostId">
+                    <span class="arch"><img src="/animation/assets/hobbies/@(post.HobbySlug.ToLowerInvariant()).webp" alt="" loading="lazy" onerror="this.onerror=null;this.src='/animation/assets/featured-pottery.jpg'"></span>
+                    <strong>@post.Hobby</strong>
+                    <span class="myWindowText" dir="auto" translate="no">@post.Body</span>
+                    <small><span translate="no">@post.Author</span> · <time datetime="@post.WrittenAt.ToString("yyyy-MM-dd")">@Show(Amman(post.WrittenAt), "d MMM yyyy")</time></small>
+                  </a>
+              }
+              @if (Model.CommunityPosts.Count == 0)
+              {
+                  <div class="myQuiet">
+                    <p>@(Model.CommunityCount > 0 ? "Nobody else has written yet. Share a photo or ask a question." : "Join a community and you will see what its members share here.")</p>
+                    <a class="hhBtn isGold" href="@Url.Action("Browse", "Communities")">Open communities</a>
+                  </div>
+              }
+              <section class="cloth myQuizCloth" id="dashboardDiscover">
+                <h2>@(Model.Hobbies.Count == 0 ? "What would you enjoy?" : "Curious about something else?")</h2>
+                <p>@(Model.Hobbies.Count == 0 ? "There are no wrong answers in the quiz." : "Take the quiz again whenever your interests change.")</p>
+                <a class="hhBtn isGold" id="dashboardDiscoverAction" href="@Url.Action("Flow", "Discovery")">Take the quiz</a>
+              </section>
+            </div>
+          </div>
+        </section>
       </main>
       <div id="hhFooter"></div>
     </div>
   </div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
+  <script src="/shared/js/stitch-picture.js"></script>
+  <script src="/shared/js/hobby-ticket.js"></script>
   <script src="/pages/dashboard/dashboard.js"></script>
   <script src="/shared/js/living-sky.js"></script>
   <i id="pageReady" hidden></i>

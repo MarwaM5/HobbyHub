@@ -1,4 +1,5 @@
-/* hobby.css | The page of one hobby. The class cards come from classesBrowse.css, the steps from member-pages.css. */
+/* hobby.css | The page of one hobby. The class cabins come from shapes.css, the steps from member-pages.css. */
+main { overflow-x: clip; }   /* the rope is as wide as the page */
 .hobbyPicture { justify-self: end; width: min(100%, 460px); height: 280px; border: 6px solid var(--hhSurface); border-radius: 28px; object-fit: cover; box-shadow: 0 18px 44px rgba(80, 45, 20, .25); }
 #hobbyClasses { scroll-margin-top: 100px; }
 @media (max-width: 767.98px) { .hobbyPicture { justify-self: stretch; width: 100%; height: 190px; } }

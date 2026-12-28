@@ -65,6 +65,8 @@
 .pfHobby p { font-size: .875rem; }
 .pfHobby a { display: inline-flex; align-items: center; min-height: 36px; font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; color: inherit; }
 .pfHobby a::after { content: ''; position: absolute; inset: -220px 0 0; }
+.pfFind { display: grid; align-content: center; justify-items: center; min-height: 220px; border: 2px dashed var(--thread); border-radius: 24px; color: var(--hhText); }
+.pfFind strong { margin-top: 12px; font-weight: 600; }
 
 @media (max-width: 991.98px) {
   .pfEditForm { grid-template-columns: minmax(0, 1fr); }
@@ -87,6 +89,7 @@
   .pfEnrollment > img { width: 88px; height: 88px; }
   .pfHobbies { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .pfHobby { height: 190px; }
+  .pfFind { min-height: 190px; padding: 12px; text-align: center; }
   .pfHobby div { padding-inline: 14px; }
 }
 

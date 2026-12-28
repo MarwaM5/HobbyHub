@@ -13,7 +13,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>@Model.Name — HobbyHub</title>
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
-  <link rel="stylesheet" href="/pages/classes/classesBrowse/classesBrowse.css">
   <link rel="stylesheet" href="/pages/hobby/hobby.css">
 </head>
 <body data-page="hobby" data-root="/">
@@ -80,24 +79,10 @@
 
           @if (shown.Count > 0)
           {
-              <section id="hobbyClasses" aria-labelledby="hobbyClassesTitle">
+              <section class="hobbyRopes" id="hobbyClasses" aria-labelledby="hobbyClassesTitle">
                 <div class="myHead"><h2 id="hobbyClassesTitle">Classes you can book</h2><a class="hhBtn hhBtnOutline" href="@classesUrl">See all</a></div>
-                <div class="classGrid">
-                  @foreach (var activity in shown)
-                  {
-                      <article class="classCard myPanel">
-                        <div class="classPicture"><img src="@(activity.ImageUrl ?? picture)" alt="" loading="lazy" onerror="@spare"></div>
-                        <div class="classWords">
-                          <p class="classKind"><span>@activity.Type</span><span>@(activity.Delivery == "Online" ? "Online" : "In person")</span></p>
-                          <h3 translate="no">@activity.Title</h3>
-                          <p class="classHost" translate="no">@activity.Organizer</p>
-                          <div class="classFoot">
-                            <p><strong>@(activity.PriceJod == 0 ? "Free" : $"{activity.PriceJod:0.##} JOD")</strong><span>@(activity.Seats == 1 ? "1 spot left" : $"{activity.Seats} spots left")</span></p>
-                            <a class="hhBtn hhBtnOutline" href="@Url.Action("Details", "Classes", new { id = activity.Id })">View</a>
-                          </div>
-                        </div>
-                      </article>
-                  }
+                <div class="ropes">
+                  @foreach (var activity in shown) { @await Html.PartialAsync("~/Views/Shared/_Cabin.cshtml", activity) }
                 </div>
               </section>
           }

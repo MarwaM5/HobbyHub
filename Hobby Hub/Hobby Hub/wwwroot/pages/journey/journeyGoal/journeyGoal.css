@@ -15,16 +15,30 @@
 .jdSessionExtra input[type='number'] { width: 120px; }
 .jdSessionSummary { margin-top: 8px; font-size: .875rem; color: var(--hhMuted); }
 #goalSaveError { margin: 16px 0 0; }
-.journeyDetailGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; margin-top: 24px; }
+.journeyDetailGrid { display: grid; gap: 24px; margin-top: 24px; }
 .jdPanelHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.jdMilestones { display: grid; gap: 10px; margin-bottom: 20px; }
-[data-section] .jdMilestone { display: flex; align-items: flex-start; gap: 14px; min-height: 52px; margin: 0; padding: 13px 16px; border: 1px solid var(--hhBorder); border-radius: 12px; font-weight: 500; line-height: 1.5; cursor: pointer; transition: border-color .2s, background .3s; }
-.jdMilestone:hover { border-color: var(--tone); }
-.jdMilestone:has(:focus-visible) { outline: 3px solid var(--hhGold); outline-offset: 2px; }
-.jdMilestone input { flex: none; width: 22px; height: 22px; margin-top: 1px; accent-color: var(--tone); outline: 0; }
-.jdMilestone span { min-width: 0; overflow-wrap: anywhere; }
-.jdMilestone.isDone { border-color: transparent; background: color-mix(in srgb, var(--tone) 14%, var(--hhSurface)); }
-.jdMilestone.isDone span { color: var(--hhMuted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--tone) 70%, transparent); }
+/* The steps are hoops on one thread. A finished one has its stitched star and a check, the next one is larger. */
+.jdPath { grid-column: 1 / -1; }
+.jdMilestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px 0; margin: 8px 0 24px; }
+[data-section] .jdMilestone { position: relative; display: grid; grid-template-rows: 112px auto; justify-items: center; align-items: center; min-width: 0; margin: 0; padding: 0 14px; font-weight: 500; line-height: 1.45; text-align: center; cursor: pointer; }
+.jdMilestone::before { content: ''; position: absolute; top: 56px; inset-inline: 0; border-top: 3px dashed var(--thread); }
+.jdMilestone:first-child::before { inset-inline: 50% 0; }
+.jdMilestone:last-child::before { inset-inline: 0 50%; }
+.jdMilestone:only-child::before { display: none; }
+.jdMilestone input { position: absolute; top: 12px; left: 50%; z-index: 2; width: 88px; height: 88px; margin: 0; translate: -50% 0; opacity: 0; cursor: pointer; }
+.jdMilestone .hoop { width: 80px; height: 80px; }
+.jdMilestone.isNext .hoop { width: 104px; height: 104px; }
+.jdMilestone:hover .hoop { transform: rotate(-4deg) scale(1.05); }
+.jdMilestone:has(:focus-visible) .hoop { outline: 3px solid var(--hhGold); outline-offset: 4px; }
+.jdMilestone .hoop b { font-family: var(--fontDisplay); font-size: 1.75rem; color: #8c2230; }
+.jdMilestone .hoop i { display: none; width: 60%; }
+.jdMilestone.isDone .hoop b { display: none; }
+.jdMilestone.isDone .hoop i { display: grid; place-items: center; }
+.jdMilestone.isDone .hoop::after { content: '✓'; position: absolute; right: -4px; bottom: -2px; display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid var(--hhSurface); border-radius: 50%; background: var(--hhPrimary); font-size: .875rem; font-weight: 700; color: var(--hhOnPrimary); }
+.jdStep { align-self: start; min-width: 0; max-width: 30ch; padding-top: 10px; overflow-wrap: anywhere; }
+.jdStep strong { display: block; font-weight: 600; }
+.jdStep small { display: block; margin-top: 4px; line-height: 1.5; }
+.jdMilestone.isDone .jdStep strong { color: var(--hhMuted); }
 #goalPlanForm { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--hhBorder); }
 #goalPlanFields { display: grid; gap: 14px; margin-top: 14px; }
 .jdPlanLabel { flex: 1; display: grid; gap: 6px; }
@@ -38,4 +52,13 @@
 .jdNote p { white-space: pre-line; overflow-wrap: anywhere; }
 .jdNote time, .jdEmptyNote { font-size: .875rem; color: var(--hhMuted); }
 @media (max-width: 899.98px) { .journeyDetailGrid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 767.98px) { .jdSessionHeader { flex-direction: column; align-items: stretch; gap: 16px; } .journeyDetailGrid { gap: 16px; margin-top: 16px; } .jdSessionActions .hhBtn { flex: 1 1 100%; } }
+@media (max-width: 767.98px) {
+  .jdMilestones { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  [data-section] .jdMilestone { grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto; gap: 14px; min-height: 116px; padding: 8px 0; text-align: start; }
+  [data-section] .jdMilestone::before { top: 0; bottom: 0; inset-inline: 45px auto; border-top: 0; border-inline-start: 3px dashed var(--thread); }
+  [data-section] .jdMilestone:first-child::before { top: 50%; }
+  [data-section] .jdMilestone:last-child::before { bottom: 50%; }
+  .jdMilestone .hoop { width: 72px; height: 72px; } .jdMilestone.isNext .hoop { width: 88px; height: 88px; }
+  .jdMilestone input { top: 50%; left: auto; inset-inline-start: 2px; translate: 0 -50%; }
+  .jdStep { align-self: center; max-width: none; padding: 0; }
+  .jdSessionHeader { flex-direction: column; align-items: stretch; gap: 16px; } .journeyDetailGrid { gap: 16px; margin-top: 16px; } .jdSessionActions .hhBtn { flex: 1 1 100%; } }

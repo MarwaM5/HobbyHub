@@ -1,6 +1,7 @@
 namespace Hobby_Hub.ViewModels.Catalog;
 
-public record FeaturedActivityViewModel(int Id, string Title, string Type, decimal PriceJod, string? ImageUrl);
+public record FeaturedActivityViewModel(int Id, string Title, string Type, decimal PriceJod, string? ImageUrl,
+    DateTime? NextStartsAt, int Seats);
 
 public record HomeCatalogViewModel(List<CatalogCategoryViewModel> Categories, List<FeaturedActivityViewModel> Featured);
 

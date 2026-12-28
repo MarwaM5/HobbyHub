@@ -2132,6 +2132,18 @@ html[data-theme="dark"] .side::before {
   background: none;
   color: color-mix(in srgb, var(--hhText) 78%, transparent);
 }
+.closeMenu {
+  display: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: inherit;
+}
 .fold:hover {
   background: color-mix(in srgb, var(--hhText) 9%, transparent);
   color: var(--hhText);
@@ -2707,6 +2719,9 @@ html[data-theme="dark"] .lens {
   }
   .fold {
     display: none;
+  }
+  .closeMenu {
+    display: block;
   }
   .side {
     transform: translateX(-110%);

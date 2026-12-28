@@ -1,6 +1,7 @@
 /* ar-workspace.js | Arabic text of the administrator and organizer pages, the CliQ till and the printed papers. It comes after ar.js.
    Key = the English text exactly as the page shows it. To correct a translation, change the text on the right. */
 Object.assign(window.HobbyArabic, {
+  "All types": "كل الأنواع", "Classes": "الدورات", "Events": "الفعاليات", "Clear all filters": "مسح كل الاختيارات", "Nothing matches these filters": "لا شيء يطابق هذه الاختيارات", "Close menu": "إغلاق القائمة",
   // Menu and header
   "Today": "اليوم", "Yesterday": "أمس", "Organizer requests": "طلبات المنظّمين", "Messages": "الرسائل", "Classes & events": "الدورات والفعاليات", "Class or event": "دورة أو فعالية", "Payments": "المدفوعات", "Payment": "الدفع",
   "Hobbies and members": "الهوايات والأعضاء", "Hobbies": "الهوايات", "Members & organizers": "الأعضاء والمنظّمون", "Website": "الموقع", "Page texts & colours": "نصوص الصفحات وألوانها", "Fees & commission": "الرسوم والعمولة",

@@ -159,6 +159,9 @@
     try { kept=await readKeptIdea(); } catch(error) { showToast(error.message); }
     // A new tab has no choices of its own, so it starts with the ones behind the last idea.
     if(!choices)showChoices(kept?.latest);
+    // A ticket or the classes page opens this form with its hobby chosen.
+    const askedHobby=new URLSearchParams(location.search).get("hobby");
+    if([...hobbySelect.options].some(option=>option.value&&option.value===askedHobby)){hobbySelect.value=askedHobby;saveChoices();}
     enhanceHobbySelect(hobbySelect);
     try { if(kept)await openKeptIdea(kept); } catch(error) { showToast(error.message); }
     setBusy(false);

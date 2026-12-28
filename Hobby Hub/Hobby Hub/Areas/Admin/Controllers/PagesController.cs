@@ -48,13 +48,14 @@ public class PagesController(ApplicationDbContext database, WorkspaceActivitySer
     public IActionResult Messages() => View();
 
     [HttpGet("/admin/activities")]
-    public async Task<IActionResult> Activities(string? tab, string? view, int? activity, CancellationToken token)
+    public async Task<IActionResult> Activities(string? tab, string? view, string? type, int? activity, CancellationToken token)
     {
         if (tab == "organizers") return Redirect("/admin/users?tab=organizers");
         var rows = await activities.ReadAsync(null, token);
         var linked = rows.FirstOrDefault(row => row.ActivityId == activity);
         if (linked is not null) return Redirect($"/admin/requests/{linked.RequestId}");
-        return View(new AdminActivitiesPage(rows, view is "open" or "finished" ? view : "all"));
+        return View(new AdminActivitiesPage(rows, view is "open" or "finished" ? view : "all",
+            type is "Class" or "Event" or "Training" ? type : "all"));
     }
 
     [HttpGet("/admin/catalog")]

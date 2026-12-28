@@ -1,0 +1,78 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@using Hobby_Hub.Services.Activities
+@model Hobby_Hub.ViewModels.Accounts.HobbyTicketViewModel
+@* The ticket of one saved hobby: its next step on the cloth, and three other ways under it. hobby-ticket.js opens it. *@
+@{
+    var hobby = Model.Hobby;
+    var booking = Model.Booking;
+    var open = Model.Open.FirstOrDefault();
+    var date = booking is null ? open?.NextStartsAt : booking.NextStartsAt;
+    var delivery = booking?.Delivery ?? open?.Delivery;
+    var place = delivery == "Online" ? "Online" : (booking is null ? open?.Venue : booking.VenueAddress) ?? "In person";
+    var type = (booking?.Type ?? open?.Type ?? "").ToLowerInvariant();
+    var others = Model.Open.Count - (booking is null && open is not null ? 1 : 0);
+    var titleId = $"ticket-{hobby.Slug}-title";
+    string Day(string format) => AmmanTime.From(date!.Value).ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+}
+<dialog class="hobbyTicket" id="ticket-@hobby.Slug" data-hobby="@hobby.Slug" aria-labelledby="@titleId">
+  <div class="ticketShadow">
+    <div class="ticket cloth" data-cloth="@hobby.CategorySlug">
+      <span class="arch"><img src="/animation/assets/hobbies/@(hobby.Slug.ToLowerInvariant()).webp" alt="" onerror="this.onerror=null;this.src='/animation/assets/featured-pottery.jpg'"></span>
+      <div class="ticketWords">
+        <h2 id="@titleId">@hobby.Name</h2>
+        @if (booking is not null)
+        {
+            <p class="ticketState">You’re booked</p>
+            <p class="ticketNow" translate="no" dir="auto">@booking.Title</p>
+            <p class="ticketInfo">@place</p>
+            <a class="hhBtn isGold" href="@Url.Action("Details", "Classes", new { id = booking.ActivityId })">@($"View your {type}")</a>
+        }
+        else if (open is not null)
+        {
+            <p class="ticketState">Open for booking</p>
+            <p class="ticketNow" translate="no" dir="auto">@open.Title</p>
+            <p class="ticketInfo"><span>@place</span> · <span>@(open.PriceJod == 0 ? "Free" : $"{open.PriceJod:0.##} JOD")</span> · <span>@(open.Seats == 1 ? "1 spot left" : $"{open.Seats} spots left")</span></p>
+            <a class="hhBtn isGold" href="@Url.Action("Details", "Classes", new { id = open.Id })">@($"View {type}")</a>
+        }
+        else
+        {
+            <p class="ticketState">@($"No {hobby.Name} classes right now")</p>
+            <p class="ticketNow">Try a small practice idea</p>
+            <p class="ticketInfo">Tell us your time and level.</p>
+            <a class="hhBtn isGold" href="@Url.Action("IdeaGenerator", "Journey", new { hobby = hobby.Slug })">Get an idea</a>
+        }
+      </div>
+      <div class="ticketStub">
+        @if (date is not null)
+        {
+            <span>@Day("ddd")</span><b>@Day("%d")</b><span>@Day("MMM")</span><small>@AmmanTime.Time(date.Value)</small>
+        }
+        else if (booking is null && open is null) { <i data-stitch="idea"></i><small>at home</small> }
+        else { <i data-stitch="calendar"></i> }
+      </div>
+      <button class="ticketClose" type="button" data-ticket-close aria-label="Close">×</button>
+    </div>
+  </div>
+  <div class="hang">
+    <a href="@Url.Action("Browse", "Classes", new { hobby = hobby.Slug })"><span class="hoop"><span data-stitch="calendar"></span></span><strong>Classes &amp; events</strong><small>@(others == 0 ? "See what’s on" : booking is null ? $"{others} more open" : $"{others} open now")</small></a>
+    @if (hobby.HasCommunity)
+    {
+        <a href="@Url.Action("Feed", "Communities", new { id = hobby.Slug })"><span class="hoop"><span data-stitch="people"></span></span><strong>Community</strong>
+          @if (Model.Post is { } post) { <small translate="no" dir="auto">@post.Body</small> } else { <small>Read posts, ask a question</small> }
+        </a>
+    }
+    @if (Model.Goal is { } goal)
+    {
+        <a href="@Url.Action("Goal", "Journey", new { id = goal.GoalId })"><span class="hoop"><span data-stitch="sprout"></span></span><strong translate="no" dir="auto">@goal.Title</strong><small>@goal.CompletedStepCount of @goal.StepCount steps done</small></a>
+    }
+    else
+    {
+        <a href="@Url.Action("NewGoal", "Journey", new { hobby = hobby.Slug })"><span class="hoop"><span data-stitch="sprout"></span></span><strong>Set a goal</strong><small>Follow it in Journey</small></a>
+    }
+  </div>
+  <div class="ticketMore">
+    <a class="textLink" href="@Url.Action("Hobby", "Member", new { id = hobby.Slug })">Open the hobby page</a>
+    @if (ViewData["CanRemove"] is true) { <button class="textLink" type="button" data-remove-hobby="@hobby.Slug">Remove from my hobbies</button> }
+  </div>
+  <p class="ticketError" role="alert" hidden></p>
+</dialog>

@@ -33,16 +33,15 @@
       app.focus({ preventScroll: true });
       app.scrollIntoView({ block: 'start', behavior: 'auto' });
     }
-    function actions() {
-      const step = (title, text, button, route) => `<li><h3>${title}</h3><p>${text}</p>${route ? `<a class="hhBtn hhBtnOutline" href="${escape(buildUrl(route))}">${button}</a>` : ''}</li>`;
-      return `<section class="quizNextBlock"><h2>What to do next</h2><ol class="nextSteps">
-        ${step('Save what you like', 'Press “Save hobby” on a card above. You will find it on your dashboard.')}
-        ${step('Book a class or event', 'Check the level, schedule and price before booking a class.', 'Browse classes', 'classesBrowse')}
-        ${step('Meet people', 'Join a community, ask questions and share photos.', 'See communities', 'groups')}
-        ${step('Come back any time', 'Your dashboard shows your hobbies, bookings and next steps.', 'Go to my dashboard', 'dashboard')}
-      </ol></section>`;
+    // The next step of the chosen hobby stands under the sky, so it is hidden while the member answers.
+    const nextPlace = document.getElementById('quizNextStep');
+    function hideNextStep() {
+      if (!nextPlace) return;
+      nextPlace.hidden = true;
+      nextPlace.replaceChildren();
     }
     function renderStart() {
+      hideNextStep();
       app.innerHTML = `<section class="quizPanel"><h1>Find a hobby worth trying.</h1><p>You do not need experience. Imagine you have suitable tools and guidance, then tell us what you would enjoy.</p><ol class="quizStages"><li><strong>Your interests</strong><span>${interests.length} short prompts, two at a time.</span></li><li><strong>Your preferences</strong><span>${contexts.length} questions about making a start.</span></li></ol><p>You can go back and change an answer. There is no time limit.</p><button class="quizNext" id="quizStart">Start discovery →</button></section>`;
       document.getElementById('quizStart').onclick = () => {
         step = 0;
@@ -61,6 +60,7 @@
       return `<fieldset class="discoveryQuestion"><legend>${escape(q.prompt)}</legend>${q.help ? `<p>${escape(q.help)}</p>` : ''}<p class="discoveryHint">${choiceHint(q)}</p><div class="discoveryOptions ${q.type === 'rating' ? 'discoveryRatings' : ''}">${q.options.map((o) => `<label class="discoveryChoice"><input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="${escape(q.id)}" value="${escape(o.id)}" ${selected.includes(o.id) ? 'checked' : ''}><span>${escape(o.label)}</span></label>`).join('')}</div></fieldset>`;
     }
     function renderQuestion() {
+      hideNextStep();
       const batch = pages[step];
       const stage = pages.filter((p) => p[0].role === batch[0].role);
       const progress = Math.round((step / pages.length) * 100);
@@ -124,6 +124,7 @@
     const list = (rows) =>
       rows.length ? `<ul>${rows.map((r) => `<li>${escape(r.text || r)}</li>`).join('')}</ul>` : '';
     async function showResults(submission) {
+      hideNextStep();
       if (preview) {
         app.innerHTML = '<section class="quizPanel"><h1>Preview complete</h1><p>Members receive hobby suggestions after submitting their answers.</p></section>';
         focus();
@@ -134,7 +135,7 @@
         return;
       }
 
-      app.innerHTML = '<section class="quizPanel" role="status"><h1>Finding your hobby suggestions…</h1><p>We are reading all your answers together. This can take up to 20 seconds.</p></section>';
+      app.innerHTML = '<section class="quizWaiting" role="status"><img src="/animation/assets/home/fly-compass.webp" alt=""><div><h1>Finding your hobby suggestions…</h1><p>We are reading all your answers together. This can take up to 20 seconds.</p></div></section><div class="quizResultGrid" aria-hidden="true">' + '<div class="quizMatchCard isWaiting"><i></i><i></i><i></i><i></i></div>'.repeat(3) + '</div>';
       focus();
       try {
         const result = await session.post('analyze', { language: arabic ? 'ar' : 'en', ...submission });
@@ -195,17 +196,29 @@
       renderQuestion();
       focus();
     }
+    const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10Z"/></svg>';
+    const nameOf = (hobby) => hobby.displayName || hobby.name;
     function renderResults(output) {
-      app.innerHTML = `<div class="quizResultsHead"><h1>Your hobby suggestions</h1><p>Up to three ideas based on your answers. Save any you want to explore.</p></div>${output.evidence === 'tentative-interest' && output.results.length ? '<p class="discoveryNotice">You chose “Might enjoy it” for these interests. These are ideas to explore, rather than strong preferences.</p>' : ''}${output.tied ? '<p class="discoveryNotice">Your answers support some hobbies equally. The first card is not necessarily a better fit than the next.</p>' : ''}${output.budgetNote ? `<p class="discoveryNotice">${escape(output.budgetNote)}</p>` : ''}<div class="quizResultGrid">${output.results
+      const hobbyOf = (id) => (session?.hobbies ?? config.hobbies).find(hobby => hobby.id === id);
+      const rows = output.results.filter(row => hobbyOf(row.hobbyId));
+      const title = ['No clear interests yet', 'One hobby to try', 'Two hobbies to try', 'Three hobbies to try'][rows.length];
+      app.innerHTML = `<div class="quizResultsHead"><h1>${title}</h1>${rows.length ? '<p>Pick the one you’re most curious about and we’ll show you an easy way to start.</p>' : ''}</div>${output.evidence === 'tentative-interest' && rows.length ? '<p class="discoveryNotice">You chose “Might enjoy it” for these interests. These are ideas to explore, rather than strong preferences.</p>' : ''}${output.tied ? '<p class="discoveryNotice">Your answers support some hobbies equally. The first card is not necessarily a better fit than the next.</p>' : ''}${output.budgetNote ? `<p class="discoveryNotice">${escape(output.budgetNote)}</p>` : ''}<div class="quizResultGrid" role="group" aria-label="Your suggestions">${rows
         .map((row) => {
-          const h = (session?.hobbies ?? config.hobbies).find(hobby => hobby.id === row.hobbyId);
-          if (!h) return "";
+          const h = hobbyOf(row.hobbyId), saved = savedHobbies.has(h.id);
           const category = categories.find((c) => c.id === h.categoryId);
-          return `<article class="quizMatchCard discoveryResult" data-hobby-id="${escape(h.id)}"><img class="quizMatchPicture featCardCover" src="${escape(ActivityMedia.resolveCatalogCover({ hobbyId: h.id }))}" alt=""><h2>${escape(h.displayName || h.name)}</h2><span class="quizCategory">${escape(h.categoryName || category?.name || 'Hobby')}</span><p>${escape(h.definition)}</p><h3>Why this suggestion?</h3><p>${escape(row.reason)}</p>${row.supportReasons.length ? `<p>You also showed interest in:</p>${list(row.supportReasons)}` : ''}${list(row.matches)}${row.conflicts.length ? `<aside class="discoveryNotice"><strong>Does this fit your start?</strong>${list(row.conflicts)}</aside>` : ''}${output.budget === 'zero' ? `<aside class="discoveryNotice"><strong>Before a no-spend first try</strong><p>${escape(row.noSpendGuidance || h.needs)}</p></aside>` : ''}${list(row.notes)}<details><summary>A possible first step</summary><p>${escape(row.firstStep || h.starter)}</p><p><strong>What you may need:</strong> ${escape(row.requirements || h.needs)}</p></details><div class="discoveryResultActions"><button type="button" class="quizSave ${savedHobbies.has(h.id) ? 'isSaved' : ''}" aria-pressed="${savedHobbies.has(h.id)}" data-save-hobby="${escape(h.id)}">${savedHobbies.has(h.id) ? '✓ Saved' : '♡ Save hobby'}</button>${session ? `<a class="quizBack" href="${escape(buildUrl('classesBrowse', '?hobby=' + encodeURIComponent(h.id)))}">See classes for ${escape(h.displayName || h.name)}</a>` : ''}</div></article>`;
+          return `<article class="quizMatchCard discoveryResult" data-hobby-id="${escape(h.id)}"><img class="quizMatchPicture featCardCover" src="${escape(ActivityMedia.resolveCatalogCover({ hobbyId: h.id }))}" alt=""><div class="quizMatchWords"><h2>${escape(nameOf(h))}</h2><span class="quizCategory">${escape(h.categoryName || category?.name || 'Hobby')}</span><p><strong>Why this fits you:</strong> <span>${escape(row.reason)}</span></p>${row.supportReasons.length ? `<p>You also showed interest in:</p>${list(row.supportReasons)}` : ''}${list(row.matches)}${row.conflicts.length ? `<aside class="discoveryNotice"><strong>Does this fit your start?</strong>${list(row.conflicts)}</aside>` : ''}${list(row.notes)}<div class="discoveryResultActions"><button type="button" class="quizBack" data-choose-hobby="${escape(h.id)}" aria-pressed="false">Choose</button><button type="button" class="quizSave" aria-pressed="${saved}" data-save-hobby="${escape(h.id)}" aria-label="Save ${escape(nameOf(h))}">${heart}<span>${saved ? 'Saved' : 'Save'}</span></button></div></div></article>`;
         })
-        .join(
-          '',
-        )}</div>${!output.results.length ? `<section class="quizPanel"><h2>${output.status === 'insufficient' ? 'We need a little more information.' : 'No clear interests yet.'}</h2><p>Review your answers or explore the hobby catalog. We will not suggest hobbies you rejected just to fill three cards.</p></section>` : ''}<p class="discoveryHint">Suggestions help you choose a first experience; they are not a personality test or a guarantee.</p><p id="quizToast" role="status" hidden></p><div class="quizActions"><button class="quizBack" id="quizReview">Review my answers</button><button class="quizBack" id="quizRestart">Start again</button></div>${actions()}`;
+        .join('')}</div>${rows.length ? '<div class="quizThread" aria-hidden="true"><i></i></div>' : `<section class="quizPanel"><h2>${output.status === 'insufficient' ? 'We need a little more information.' : 'Nothing stood out this time.'}</h2><p>Review your answers or explore the hobby catalog. We will not suggest hobbies you rejected just to fill three cards.</p></section>`}<p id="quizToast" role="status" hidden></p><div class="quizActions quizEnd"><button type="button" class="textLink" id="quizReview">Review my answers</button><button type="button" class="textLink" id="quizRestart">Start the quiz again</button>${rows.length ? '<p>These are ideas for a first try, not a personality test. Saved hobbies appear on your dashboard.</p>' : ''}</div>`;
+      if (rows.length && nextPlace) {
+        // The end of the page belongs under the next step.
+        nextPlace.innerHTML = '<div class="myWrap"><div class="startSteps" id="startSteps"></div></div>';
+        nextPlace.firstChild.append(app.querySelector('.quizEnd'));
+        nextPlace.hidden = false;
+        app.querySelectorAll('[data-choose-hobby]').forEach((button, index) => {
+          button.onclick = () => choose(rows[index], hobbyOf(rows[index].hobbyId), index, output.budget);
+        });
+        choose(rows[0], hobbyOf(rows[0].hobbyId), 0, output.budget);
+      }
       ActivityMedia.bind(app);
       app.querySelectorAll('[data-save-hobby]').forEach(
         (button) =>
@@ -218,9 +231,8 @@
               if (session) await session.post('saved-hobby', { hobbyId: id, saved });
               if (saved) savedHobbies.add(id);
               else savedHobbies.delete(id);
-              button.classList.toggle('isSaved', saved);
               button.setAttribute('aria-pressed', String(saved));
-              button.textContent = saved ? '✓ Saved' : '♡ Save hobby';
+              button.querySelector('span').textContent = saved ? 'Saved' : 'Save';
               if (saved && session) notice.innerHTML = `<span>Hobby saved.</span> <a href="/Member/Hobby/${encodeURIComponent(id)}">See what to do next</a>`;
               else notice.textContent = saved ? 'Hobby saved. Open your profile to see it.' : 'Hobby removed from your saved hobbies.';
             } catch (error) {
@@ -249,6 +261,43 @@
         renderStart();
         focus();
       };
+    }
+    // One card is chosen at a time, and the thread leads from it to its next step.
+    function choose(row, hobby, index, budget) {
+      app.querySelectorAll('.quizMatchCard').forEach((card, place) => {
+        const on = place === index, button = card.querySelector('[data-choose-hobby]');
+        card.classList.toggle('isChosen', on);
+        button.setAttribute('aria-pressed', String(on));
+        button.textContent = on ? '✓ Chosen' : 'Choose';
+      });
+      app.querySelector('.quizThread').style.setProperty('--place', index);
+
+      const name = escape(nameOf(hobby)), slug = encodeURIComponent(hobby.id);
+      const all = (session?.activities ?? []).filter(activity => activity.hobbyId === hobby.id);
+      // Somebody who does not want to spend sees a free class first, or a start without a class.
+      const first = budget === 'zero' ? all.find(activity => Number(activity.priceJod) === 0) : all[0];
+      const classes = escape(buildUrl('classesBrowse', all.length ? '?hobby=' + slug : ''));
+      const way = (picture, title, text, link) => `<a class="startWay" href="${link}"><span class="hoop"><span data-stitch="${picture}"></span></span><span><strong>${title}</strong><small>${text}</small></span><i aria-hidden="true">›</i></a>`;
+      let ticket, button;
+      if (first) {
+        const [weekday, day, month, ...time] = ActivityMedia.when(first.nextStartsAt).split(/,? /);
+        const online = String(first.delivery).toLowerCase().startsWith('online'), seats = Number(first.seats);
+        ticket = `<a class="startTicket" href="${escape(activityUrl(first.id))}"><span class="startDay"><b>${day}</b><span>${month}</span></span><span><strong translate="no" dir="auto">${escape(first.title)}</strong><small><span>${weekday}, ${time.join(' ')}</span> · <span>${online ? 'Online' : escape(first.venue || 'In person')}</span> · <span>${seats === 1 ? '1 spot left' : seats + ' spots left'}</span></small></span><strong>${formatPrice(Number(first.priceJod))}</strong></a>`;
+        button = all.length === 1
+          ? `<a class="hhBtn hhBtnLg isGold" href="${escape(activityUrl(first.id))}">View ${escape(first.type).toLowerCase()}</a>`
+          : `<a class="hhBtn hhBtnLg isGold" href="${classes}">See ${all.length} ${name} classes &amp; events</a>`;
+      } else {
+        ticket = `<div class="startTicket isWithout"><span class="startDay"><span data-stitch="idea"></span></span><span><strong>${all.length ? `No free ${name} classes right now` : `No ${name} classes right now`}</strong><small>You can start without one.</small></span></div>`;
+        button = `<a class="hhBtn hhBtnLg isGold" href="/Journey/NewGoal?hobby=${slug}">Make it my first goal</a>`;
+      }
+      const firstStep = escape(row.firstStep || hobby.starter);
+      document.getElementById('startSteps').innerHTML = `<div><p class="startLabel">Your next step with ${name}</p><h2>${first ? 'Try it with a guide' : 'Take one small step'}</h2><p>${first ? escape(hobby.definition) : firstStep}</p>${ticket}${button}${budget === 'zero' ? `<p class="startNote"><strong>Before a no-spend first try</strong> <span>${escape(row.noSpendGuidance || hobby.needs)}</span></p>` : ''}</div>
+        <div><h3>Other ways to start</h3>
+          <details class="startNeeds"><summary class="startWay"><span class="hoop"><span data-stitch="hands"></span></span><span><strong>What you need and a first step</strong><small>For a try at home</small></span><i aria-hidden="true">›</i></summary><p><strong>First step:</strong> <span>${firstStep}</span></p><p><strong>What you may need:</strong> <span>${escape(row.requirements || hobby.needs)}</span></p></details>
+          ${way('people', 'Visit the community', 'See what people make and ask a question', '/Communities/Feed/' + slug)}
+          ${first ? way('sprout', 'Set a small goal', 'Keep track of it in Journey', '/Journey/NewGoal?hobby=' + slug) : way('calendar', all.length ? `See ${name} classes` : 'See all classes &amp; events', 'Try something close to it', classes)}
+        </div>`;
+      window.StitchPicture?.mount(nextPlace);
     }
     try {
       HHDiscoveryEngine.check(config);
@@ -291,6 +340,7 @@
       if (response.status !== 204) return response.json();
     }
     mount(app, HobbyDiscoveryService.forCatalog(catalog.hobbies, catalog.questions),
-      { attempt: catalog.attempt, hobbies: catalog.hobbies, savedHobbyIds: catalog.savedHobbyIds, bankVersion: catalog.bankVersion, post });
+      { attempt: catalog.attempt, hobbies: catalog.hobbies, savedHobbyIds: catalog.savedHobbyIds, bankVersion: catalog.bankVersion,
+        activities: catalog.activities, post });
   }
 })();

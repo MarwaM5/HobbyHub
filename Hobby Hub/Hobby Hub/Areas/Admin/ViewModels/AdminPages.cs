@@ -19,9 +19,10 @@ public record AdminRequestsPage(IReadOnlyList<WorkspaceActivityRow> Requests, st
     };
 }
 
-public record AdminActivitiesPage(IReadOnlyList<WorkspaceActivityRow> Activities, string Filter)
+public record AdminActivitiesPage(IReadOnlyList<WorkspaceActivityRow> Activities, string Filter, string Type)
 {
-    public static bool Matches(WorkspaceActivityRow row, string filter) => row.IsLive && filter switch
+    public static bool Matches(WorkspaceActivityRow row, string filter, string type) =>
+        row.IsLive && (type == "all" || row.Type == type) && filter switch
     {
         "open" => !row.IsFinished,
         "finished" => row.IsFinished,

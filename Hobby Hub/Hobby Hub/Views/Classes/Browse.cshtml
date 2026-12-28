@@ -21,7 +21,7 @@
           <div class="myWrap mySkyInner">
             <div class="mySkyWords">
               <h1>Classes &amp; Events</h1>
-              <p>Find something to learn this week, near you or online.</p>
+              <p id="classesLead">Find a class, an event or a training near you or online.</p>
             </div>
             <div class="skyArt" aria-hidden="true">
               <img class="skyIsle" id="classesIsland" src="/animation/assets/home/island-musicDance.webp" alt="">
@@ -40,16 +40,44 @@
               <input id="activitySearch" type="search" placeholder="Search classes or events" aria-label="Search classes or events">
             </label>
             <div class="myChips" id="categoryFilters" role="group" aria-label="Filter by category"></div>
+            <div class="moreFilters">
+              <div class="myChips" id="typeFilters" role="group" aria-label="Type"></div>
+              <div class="myChips" id="placeFilters" role="group" aria-label="Where"></div>
+              <div class="myChips"><button class="myChip" type="button" id="freeOnly" aria-pressed="false">Free only</button></div>
+            </div>
           </section>
-          <div class="myHead"><h2 id="resultsTitle">Explore all experiences</h2><span id="resultsCount" role="status">0 experiences</span></div>
-          <div class="classGrid" id="activityGrid"></div>
-          <div class="myPanel myEmpty" id="activityEmpty" hidden>
-            <img src="/animation/assets/home/fly-compass.webp" alt="">
-            <h2>No experiences found</h2>
-            <p>Try another search or clear the selected category.</p>
-            <button class="hhBtn hhBtnOutline" id="clearFilters" type="button">Clear filters</button>
-          </div>
         </div>
+
+        <section class="land classesLand">
+          <div class="myWrap">
+            <div class="cloth onlyHobby" id="onlyHobby" hidden>
+              <img class="featCardCover" alt="">
+              <p><strong id="onlyHobbyName"></strong><span>This filter came from the page you were on.</span></p>
+              <button class="hhBtn isGold" id="allHobbies" type="button">Show all hobbies</button>
+            </div>
+            <div class="landHead" id="resultsHead"><h2 id="resultsTitle">All classes &amp; events</h2><span id="resultsCount" role="status"></span></div>
+            <div class="ropes" id="activityGrid"></div>
+            <div class="myPanel myEmpty" id="activityEmpty" hidden></div>
+          </div>
+          @await Html.PartialAsync("~/Views/Shared/_Hills.cshtml")
+        </section>
+        <section class="deepLand">
+          <div class="myWrap deepInvite">
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <h2>Not sure what feels like you?</h2>
+                <p>Answer a few short questions and get up to three hobbies to try.</p>
+                <a class="hhBtn hhBtnLg isGold" href="@Url.Action("Flow", "Discovery")">Take the quiz</a>
+            }
+            else
+            {
+                <h2>There’s more inside.</h2>
+                <p>Members see every open class, event and training, and can book a seat. An account is free.</p>
+                <a class="hhBtn hhBtnLg isGold" href="@Url.Action("Signup", "Account")">Create a free account</a>
+                <a class="textLink" href="@Url.Action("Login", "Account")">Log in</a>
+            }
+          </div>
+        </section>
       </main>
       <div id="hhFooter"></div>
     </div>

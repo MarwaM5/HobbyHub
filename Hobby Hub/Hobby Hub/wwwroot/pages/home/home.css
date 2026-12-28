@@ -177,7 +177,9 @@ html[data-theme='dark'] .featPhoto { box-shadow: 0 0 34px rgb(255 205 115 / .5);
 .featType { align-self: start; padding: .4rem .95rem; border-radius: 999px; background: #fff3dc; font-weight: 600; font-size: .95rem; line-height: 1.2; color: var(--cabinDeep); }
 .featCardTitle { min-height: 2.5em; font-family: var(--fontDisplay); font-size: 1.4rem; font-weight: 600; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
 .featCardRow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.featCardMeta { font-size: 1.1rem; font-weight: 600; }
+.featCardWhen { font-weight: 600; }
+.featCardMeta { display: grid; font-size: 1.1rem; font-weight: 600; line-height: 1.35; }
+.featCardMeta small { font-size: .875rem; font-weight: 400; }
 .featCardView { padding: .6rem 1.5rem; border-radius: 999px; background: #f3c264; color: #3a2413; font-weight: 600; transition: background .25s; }
 .featCard:hover .featCardView { background: #ffd98c; }
 
@@ -312,8 +314,8 @@ html[data-theme='dark'] #nextChapter { background: radial-gradient(ellipse 60% 4
 .hhChapterCopy h2 { font-family: var(--fontDisplay); font-size: clamp(2.5rem, 5vw, 4.7rem); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; }
 .hhChapterCopy h2 span { display: block; font-style: italic; font-weight: 500; }
 .hhChapterCopy > p:not(.hhWorldEyebrow) { max-width: 31rem; margin: 1.4rem 0 2rem; font-size: 1.1rem; line-height: 1.75; }
-html[data-theme] #nextChapter .hhBtnPrimary { background: #36d6c4; color: #101426; }
-html[data-theme] #nextChapter .hhBtnPrimary:hover { background: #6fe6d8; }
+html[data-theme] #nextChapter .hhBtnPrimary { background: #f3c264; color: #3a2413; }
+html[data-theme] #nextChapter .hhBtnPrimary:hover { background: #ffd98c; }
 #nextChapter .hhHandwritten { margin-top: 1.5rem; color: #e9d3f5; }
 /* The night continues into the footer in both themes. */
 html[data-theme] body[data-page='home'] .hhFooter { --hhBg: #101426; --hhText: #e9e7f2; --hhMuted: #b9b5d3; --hhBorder: #38336a; --hhPrimary: #6fe6d8; --hhStitch: #f3c264; --hhSurface: #1f1b45; background: #101426; color: var(--hhText); }

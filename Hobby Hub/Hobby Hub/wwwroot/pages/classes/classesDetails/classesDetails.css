@@ -1,6 +1,5 @@
 /* classesDetails.css | One activity: the picture and words, then the plan. The price stays in view on wide screens. */
 .activity { display: grid; grid-template-columns: minmax(0, 1fr) 350px; grid-template-areas: 'picture price' 'words price' 'plan price' 'about price'; column-gap: 40px; align-items: start; }
-.activityNext { grid-column: 1 / -1; margin-top: 32px; }
 .activityPicture { grid-area: picture; overflow: hidden; aspect-ratio: 21 / 10; border-radius: 24px; background: color-mix(in srgb, var(--tone) 16%, var(--hhSurface)); }
 .activityPicture img { width: 100%; height: 100%; object-fit: cover; animation: pictureNear 14s ease-out both; }
 @keyframes pictureNear { from { scale: 1.12; } }
@@ -15,6 +14,29 @@
 .adEnroll { width: 100%; margin: 18px 0 14px; }
 .adCardNote { font-size: .875rem; line-height: 1.6; color: var(--hhMuted); }
 .adCardNote.adSuccessNote { font-size: 1rem; font-weight: 600; color: var(--hhSuccess); }
+.activityPrice h3 { margin: 22px 0 12px; padding-top: 18px; border-top: 1px solid var(--hhBorder); font-size: 1.0625rem; }
+.bookingSteps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.bookingSteps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; line-height: 1.5; counter-increment: step; }
+.bookingSteps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 14%, var(--hhSurface)); font-size: .875rem; font-weight: 600; color: var(--tone); }
+/* The booked seat */
+.bookedCloth { padding: 28px 28px 30px; box-shadow: 0 22px 34px -14px rgb(60 20 10 / .5); }
+.bookedCloth p { margin: 0; }
+.bookedCloth h2 { margin-top: 4px; font-size: 1.875rem; }
+.bookedLabel { font-weight: 600; color: #ffd98c; }
+.bookedWhen { display: flex; align-items: center; gap: 20px; margin: 18px 0 22px; padding: 14px 0; border-block: 2px dashed rgb(255 226 170 / .55); line-height: 1.5; overflow-wrap: anywhere; }
+.bookedWhen > span { display: grid; flex: none; justify-items: center; min-width: 58px; }
+[data-section] .bookedWhen small { font-size: 1rem; font-weight: 600; color: inherit; white-space: nowrap; }
+.bookedWhen b { font-family: var(--fontDisplay); font-size: 2.75rem; font-weight: 600; line-height: 1; }
+.bookedCloth .hhBtn { width: 100%; }
+.bookedCloth > p + .hhBtn { margin-top: 18px; }
+/* Saving the hobby of this class */
+.saveHobby { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 18px; }
+.saveHobby button { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 1.5px dashed var(--thread); border-radius: 999px; background: var(--hhSurface); font-weight: 600; color: var(--thread); }
+.saveHobby button:hover { background: color-mix(in srgb, var(--gold) 20%, var(--hhSurface)); }
+.saveHobby [aria-pressed='true'] { border-style: solid; }
+.saveHobby svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.saveHobby [aria-pressed='true'] svg { fill: currentColor; }
+.saveHobby small { font-size: .9375rem; color: var(--hhMuted); }
 .activityPlan { grid-area: plan; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; margin-top: 28px; padding: 28px; }
 .activityPlan > div { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-content: start; column-gap: 14px; }
 .activityPlan > div > svg { grid-row: 1 / 4; width: 24px; height: 24px; margin-top: 1px; fill: none; stroke: var(--tone); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -32,5 +54,8 @@
 @media (max-width: 991.98px) {
   .activity { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'picture' 'words' 'price' 'plan' 'about'; }
   .activityPrice { position: static; margin-top: 24px; }
+  /* The booked seat is the first thing to see on a phone */
+  .activity:has(.isBooked) { grid-template-areas: 'price' 'picture' 'words' 'plan' 'about'; }
+  .activityPrice.isBooked { margin: 0 0 28px; }
 }
 @media (max-width: 767.98px) { .activityPicture { aspect-ratio: 16 / 10; } .activityPlan { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px; } }

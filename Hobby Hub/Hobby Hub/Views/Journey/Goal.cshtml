@@ -47,7 +47,7 @@
             <section class="myPanel isPadded jdSessionPanel" id="goalSessionPanel" aria-label="Practice session"></section>
             <p id="goalSaveError" role="alert" hidden></p>
             <div class="journeyDetailGrid">
-              <section class="myPanel isPadded">
+              <section class="myPanel isPadded jdPath">
                 <div class="jdPanelHead"><h2>Milestones</h2><span class="myTag" id="goalMilestoneCount"></span></div>
                 <div id="goalMilestones" class="jdMilestones"></div>
                 <button type="button" class="hhBtn hhBtnOutline" id="editGoalPlan">Adjust remaining steps</button>
@@ -81,6 +81,7 @@
   </div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
+  <script src="/shared/js/stitch-picture.js"></script>
   <script src="/shared/js/journey.js"></script>
   <script src="/pages/journey/journeyGoal/sessionTimer.js"></script>
   <script src="/pages/journey/journeyGoal/journeyGoal.js"></script>
