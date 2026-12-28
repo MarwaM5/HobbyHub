@@ -18,8 +18,12 @@ public class MemberHobbyService(ApplicationDbContext database, PublishedActivity
             .SingleOrDefaultAsync(token);
         if (hobby is null) return null;
 
-        // The same list as the Classes page. Only classes with a free seat are shown here.
-        var published = await activities.GetBrowseAsync(true, token);
+        // The same list as the Classes page, without full classes and the ones this member already booked.
+        var booked = await database.Enrollments.AsNoTracking()
+            .Where(item => item.UserId == memberId && item.Status == "Confirmed")
+            .Select(item => item.ActivityId).ToListAsync(token);
+        var open = (await activities.GetBrowseAsync(true, token))
+            .Where(activity => activity.Seats > 0 && !booked.Contains(activity.Id)).ToList();
         var goal = await database.Goals.AsNoTracking()
             .Where(item => item.UserId == memberId && database.Hobbies.Any(row => row.HobbyId == item.HobbyId && row.Slug == hobby.Slug))
             .OrderByDescending(item => item.CreatedAt)
@@ -28,7 +32,9 @@ public class MemberHobbyService(ApplicationDbContext database, PublishedActivity
 
         return hobby with
         {
-            Activities = published.Where(activity => activity.HobbyId == hobby.Slug && activity.Seats > 0).ToList(),
+            Activities = open.Where(activity => activity.HobbyId == hobby.Slug).ToList(),
+            Similar = open.Where(activity => activity.HobbyId != hobby.Slug && activity.CategoryId == hobby.CategorySlug)
+                .Take(3).ToList(),
             Community = await communities.CardAsync(hobby.Slug, memberId, token),
             Goal = goal
         };

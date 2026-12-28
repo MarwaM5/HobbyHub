@@ -35,16 +35,28 @@
 
         <div class="myWrap myBody">
           <section class="myPanel myFind" aria-label="Search and filter activities">
-            <label class="mySearch">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.500 4.500"/></svg>
-              <input id="activitySearch" type="search" placeholder="Search classes or events" aria-label="Search classes or events">
-            </label>
-            <div class="myChips" id="categoryFilters" role="group" aria-label="Filter by category"></div>
-            <div class="moreFilters">
-              <div class="myChips" id="typeFilters" role="group" aria-label="Type"></div>
-              <div class="myChips" id="placeFilters" role="group" aria-label="Where"></div>
-              <div class="myChips"><button class="myChip" type="button" id="freeOnly" aria-pressed="false">Free only</button></div>
+            <div class="findLine">
+              <label class="mySearch">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.500 4.500"/></svg>
+                <input id="activitySearch" type="search" placeholder="Search classes or events" aria-label="Search classes or events">
+              </label>
+              <select id="typeFilter" aria-label="Type">
+                <option value="all">All types</option>
+                <option value="Class">Classes</option>
+                <option value="Event">Events</option>
+                <option value="Training">Training</option>
+              </select>
+              <select id="placeFilter" aria-label="Where">
+                <option value="all">Anywhere</option>
+                <option value="person">In person</option>
+                <option value="online">Online</option>
+              </select>
+              <select id="priceFilter" aria-label="Price">
+                <option value="all">Any price</option>
+                <option value="free">Free</option>
+              </select>
             </div>
+            <div class="myChips" id="categoryFilters" role="group" aria-label="Filter by category"></div>
           </section>
         </div>
 
@@ -55,8 +67,8 @@
               <p><strong id="onlyHobbyName"></strong><span>This filter came from the page you were on.</span></p>
               <button class="hhBtn isGold" id="allHobbies" type="button">Show all hobbies</button>
             </div>
-            <div class="landHead" id="resultsHead"><h2 id="resultsTitle">All classes &amp; events</h2><span id="resultsCount" role="status"></span></div>
-            <div class="ropes" id="activityGrid"></div>
+            <div class="landHead" id="resultsHead"><h2 id="resultsTitle">All classes &amp; events</h2><p><span id="resultsCount" role="status"></span><button class="textLink" id="clearFilters" type="button" hidden>Clear all filters</button></p></div>
+            <div class="stalls" id="activityGrid"></div>
             <div class="myPanel myEmpty" id="activityEmpty" hidden></div>
           </div>
           @await Html.PartialAsync("~/Views/Shared/_Hills.cshtml")

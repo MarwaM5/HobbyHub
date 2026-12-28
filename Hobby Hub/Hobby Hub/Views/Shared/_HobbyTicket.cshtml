@@ -10,7 +10,9 @@
     var delivery = booking?.Delivery ?? open?.Delivery;
     var place = delivery == "Online" ? "Online" : (booking is null ? open?.Venue : booking.VenueAddress) ?? "In person";
     var type = (booking?.Type ?? open?.Type ?? "").ToLowerInvariant();
-    var others = Model.Open.Count - (booking is null && open is not null ? 1 : 0);
+    // The gold button already opens the first open class, so the first hoop is about the others.
+    var others = booking is null ? Model.Open.Skip(1).ToList() : Model.Open;
+    var hobbyPage = Url.Action("Hobby", "Member", new { id = hobby.Slug });
     var titleId = $"ticket-{hobby.Slug}-title";
     string Day(string format) => AmmanTime.From(date!.Value).ToString(format, System.Globalization.CultureInfo.InvariantCulture);
 }
@@ -54,7 +56,18 @@
     </div>
   </div>
   <div class="hang">
-    <a href="@Url.Action("Browse", "Classes", new { hobby = hobby.Slug })"><span class="hoop"><span data-stitch="calendar"></span></span><strong>Classes &amp; events</strong><small>@(others == 0 ? "See what’s on" : booking is null ? $"{others} more open" : $"{others} open now")</small></a>
+    @if (others.Count > 1)
+    {
+        <a href="@Url.Action("Browse", "Classes", new { hobby = hobby.Slug })"><span class="hoop"><span data-stitch="calendar"></span></span><strong>Classes &amp; events</strong><small>@(booking is null ? $"{others.Count} more open" : $"{others.Count} open now")</small></a>
+    }
+    else if (others.Count == 1)
+    {
+        <a href="@Url.Action("Details", "Classes", new { id = others[0].Id })"><span class="hoop"><span data-stitch="calendar"></span></span><strong translate="no" dir="auto">@others[0].Title</strong><small>Open for booking</small></a>
+    }
+    else
+    {
+        <a href="@hobbyPage#firstStep"><span class="hoop"><span data-stitch="hands"></span></span><strong>Your first step</strong><small>What you need and how to begin</small></a>
+    }
     @if (hobby.HasCommunity)
     {
         <a href="@Url.Action("Feed", "Communities", new { id = hobby.Slug })"><span class="hoop"><span data-stitch="people"></span></span><strong>Community</strong>
@@ -71,7 +84,7 @@
     }
   </div>
   <div class="ticketMore">
-    <a class="textLink" href="@Url.Action("Hobby", "Member", new { id = hobby.Slug })">Open the hobby page</a>
+    <a class="textLink" href="@hobbyPage">Open the hobby page</a>
     @if (ViewData["CanRemove"] is true) { <button class="textLink" type="button" data-remove-hobby="@hobby.Slug">Remove from my hobbies</button> }
   </div>
   <p class="ticketError" role="alert" hidden></p>

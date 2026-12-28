@@ -12,29 +12,29 @@
  const TYPES={all:"All types",Class:"Classes",Event:"Events",Training:"Training"};
  const PLACES={all:"Anywhere",person:"In person",online:"Online"};
  // Everything the visitor has chosen. The quiz, a hobby page or a ticket can open this page with one hobby.
- const nothingChosen={category:"all",type:"all",place:"all",free:false,search:"",hobby:null};
+ const nothingChosen={category:"all",type:"all",place:"all",price:"all",search:"",hobby:null};
  let chosen={...nothingChosen,hobby:new URLSearchParams(location.search).get("hobby")};
  const isOnline=a=>String(a.delivery||"").toLowerCase().startsWith("online");
  const categoryOf=id=>cats.find(c=>c.id===id);
  const hobbyOf=id=>cats.flatMap(c=>c.hobbies).find(h=>h.id===id);
  const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>';
 
- // The same cabin as Views/Shared/_Cabin.cshtml
+ // The same stall as Views/Shared/_Stall.cshtml
  function card(a){
   const spots=Math.max(0,Number(a.seats||0));
   const sessions=a.sessionCount ? a.sessionCount+(a.sessionCount===1?" session":" sessions") : "Schedule to be confirmed";
   const level=a.level==="AllLevels"?"All levels":a.level||"All levels";
-  return `<article class="cab ${spots===0?"isFull":""}" data-type="${escapeHtml(a.type)}" data-activity-id="${escapeHtml(a.id)}">
-   <span class="cabArm" aria-hidden="true"></span>
-   <div class="cabBody">
-    <div class="cabPicture"><img class="featCardCover" src="${escapeHtml(ActivityMedia.resolveCatalogCover(a))}" alt="" loading="lazy"><b>${spots===0?"Sold out":escapeHtml(a.type)}</b></div>
-    <div class="cabWords">
-     <p class="cabSmall" translate="no" dir="auto">${escapeHtml(a.organizer||"HobbyHub partner")}</p>
+  return `<article class="stall ${spots===0?"isFull":""}" data-type="${escapeHtml(a.type)}" data-activity-id="${escapeHtml(a.id)}">
+   <span class="stallRoof" aria-hidden="true"></span>
+   <div class="stallBody">
+    <div class="stallPicture"><img class="featCardCover" src="${escapeHtml(ActivityMedia.resolveCatalogCover(a))}" alt="" loading="lazy"><b>${spots===0?"Sold out":escapeHtml(a.type)}</b></div>
+    <div class="stallWords">
+     <p class="stallSmall" translate="no" dir="auto">${escapeHtml(a.organizer||"HobbyHub partner")}</p>
      <h3 translate="no" dir="auto">${escapeHtml(a.title)}</h3>
-     <p class="cabWhen">${icon}<span>${ActivityMedia.when(a.nextStartsAt)}</span></p>
-     <p class="cabSmall">${isOnline(a)?"Online":escapeHtml(a.venue||"In person")}</p>
-     <p class="cabSmall"><span>${escapeHtml(level)}</span> · <span>${sessions}</span></p>
-     <div class="cabFoot"><p><strong>${formatPrice(Number(a.priceJod||0))}</strong>${spots>0?`<span class="cabSmall ${spots<=3?"isFew":""}">${spots===1?"1 spot left":spots+" spots left"}</span>`:""}</p>
+     <p class="stallWhen">${icon}<span>${ActivityMedia.when(a.nextStartsAt)}</span></p>
+     <p class="stallSmall">${isOnline(a)?"Online":escapeHtml(a.venue||"In person")}</p>
+     <p class="stallSmall"><span>${escapeHtml(level)}</span> · <span>${sessions}</span></p>
+     <div class="stallFoot"><p><strong>${formatPrice(Number(a.priceJod||0))}</strong>${spots>0?`<span class="stallSmall ${spots<=3?"isFew":""}">${spots===1?"1 spot left":spots+" spots left"}</span>`:""}</p>
       <a class="hhBtn hhBtnOutline" href="${activityUrl(a.id)}" data-activity-id="${escapeHtml(a.id)}">View ${escapeHtml(a.type).toLowerCase()}</a></div>
     </div>
    </div>
@@ -57,7 +57,7 @@
    (filter.category==="all"||a.categoryId===filter.category) &&
    (filter.type==="all"||a.type===filter.type) &&
    (filter.place==="all"||isOnline(a)===(filter.place==="online")) &&
-   (!filter.free||Number(a.priceJod||0)===0) &&
+   (filter.price==="all"||Number(a.priceJod||0)===0) &&
    (!filter.hobby||a.hobbyId===filter.hobby) &&
    [a.title,a.organizer,a.type,a.description,a.hobbyName,a.categoryName].some(value=>String(value||"").toLowerCase().includes(words)));
  }
@@ -68,7 +68,7 @@
    chosen.category!=="all" && [categoryOf(chosen.category)?.name,{category:"all"}],
    chosen.type!=="all" && [TYPES[chosen.type],{type:"all"}],
    chosen.place!=="all" && [PLACES[chosen.place],{place:"all"}],
-   chosen.free && ["Free only",{free:false}],
+   chosen.price!=="all" && ["Free",{price:"all"}],
    chosen.search.trim() && ["“"+chosen.search.trim()+"”",{search:""}]
   ].filter(Boolean);
  }
@@ -106,12 +106,12 @@
   }
   ActivityMedia.bind(document);showIsland();
  }
- const chips=(key,names)=>Object.entries(names).map(([id,name])=>`<button class="myChip" type="button" data-filter="${key}" data-value="${escapeHtml(id)}" aria-pressed="${chosen[key]===id}">${escapeHtml(name)}</button>`).join("");
+ // The three lists beside the search
+ const lists={type:element("typeFilter"),place:element("placeFilter"),price:element("priceFilter")};
  function renderFilters(){
-  element("categoryFilters").innerHTML=chips("category",{all:"All",...Object.fromEntries(cats.map(c=>[c.id,c.name]))});
-  element("typeFilters").innerHTML=chips("type",TYPES);
-  element("placeFilters").innerHTML=chips("place",PLACES);
-  element("freeOnly").setAttribute("aria-pressed",chosen.free);
+  element("categoryFilters").innerHTML=[{id:"all",name:"All"},...cats].map(c=>`<button class="myChip" type="button" data-category="${escapeHtml(c.id)}" aria-pressed="${chosen.category===c.id}">${escapeHtml(c.name)}</button>`).join("");
+  for(const [name,list] of Object.entries(lists)){list.value=chosen[name];list.classList.toggle("isChosen",chosen[name]!=="all");}
+  element("clearFilters").hidden=!loggedIn||!activeFilters().length;
  }
  function change(values){
   chosen={...chosen,...values};
@@ -123,14 +123,14 @@
  find.hidden=!loggedIn;
  if(!loggedIn)element("classesLead").textContent="Open one to see all its details.";
  find.addEventListener("click",event=>{
-  const chip=event.target.closest("[data-filter]");
-  if(!chip)return;
-  const {filter,value}=chip.dataset;
+  const category=event.target.closest("[data-category]")?.dataset.category;
+  if(!category)return;
   // Another category means the member no longer wants only one hobby.
-  change(filter==="category"?{category:value,hobby:null}:{[filter]:value});
-  find.querySelector(`[data-filter="${filter}"][data-value="${CSS.escape(value)}"]`).focus();
+  change({category,hobby:null});
+  find.querySelector(`[data-category="${CSS.escape(category)}"]`).focus();
  });
- element("freeOnly").addEventListener("click",()=>change({free:!chosen.free}));
+ for(const [name,list] of Object.entries(lists))list.addEventListener("change",()=>change({[name]:list.value}));
+ element("clearFilters").addEventListener("click",()=>change(nothingChosen));
  element("allHobbies").addEventListener("click",()=>change({hobby:null}));
  search.addEventListener("input",()=>change({search:search.value}));
  box.addEventListener("click",event=>{

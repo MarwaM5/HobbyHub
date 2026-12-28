@@ -26,8 +26,8 @@
             <section class="land">
               <div class="myWrap">
                 <div class="landHead"><h2>You might also like</h2><a class="textLink" href="@Url.Action("Browse", "Classes")">See all classes &amp; events</a></div>
-                <div class="ropes isRow">
-                  @foreach (var other in similar) { @await Html.PartialAsync("~/Views/Shared/_Cabin.cshtml", other) }
+                <div class="stalls isRow">
+                  @foreach (var other in similar) { @await Html.PartialAsync("~/Views/Shared/_Stall.cshtml", other) }
                 </div>
               </div>
               @await Html.PartialAsync("~/Views/Shared/_Hills.cshtml")

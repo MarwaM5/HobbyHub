@@ -36,7 +36,7 @@
         ticket.Booking is { } booking ? booking.NextStartsAt is { } day ? $"Booked {Show(Amman(day), "dddd")}" : "Booked"
         : ticket.Open.Count > 0 ? $"{ticket.Open.Count} open now" : "Practice idea";
 
-    // "Open now for your hobbies": the nearest one of each hobby first, then a second one until the rope has three.
+    // "Open now for your hobbies": the nearest one of each hobby first, then a second one until there are three.
     var openNow = tickets.SelectMany(ticket => ticket.Open.Select((activity, place) => (activity, place)))
         .OrderBy(item => item.place).ThenBy(item => item.activity.NextStartsAt).Select(item => item.activity).Take(3).ToList();
     var quietHobby = tickets.FirstOrDefault(ticket => ticket.Open.Count == 0 && ticket.Booking is null)?.Hobby;
@@ -226,16 +226,16 @@
             @if (openNow.Count > 0)
             {
                 <div class="landHead"><h2 id="dashboardOpenTitle">Open now for your hobbies</h2><a class="textLink" href="@Url.Action("Browse", "Classes")">See all classes &amp; events</a></div>
-                <div class="ropes isRow" id="dashboardOpen">
-                  @foreach (var activity in openNow) { @await Html.PartialAsync("~/Views/Shared/_Cabin.cshtml", activity) }
+                <div class="stalls isRow" id="dashboardOpen">
+                  @foreach (var activity in openNow) { @await Html.PartialAsync("~/Views/Shared/_Stall.cshtml", activity) }
                   @if (quietHobby is not null && openNow.Count < 3)
                   {
-                      <article class="cab isNone">
-                        <span class="cabArm" aria-hidden="true"></span>
-                        <div class="cabNote">
+                      <article class="stall isNone">
+                        <span class="stallRoof" aria-hidden="true"></span>
+                        <div class="stallNote">
                           <img src="/animation/assets/home/fly-compass.webp" alt="">
                           <h3>@($"Nothing for {quietHobby.Name} yet")</h3>
-                          <p class="cabSmall">A new class will hang here. Until then, practise something small at home.</p>
+                          <p class="stallSmall">A new class will open here. Until then, practise something small at home.</p>
                           <a class="hhBtn hhBtnOutline" href="@Url.Action("IdeaGenerator", "Journey", new { hobby = quietHobby.Slug })">Get an idea</a>
                         </div>
                       </article>

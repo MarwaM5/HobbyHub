@@ -868,7 +868,7 @@ window.HobbyArabic = {
   "All my goals": "كل أهدافي",
   "Open now for your hobbies": "متاح الآن لهواياتك",
   "See all classes & events": "شاهد كل الدورات والفعاليات",
-  "A new class will hang here. Until then, practise something small at home.": "ستظهر الدورة الجديدة هنا. حتى ذلك الوقت، تدرّب على شيء صغير في البيت.",
+  "A new class will open here. Until then, practise something small at home.": "ستظهر الدورة الجديدة هنا. حتى ذلك الوقت، تدرّب على شيء صغير في البيت.",
   "From your communities": "من مجتمعاتك",
   "Find a class, an event or a training near you or online.": "ابحث عن دورة أو فعالية أو تدريب قريب منك أو عبر الإنترنت.",
   "Open one to see all its details.": "افتح واحدة لترى كل تفاصيلها.",
@@ -946,5 +946,13 @@ window.HobbyArabic = {
   "Try something close to it": "جرّب شيئًا قريبًا منها",
   "Find another hobby": "اكتشف هواية أخرى",
   "Take the quiz again": "أعد الاختبار",
-  "Hobby": "الهواية"
+  "Hobby": "الهواية",
+  "Any price": "أي سعر",
+  "Price": "السعر",
+  "Your first step": "خطوتك الأولى",
+  "What you need and how to begin": "ما تحتاجه وكيف تبدأ",
+  "See the open classes": "شاهد الدورات المفتوحة",
+  "See something close to it": "شاهد شيئًا قريبًا منها",
+  "Something close to it": "شيء قريب منها",
+  "Open your community": "افتح مجتمعك"
 };

@@ -8,6 +8,8 @@ public record MemberHobbyPageViewModel(string Slug, string Name, string Category
     string Definition, string StarterStep, string StartingRequirements)
 {
     public List<ActivityCardViewModel> Activities { get; init; } = [];
+    // Classes of the same category. The page shows them only when this hobby has none.
+    public List<ActivityCardViewModel> Similar { get; init; } = [];
     public CommunityCard? Community { get; init; }
     public MemberHobbyGoalViewModel? Goal { get; init; }
 }

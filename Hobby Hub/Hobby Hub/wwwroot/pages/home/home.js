@@ -109,53 +109,99 @@ function renderCabin(activity, index) {
       </div>`;
 }
 
-// الفلتر، وأزرار التحريك، ودخول الكبائن على الحبل
+// الكبائن بتمشي على الحبل لحالها، وبتوقف لما الماوس يكون عليها
 function startRopeWay(grid) {
-  const line = grid.querySelector(".ropeLine");
-  const moves = [...grid.querySelectorAll("[data-rope-move]")];
-  const direction = document.documentElement.dir === "rtl" ? -1 : 1;
+  const way = grid.querySelector(".ropeWay"), line = grid.querySelector(".ropeLine");
+  const stops = [...line.querySelectorAll(".featStop")];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const direction = document.documentElement.dir === "rtl" ? 1 : -1;     // بالعربي بتمشي لليمين
+  const speed = 45;                                                      // بكسل بالثانية
+  let shown = stops, gap = 0, circle = 0, moved = 0, push = 0, now = 0, last = 0;
+  let onScreen = false, resting = false, drag = null, dragged = false;
 
-  // الأزرار بتظهر بس إذا في كبائن برّا الشاشة
-  const showMoves = () => {
-    const hidden = line.scrollWidth - line.clientWidth, at = Math.abs(line.scrollLeft);
-    moves[0].hidden = at < 8;
-    moves[1].hidden = at > hidden - 8;
-  };
-  moves.forEach(button => button.addEventListener("click", () => {
-    const cabin = line.querySelector(".featStop:not([hidden])");
-    line.scrollBy({ left: direction * Number(button.dataset.ropeMove) * cabin.offsetWidth, behavior: "smooth" });
-  }));
-  line.addEventListener("scroll", showMoves, { passive: true });
-  new ResizeObserver(showMoves).observe(line);
+  // كل كبينة إلها مكان على دائرة أطول من الشاشة: بتطلع من طرف وبترجع من الطرف الثاني بدون ما تتكرر
+  function place() {
+    shown.forEach((stop, index) => {
+      const width = stop.offsetWidth;
+      const at = shown.length === 1 ? (line.clientWidth - width) / 2
+        : (((index * gap + moved) % circle) + circle) % circle - width;
+      stop.style.transform = `translateX(${direction === 1 ? line.clientWidth - width - at : at}px)`;
+    });
+  }
+  function measure() {
+    const width = shown[0].offsetWidth;
+    circle = Math.max(shown.length * width, line.clientWidth + width);
+    gap = circle / shown.length;
+    place();
+  }
+  function frame(time) {
+    const seconds = Math.min(time - last, 60) / 1000;
+    last = time;
+    if (!onScreen) return;
+    // السرعة بتنزل وبتطلع بهدوء، وكبسة السهم بتضيف مسافة كبينة
+    const wanted = resting || drag || calm.matches || shown.length === 1 ? 0 : speed;
+    now += (wanted - now) * Math.min(1, seconds * 7);
+    const step = calm.matches ? push : push * Math.min(1, seconds * 6);
+    push -= step;
+    moved -= now * seconds + step;
+    place();
+    requestAnimationFrame(frame);
+  }
+
+  grid.querySelectorAll("[data-rope-move]").forEach(button =>
+    button.addEventListener("click", () => push += Number(button.dataset.ropeMove) * gap));
+
+  way.addEventListener("pointerenter", event => resting = event.pointerType === "mouse");
+  way.addEventListener("pointerleave", () => resting = way.contains(document.activeElement) && document.activeElement.matches(":focus-visible"));
+  // بالكيبورد: الكبينة المختارة بتيجي لنص الشاشة وبتوقف
+  way.addEventListener("focusin", event => {
+    if (!event.target.matches(":focus-visible")) return;
+    resting = true;
+    const stop = event.target.closest(".featStop");
+    if (!stop || shown.length === 1) return;
+    line.scrollLeft = 0;
+    moved = (line.clientWidth + stop.offsetWidth) / 2 - shown.indexOf(stop) * gap;
+    push = 0;
+    place();
+  });
+  way.addEventListener("focusout", () => resting = way.matches(":hover"));
+
+  // سحب بالإصبع أو بالماوس
+  line.addEventListener("dragstart", event => event.preventDefault());
+  line.addEventListener("pointerdown", event => { drag = { x: event.clientX, from: moved }; dragged = false; push = 0; });
+  addEventListener("pointermove", event => {
+    if (!drag || shown.length === 1) return;
+    const distance = event.clientX - drag.x;
+    if (Math.abs(distance) > 8) dragged = true;
+    if (dragged) moved = drag.from - direction * distance;
+  });
+  ["pointerup", "pointercancel"].forEach(name => addEventListener(name, () => drag = null));
+  line.addEventListener("click", event => { if (dragged) event.preventDefault(); dragged = false; }, true);
 
   grid.querySelectorAll("[data-feat-filter]").forEach(button => button.addEventListener("click", () => {
     const chosen = button.dataset.featFilter;
     grid.querySelectorAll("[data-feat-filter]").forEach(other => other.setAttribute("aria-pressed", String(other === button)));
-    let place = 0;
-    grid.querySelectorAll(".featStop").forEach(stop => {
-      stop.hidden = chosen !== "All" && stop.dataset.featType !== chosen;
-      if (!stop.hidden) stop.style.setProperty("--place", place++);
-    });
-    line.scrollLeft = 0;
-    showMoves();
-    ride();
+    stops.forEach(stop => stop.hidden = chosen !== "All" && stop.dataset.featType !== chosen);
+    shown = stops.filter(stop => !stop.hidden);
+    start();
   }));
 
-  // الكبائن بتدخل ماشية على الحبل أول مرة بيوصل الزائر للقسم، وبعد كل فلتر
-  function ride() {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const rides = [...line.querySelectorAll(".featStop:not([hidden]) .featCard")].map((card, index) =>
-      card.animate([{ transform: `translateX(${direction * innerWidth}px)` }, { transform: "none" }],
-        { duration: 1300, delay: Math.min(index, 4) * 130, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" }));
-    Promise.allSettled(rides.map(ride => ride.finished)).then(showMoves);
+  // أول كبينة بتبدأ من طرف الشاشة، والأسهم بتظهر إذا في أكثر من كبينة
+  function start() {
+    measure();
+    moved = shown[0].offsetWidth * 1.15;
+    push = 0;
+    grid.querySelectorAll("[data-rope-move]").forEach(button => button.hidden = shown.length === 1);
+    place();
   }
-  let arrived = false;
+  start();
+  new ResizeObserver(measure).observe(line);
   new IntersectionObserver(([entry]) => {
-    grid.classList.toggle("isMoving", entry.isIntersecting);     // الكبائن بتتمايل بس وهي ظاهرة
-    if (!entry.isIntersecting || arrived) return;
-    arrived = true;
-    ride();
-  }, { threshold: 0.15 }).observe(line);
+    const arrived = entry.isIntersecting && !onScreen;
+    onScreen = entry.isIntersecting;                       // ما في حركة وهي برّا الشاشة
+    grid.classList.toggle("isMoving", onScreen);
+    if (arrived) { last = performance.now(); requestAnimationFrame(frame); }
+  }, { threshold: 0.05 }).observe(line);
 }
 
 // Bootstrap accordion: سؤال واحد مفتوح بكل مرة، والأول مفتوح من البداية
