@@ -9,14 +9,21 @@ namespace Hobby_Hub.Services.Catalog;
 public class PublishedActivityReadService(ApplicationDbContext database, ActivityPreviewClock clock, TimeProvider timeProvider)
 {
     public Task<List<FeaturedActivityViewModel>> GetFeaturedAsync(CancellationToken cancellationToken)
-        => (from activity in ListedAt(clock.UtcNow)
+    {
+        var now = clock.UtcNow;
+        var reserved = ActivitySeats.Reserved(database.Enrollments, DateTime.UtcNow);
+        return (from activity in ListedAt(now)
             join hobby in database.Hobbies on activity.HobbyId equals hobby.HobbyId
             where activity.IsHomepageFeatured && hobby.IsActive && hobby.Category.IsActive &&
                 database.Categories.Any(category => category.CategoryId == activity.CategoryId && category.IsActive)
             orderby activity.PublishAt descending, activity.ActivityId
             select new FeaturedActivityViewModel(activity.ActivityId, activity.Title, activity.ActivityType,
-                activity.TicketPriceFils / 1000m, hobby.HomeImagePath))
+                activity.TicketPriceFils / 1000m, hobby.HomeImagePath,
+                database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId && session.EndsAt > now)
+                    .Min(session => (DateTime?)session.StartsAt),
+                activity.Capacity - reserved.Count(enrollment => enrollment.ActivityId == activity.ActivityId)))
             .ToListAsync(cancellationToken);
+    }
 
     public Task<List<ActivityCardViewModel>> GetBrowseAsync(bool signedIn, CancellationToken cancellationToken)
     {
@@ -33,7 +40,10 @@ public class PublishedActivityReadService(ApplicationDbContext database, Activit
                     .Select(organizer => organizer.BusinessName).FirstOrDefault() ?? "HobbyHub",
                 activity.Level, activity.Delivery, activity.TicketPriceFils / 1000m,
                 activity.Capacity - reserved.Count(enrollment => enrollment.ActivityId == activity.ActivityId),
-                database.ActivitySessions.Count(session => session.ActivityId == activity.ActivityId)))
+                database.ActivitySessions.Count(session => session.ActivityId == activity.ActivityId),
+                database.ActivitySessions.Where(session => session.ActivityId == activity.ActivityId && session.EndsAt > now)
+                    .Min(session => (DateTime?)session.StartsAt),
+                activity.VenueAddress))
             .ToListAsync(cancellationToken);
     }
 

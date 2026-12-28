@@ -27,12 +27,13 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 
 <img src="docs/readme/tour.svg" alt="Animated tour of the member pages: quiz, suggestions, activity details, checkout, map, online session, community, goal, practice idea and dashboard" width="100%">
 
-- **Discover:** a 23-question quiz about real activities. Each suggestion comes with a reason and a small first step.
+- **Discover:** a 23-question quiz about real activities. Each suggestion comes with a reason. Choose one and see how to start: a class, the community or a small goal.
 - **Book:** in person or online. Your seat is held while you pay, so nobody takes it from under you.
 - **Get there:** see the exact place before you book, with directions in one click. No more "it is next to the bakery".
 - **Or stay home:** online classes have their own page. The Zoom button wakes up when the session starts.
-- **Belong:** every hobby has its own group. New messages appear by themselves, and photos stay inside the group.
-- **Grow:** set a goal, time your practice, and let AI plan one small project for the time you have.
+- **Belong:** every hobby has its own community. New messages appear by themselves, and photos stay inside it.
+- **Grow:** follow your goal along a red thread, one step at a time. Time your practice, or let AI plan one small project for the time you have.
+- **Come back:** every hobby you save becomes an island in your sky. Open it and get its ticket: your next class, your people and your goal.
 
 ## 📱 From morning to night, in two languages
 
@@ -48,7 +49,7 @@ You know that sentence, *"I should really find a hobby"*? **HobbyHub is what com
 
 | | Who | What they do here |
 |:-:|---|---|
-| 🙋 | **Member** | Takes the quiz, books activities, follows the map to class, joins groups, sets goals and practises |
+| 🙋 | **Member** | Takes the quiz, books activities, follows the map to class, joins communities, sets goals and practises |
 | 🎨 | **Organizer** | Submits activities with a pin on the map, answers the offer, writes to HobbyHub, tries prices in the fee calculator, follows bookings and payouts, prints invoices |
 | 🛡️ | **Admin** | Reviews and publishes activities, answers messages, pays organizers, edits hobbies and quiz questions, changes the site’s texts, colours and prices |
 
@@ -188,7 +189,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), S
    Update-Database
    ```
 
-4. From the solution folder (`HobbyHub/Hobby Hub`), create the admin account and the hobby groups:
+4. From the solution folder (`HobbyHub/Hobby Hub`), create the admin account and the hobby communities:
 
    ```powershell
    dotnet run --project "Hobby Hub/Hobby Hub.csproj" -- --seed-admin

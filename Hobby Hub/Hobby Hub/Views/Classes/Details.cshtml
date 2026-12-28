@@ -1,6 +1,9 @@
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @model Hobby_Hub.ViewModels.Catalog.ActivityDetailsViewModel?
-@{ Layout = null; }<!DOCTYPE html>
+@{
+    Layout = null;
+    var similar = ViewData["Similar"] as List<Hobby_Hub.ViewModels.Catalog.ActivityCardViewModel> ?? [];
+}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -16,13 +19,28 @@
   <div class="hhUserApp">
     <div class="hhUserMain">
       <div id="hhUserHeaderSlot"></div>
-      <main data-section="classes"><div class="myWrap myBody isAfterBar" id="activityDetails"><p>Finding your experience…</p></div></main>
+      <main data-section="classes">
+        <div class="myWrap myBody isAfterBar" id="activityDetails" data-hobby-saved="@(ViewData["HobbySaved"] is bool saved ? saved ? "yes" : "no" : null)"><p>Finding your experience…</p></div>
+        @if (similar.Count > 0)
+        {
+            <section class="land">
+              <div class="myWrap">
+                <div class="landHead"><h2>You might also like</h2><a class="textLink" href="@Url.Action("Browse", "Classes")">See all classes &amp; events</a></div>
+                <div class="stalls isRow">
+                  @foreach (var other in similar) { @await Html.PartialAsync("~/Views/Shared/_Stall.cshtml", other) }
+                </div>
+              </div>
+              @await Html.PartialAsync("~/Views/Shared/_Hills.cshtml")
+            </section>
+        }
+      </main>
       <div id="hhFooter"></div>
     </div>
   </div>
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/activity-media.js"></script>
+  <script src="/shared/js/stitch-picture.js"></script>
   @if (ViewData["DatabaseActivity"] is true)
   {
       <script type="application/json" id="databaseActivity">@Json.Serialize(Model)</script>

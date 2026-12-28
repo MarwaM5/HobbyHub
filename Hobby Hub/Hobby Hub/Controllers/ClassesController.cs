@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Hobby_Hub.Models;
 using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Catalog;
+using Hobby_Hub.Services.Discovery;
 using Hobby_Hub.Services.Payments;
 using Hobby_Hub.ViewModels.Site;
 using Hobby_Hub.ViewModels.Catalog;
@@ -25,7 +26,8 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(string? id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Details(string? id, [FromServices] DiscoverySavedHobbies savedHobbies,
+        CancellationToken cancellationToken)
     {
         // Existing demo enrollments still link here by their original IDs.
         if (!int.TryParse(id, out var activityId))
@@ -34,11 +36,26 @@ public class ClassesController(PublishedActivityReadService activities, CatalogR
         }
 
         ViewData["DatabaseActivity"] = true;
+        var accountId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         ActivityDetailsViewModel? activity;
         try
         {
-            activity = await activities.GetDetailsAsync(activityId,
-                User.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken);
+            activity = await activities.GetDetailsAsync(activityId, accountId, cancellationToken);
+            if (activity is not null)
+            {
+                // "You might also like": the same hobby first, then the same category.
+                var published = await activities.GetBrowseAsync(accountId is not null, cancellationToken);
+                ViewData["Similar"] = published
+                    .Where(other => other.Id != activity.Id && other.Seats > 0 &&
+                        (other.HobbyId == activity.HobbyId || other.CategoryId == activity.CategoryId))
+                    .OrderByDescending(other => other.HobbyId == activity.HobbyId).ThenBy(other => other.NextStartsAt)
+                    .Take(3).ToList();
+            }
+            if (activity is not null && accountId is not null && User.IsInRole(AccountRoles.User))
+            {
+                var saved = await savedHobbies.GetSavedSlugsAsync(accountId, cancellationToken);
+                ViewData["HobbySaved"] = saved.Contains(activity.HobbyId);
+            }
         }
         catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
         {

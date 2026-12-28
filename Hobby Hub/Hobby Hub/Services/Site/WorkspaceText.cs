@@ -51,7 +51,7 @@ public static class WorkspaceText
             "AwaitingReply" when !row.OfferSent => admin ? "Send the offer" : "HobbyHub is preparing your offer",
             "AwaitingReply" => admin ? "Waiting for the organizer’s reply" : "Reply to your offer",
             "AwaitingFees" => admin ? "Waiting for the publishing fee" : "Pay the publishing fee",
-            _ => admin ? "Publish the activity" : "HobbyHub is getting it ready to publish"
+            _ => admin ? "Publish it now" : "HobbyHub is getting it ready to publish"
         };
     }
 

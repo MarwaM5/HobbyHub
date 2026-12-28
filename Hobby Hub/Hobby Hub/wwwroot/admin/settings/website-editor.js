@@ -7,7 +7,7 @@
   if (!settings) return;
   const isColours = tab === 'colours';
 
-  const PAGES = [['home', 'Home'], ['about', 'About'], ['hobbyDiscovery', 'Discover'], ['classes', 'Classes'], ['communities', 'Groups'],
+  const PAGES = [['home', 'Home'], ['about', 'About'], ['hobbyDiscovery', 'Discover'], ['classes', 'Classes'], ['communities', 'Communities'],
     ['journey', 'Journey'], ['ai', 'AI ideas'], ['contact', 'Contact'], ['privacy', 'Privacy'], ['terms', 'Terms']];
   const ADDRESS = { home: '/', about: '/About', hobbyDiscovery: '/Discover', classes: '/Classes', communities: '/Communities',
     journey: '/Journey', ai: '/Ideas', contact: '/Contact', privacy: '/Privacy', terms: '/Terms' };

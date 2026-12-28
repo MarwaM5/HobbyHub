@@ -41,7 +41,7 @@ function renderNavbar(active = null) {
   const session = document.getElementById("accountSession")?.dataset;
   const dashboardRoute = session?.isAdmin === "true" ? "adminDashboard" :
     session?.isOrganizer === "true" ? "organizerDashboard" : "dashboard";
-  const links = [["discover", "Discover"], ["classes", "Classes"], ["groupsIntro", "Groups"], ["journey", "Journey"], ["ai", "AI"]];
+  const links = [["discover", "Discover"], ["classes", "Classes"], ["groupsIntro", "Communities"], ["journey", "Journey"], ["ai", "AI"]];
   const memberRoutes = { discover: "discoveryFlow", classes: "classesBrowse", groupsIntro: "groups", journey: "journeyApp", ai: "aiApp" };
   const pills = links.map(([key, label]) => `
         <li class="nav-item">
@@ -86,7 +86,7 @@ function renderFooter(memberApp = false) {
     return `<footer class="hhFooter"><div class="hhContainer">
       <div class="row gy-4">
         <div class="col-12 col-lg-4">${renderLogo("hhLogoFooter")}</div>
-        ${renderFooterColumn("Organizer workspace", [["New activity", buildUrl("partner")], ["Profile", "/organizer/profile"]])}
+        ${renderFooterColumn("Organizer workspace", [["Add a class or event", buildUrl("partner")], ["Profile", "/organizer/profile"]])}
         ${renderFooterColumn("Support", [["Contact Us", buildUrl("contact")]])}
       </div>
     </div></footer>`;
@@ -229,9 +229,9 @@ function renderUserHeader(options = {}) {
     ["dashboard", "Dashboard", "dashboard", "Dashboard", "Home"],
     ["discover", "Discover", "discoveryFlow", "Discover"],
     ["classesBrowse", "Classes", "classesBrowse", "Classes"],
-    ["groups", "Groups", "groups", "Groups"],
+    ["groups", "Communities", "groups", "Groups"],
     ["journeyApp", "Journey", "journeyApp", "Journey"],
-    ["aiApp", "AI", "aiApp", "Ai", arabic ? "أفكار" : ""]
+    ["aiApp", "AI ideas", "aiApp", "Ai", arabic ? "أفكار" : "Ideas"]
   ];
   return `
     <header class="hhUserHeader">

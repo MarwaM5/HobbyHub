@@ -3,9 +3,9 @@ namespace Hobby_Hub.ViewModels.Site;
 // One activity with the stage it has reached. The administrator and the organizer see the same stages.
 public record WorkspaceActivityRow(int RequestId, int ActivityId, string Title, string Organizer, string HobbySlug,
     string ReviewStatus, bool OfferSent, DateTime? OfferStartsAt, long FeeFils, int Capacity, int Booked, long PriceFils,
-    DateTime? FirstSession, DateTime? LastSession, DateTime SubmittedAt, bool OrganizerDeclined)
+    DateTime? FirstSession, DateTime? LastSession, DateTime SubmittedAt, bool OrganizerDeclined, string Type)
 {
-    public static readonly string[] StageNames = ["Under review", "Offer", "Publishing fee", "Ready to publish", "Live"];
+    public static readonly string[] StageNames = ["Under review", "Offer", "Publishing fee", "Ready to publish", "Published"];
 
     // An offer that was only prepared is still with HobbyHub. A declined request has no stage.
     public int? Stage => ReviewStatus switch

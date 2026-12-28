@@ -24,6 +24,7 @@
   <title>My Profile — HobbyHub</title>
   <meta name="description" content="Manage your HobbyHub profile, hobbies and bookings.">
   @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+  <link rel="stylesheet" href="/shared/css/hobby-ticket.css">
   <link rel="stylesheet" href="/pages/profile/profile.css">
 </head>
 <body data-page="profile" data-root="/" data-member-name="@Model.Name" data-member-email="@Model.Email">
@@ -183,14 +184,17 @@
                     <div>
                       <h3>@hobby.Name</h3>
                       <p>@hobby.Category</p>
-                      @if (hobby.HasCommunity)
-                      {
-                          <a href="@Url.Action("Feed", "Communities", new { id = hobby.Slug })">Open community</a>
-                      }
+                      <a href="@Url.Action("Hobby", "Member", new { id = hobby.Slug })" data-open-ticket="@hobby.Slug">See classes and next steps</a>
                     </div>
                   </article>
               }
+              @if (Model.Hobbies.Count > 0)
+              {
+                  <a class="pfFind" href="@Url.Action("Flow", "Discovery")"><span class="hoop"><span data-stitch="search"></span></span><strong>Find another hobby</strong><small>Take the quiz again</small></a>
+              }
             </div>
+            @{ var canRemove = new ViewDataDictionary(ViewData) { ["CanRemove"] = true }; }
+            @foreach (var hobby in Model.Hobbies) { @await Html.PartialAsync("~/Views/Shared/_HobbyTicket.cshtml", Model.Ticket(hobby), canRemove) }
           </section>
         </div>
       </main>
@@ -200,6 +204,8 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/living-sky.js"></script>
+  <script src="/shared/js/stitch-picture.js"></script>
+  <script src="/shared/js/hobby-ticket.js"></script>
   <script src="/pages/profile/profile.js"></script>
   <i id="pageReady" hidden></i>
 </body>

@@ -83,7 +83,7 @@ public class NotificationsController(ApplicationDbContext database) : Controller
             await AddAsync(from request in database.ActivityRequests
                 join activity in database.Activities on request.ActivityId equals activity.ActivityId
                 select new NotificationEntry { Id = request.RequestId, At = request.SubmittedAt,
-                    Title = "New activity request", Detail = activity.Title, Url = AdminRequest + request.RequestId });
+                    Title = "New class or event request", Detail = activity.Title, Url = AdminRequest + request.RequestId });
             await AddAsync(from offer in database.ActivityOffers
                 join request in database.ActivityRequests on offer.RequestId equals request.RequestId
                 join activity in database.Activities on request.ActivityId equals activity.ActivityId
@@ -166,7 +166,7 @@ public class NotificationsController(ApplicationDbContext database) : Controller
             await AddAsync(from row in requests
                 where row.activity.Status == "Published" && row.activity.PublishedAt != null
                 select new NotificationEntry { Id = row.request.RequestId, At = row.activity.PublishedAt!.Value,
-                    Title = "Your activity is approved", Detail = row.activity.Title,
+                    Title = "Your class or event is published", Detail = row.activity.Title,
                     Url = "/organizer/activities/" + row.request.RequestId });
             await AddAsync(from row in requests
                 join enrollment in database.Enrollments on row.activity.ActivityId equals enrollment.ActivityId

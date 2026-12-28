@@ -17,16 +17,16 @@
     <section class="myPanel isPadded s12"><dl class="facts">
         <div><dt>Members paid</dt><dd><b>@WorkspaceText.Money(gross)</b><span>@(bookings == 1 ? "1 paid booking" : $"{bookings} paid bookings")</span></dd></div>
         <div><dt>HobbyHub keeps</dt><dd><b>@WorkspaceText.Money(Model.Proceeds.Sum(item => item.CommissionFils))</b><span>from the paid bookings</span></dd></div>
-        <div><dt>Paid to you</dt><dd><b>@WorkspaceText.Money(paid.Sum(item => item.ShareFils))</b><span>@(paid.Count == 1 ? "1 activity" : $"{paid.Count} activities")</span></dd></div>
+        <div><dt>Paid to you</dt><dd><b>@WorkspaceText.Money(paid.Sum(item => item.ShareFils))</b><span>already paid</span></dd></div>
         <div><dt>On the way to you</dt><dd><b>@WorkspaceText.Money(coming)</b><span>after the last session</span></dd></div>
     </dl></section>
     <section class="myPanel s12" id="booking-proceeds">
-        <div class="panelHead isTop"><div><h2>Your earnings</h2><p>What HobbyHub pays you. Each activity is paid once, after its last session.</p></div></div>
+        <div class="panelHead isTop"><div><h2>Your earnings</h2><p>What HobbyHub pays you. Each class or event is paid once, after its last session.</p></div></div>
         @if (Model.Proceeds.Count == 0) { <div class="myEmpty"><h2>No paid bookings yet</h2><p>Your earnings appear here after the first one.</p></div> }
         else
         {
         <div class="rows" style="--middle:3">
-        @await Html.PartialAsync("~/Views/Shared/Workspace/_Titles.cshtml", new[] { "Activity", "Members paid", "HobbyHub keeps", "You get", "Status", "Action" })
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Titles.cshtml", new[] { "Class or event", "Members paid", "HobbyHub keeps", "You get", "Status", "Action" })
         @foreach (var item in Model.Proceeds)
         {
             var row = Model.Activities[item.ActivityId];
@@ -45,12 +45,12 @@
         }
     </section>
     <section class="myPanel s12">
-        <div class="panelHead isTop"><div><h2>Publishing fees</h2><p>What you pay HobbyHub to publish an activity. Paid once, before it goes live.</p></div><a class="hhBtn isSoft" href="/organizer/fees">How fees work</a></div>
+        <div class="panelHead isTop"><div><h2>Publishing fees</h2><p>What you pay HobbyHub to publish a class or event. Paid once, before it is published.</p></div><a class="hhBtn isSoft" href="/organizer/fees">How fees work</a></div>
         @if (Model.Invoices.Count == 0) { <div class="myEmpty"><h2>No publishing fees yet</h2><p>A bill appears here after you accept an offer that has a fee.</p></div> }
         else
         {
         <div class="rows" style="--middle:2">
-        @await Html.PartialAsync("~/Views/Shared/Workspace/_Titles.cshtml", new[] { "Activity", "Date", "You pay HobbyHub", "Status", "Action" })
+        @await Html.PartialAsync("~/Views/Shared/Workspace/_Titles.cshtml", new[] { "Class or event", "Date", "You pay HobbyHub", "Status", "Action" })
         @foreach (var bill in Model.Invoices)
         {
             <div class="item">

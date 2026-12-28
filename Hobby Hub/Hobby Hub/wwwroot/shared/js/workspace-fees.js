@@ -43,7 +43,7 @@ const Fees = (() => {
     if (!sum.known) return '<p class="said">Enter the ticket price above to see your amounts.</p>';
     if (sum.hours <= 0) return `<p class="said isWrong">${icon('warn')}<span>Fix the dates above to see your fee.</span></p>`;
     const line = (name, rate, amount) => `<div><dt>${name}<small>${sum.period} × ${fils(rate)} a day</small></dt><dd>${fils(amount)}</dd></div>`;
-    return `<dl class="ledger">${sum.price ? '' : line('Shown on the Activities page', rates.freeListingDailyFils, sum.listing)}
+    return `<dl class="ledger">${sum.price ? '' : line('Shown on the Classes page', rates.freeListingDailyFils, sum.listing)}
       ${plan.featured ? line('Shown on the homepage', rates.homepageDailyFils, sum.homepage) : ''}
       <div class="total"><dt>Publishing fee, paid once<small>${sum.total ? 'Part of a day is charged by the hour. HobbyHub confirms the final amount in your offer.'
         : 'A paid activity without the homepage has nothing to pay before it goes live.'}</small></dt><dd>${fils(sum.total)}</dd></div></dl>`;

@@ -1,0 +1,95 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model Hobby_Hub.ViewModels.Accounts.MemberHobbyPageViewModel
+@{
+    Layout = null;
+    var picture = $"/animation/assets/hobbies/{Model.Slug.ToLowerInvariant()}.webp";
+    const string spare = "this.onerror=null;this.src='/animation/assets/featured-pottery.jpg'";
+    var classesUrl = Url.Action("Browse", "Classes", new { hobby = Model.Slug });
+    var hasClasses = Model.Activities.Count > 0;
+    var shown = hasClasses ? Model.Activities.Take(3).ToList() : Model.Similar;
+}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@Model.Name — HobbyHub</title>
+  @await Html.PartialAsync("~/Views/Shared/_MemberHead.cshtml")
+  <link rel="stylesheet" href="/pages/hobby/hobby.css">
+</head>
+<body data-page="hobby" data-root="/">
+  @await Html.PartialAsync("~/Views/Shared/_LogoutForm.cshtml")
+  <div id="hhNavbar"></div>
+  <div class="hhUserApp">
+    <div class="hhUserMain">
+      <div id="hhUserHeaderSlot"></div>
+      <main data-section="classes">
+        <section class="mySky isPage">
+          <div class="mySkyPicture" aria-hidden="true"></div>
+          <div class="myWrap mySkyInner">
+            <div class="mySkyWords">
+              <a class="myBack" href="@Url.Action("Dashboard", "Member")"><i aria-hidden="true">←</i><span>Back to my dashboard</span></a>
+              <h1>@Model.Name</h1>
+              <p>@Model.Definition</p>
+            </div>
+            <span class="arch hobbyArch"><img src="@picture" alt="" onerror="@spare"></span>
+          </div>
+          <canvas class="mySkyLife" aria-hidden="true"></canvas>
+        </section>
+
+        <div class="myWrap myBody">
+          <section class="cloth hobbyStart" id="firstStep" data-cloth="@Model.CategorySlug" aria-labelledby="firstStepTitle">
+            <div>
+              <h2 id="firstStepTitle">Your first step</h2>
+              <p class="hobbyStep">@Model.StarterStep</p>
+              <p><strong>What you may need:</strong> <span>@Model.StartingRequirements</span></p>
+            </div>
+            <a class="hhBtn hhBtnLg isGold" href="@Url.Action("IdeaGenerator", "Journey", new { hobby = Model.Slug })">Get a practice idea</a>
+          </section>
+          <div class="hang hobbyWays">
+            @if (shown.Count > 0)
+            {
+                <a href="#hobbyClasses"><span class="hoop"><span data-stitch="calendar"></span></span><strong>Learn with a teacher</strong><small>@(hasClasses ? "See the open classes" : "See something close to it")</small></a>
+            }
+            @if (Model.Community is { } community)
+            {
+                <a href="@Url.Action("Feed", "Communities", new { id = Model.Slug })"><span class="hoop"><span data-stitch="people"></span></span><strong>Meet people who like it</strong><small>@(community.Joined ? "Open your community" : "Read posts, ask a question")</small></a>
+            }
+            @if (Model.Goal is { } goal)
+            {
+                <a href="@Url.Action("Goal", "Journey", new { id = goal.GoalId })"><span class="hoop"><span data-stitch="sprout"></span></span><strong translate="no" dir="auto">@goal.Title</strong><small>Continue your goal</small></a>
+            }
+            else
+            {
+                <a href="@Url.Action("NewGoal", "Journey", new { hobby = Model.Slug })"><span class="hoop"><span data-stitch="sprout"></span></span><strong>Set a goal</strong><small>Follow it in Journey</small></a>
+            }
+          </div>
+        </div>
+
+        @if (shown.Count > 0)
+        {
+            <section class="land" id="hobbyClasses" aria-labelledby="hobbyClassesTitle">
+              <div class="myWrap">
+                <div class="landHead">
+                  <h2 id="hobbyClassesTitle">@(hasClasses ? "Classes you can book" : "Something close to it")</h2>
+                  @if (hasClasses) { <a class="textLink" href="@classesUrl">See all</a> }
+                </div>
+                <div class="stalls isRow">
+                  @foreach (var activity in shown) { @await Html.PartialAsync("~/Views/Shared/_Stall.cshtml", activity) }
+                </div>
+              </div>
+              @await Html.PartialAsync("~/Views/Shared/_Hills.cshtml")
+            </section>
+        }
+      </main>
+      <div id="hhFooter"></div>
+    </div>
+  </div>
+  <div id="hhModals"></div>
+  @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
+  <script>mountSharedUi({ userApp: true, active: "dashboard", hideHeading: true });</script>
+  <script src="/shared/js/stitch-picture.js"></script>
+  <script src="/shared/js/living-sky.js"></script>
+  <script>StitchPicture.mount(document);</script>
+  <i id="pageReady" hidden></i>
+</body>
+</html>

@@ -15,14 +15,14 @@
     <div class="myWrap mySkyInner">
         <div class="mySkyWords">
             <h1>@WorkspaceText.Greeting(),<span>@Model.BusinessName</span></h1>
-            <p>@(yours.Count switch { 0 => "Nothing is waiting for you right now.", 1 => "One activity is waiting for your answer.", _ => $"{yours.Count} activities are waiting for your answer." })</p>
+            <p>@(yours.Count switch { 0 => "Nothing is waiting for you right now.", 1 => "One class or event is waiting for your answer.", _ => $"{yours.Count} classes and events are waiting for your answer." })</p>
             <div class="mySkyActions">
                 @if (yours.Count > 0)
                 {
                     <a class="hhBtn hhBtnPrimary" href="@Url(yours[0])">@WorkspaceText.NextStep(yours[0], false)</a>
-                    <a class="hhBtn isSoft onPhone" href="/organizer/activities/new">New activity</a>
+                    <a class="hhBtn isSoft onPhone" href="/organizer/activities/new">Add a class or event</a>
                 }
-                else { <a class="hhBtn hhBtnPrimary" href="/organizer/activities/new">New activity</a> }
+                else { <a class="hhBtn hhBtnPrimary" href="/organizer/activities/new">Add a class or event</a> }
             </div>
         </div>
         <div class="skyArt" aria-hidden="true"><img class="skyIsle" src="/animation/assets/home/island-creative.webp" alt=""></div>
@@ -48,7 +48,7 @@
         }
         @if (waiting > 0)
         {
-            <div class="quiet">@Html.Icon("wait")<span>@(waiting == 1 ? "HobbyHub is working on one of your activities." : $"HobbyHub is working on {waiting} of your activities.") We’ll notify you when it’s your turn.</span></div>
+            <div class="quiet">@Html.Icon("wait")<span>@(waiting == 1 ? "HobbyHub is working on one of your classes or events." : $"HobbyHub is working on {waiting} of your classes and events.") We’ll notify you when it’s your turn.</span></div>
         }
     </section>
     <section class="myPanel isPadded s5">
@@ -69,8 +69,8 @@
     </section>
     <section class="myPanel isPadded s12">
         <div class="panelHead">
-            <div><h2>Where your activities are</h2><p>A ringed picture is waiting for you. Select any picture to open it.</p></div>
-            <a class="hhBtn isSoft" href="/organizer/activities">All activities</a>
+            <div><h2>Your requests, step by step</h2><p>A red ring means it needs you. Select a picture to open it.</p></div>
+            <a class="hhBtn isSoft" href="/organizer/activities">See all</a>
         </div>
         @await Html.PartialAsync("~/Views/Shared/Workspace/_Road.cshtml", Model.Activities)
     </section>
@@ -81,7 +81,7 @@
     <section class="myPanel isPadded s7"><div class="panelHead"><h2 id="chartTitle"></h2></div><div id="chart"></div></section>
     <section class="myPanel isPadded s5">
         <div class="panelHead"><div><h2>Seats</h2><p>Each square is one seat.</p></div></div>
-        @if (live.Count == 0) { <p class="myMuted">Your live activities and their seats appear here.</p> }
+        @if (live.Count == 0) { <p class="myMuted">Your published classes and events and their seats appear here.</p> }
         <ul class="fill">
             @foreach (var row in live.Take(5))
             {

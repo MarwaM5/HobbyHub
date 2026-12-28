@@ -1,5 +1,6 @@
 /* hobby-machine-form.js | Connects the log in and sign up forms to the hobby machine.
-   login.js, signup.js and the server still check everything. This file only watches the fields and tells the machine.
+   login.js, signup.js and the server still check everything. This file watches the fields, sends the form
+   and tells the machine what the server answered.
    On log in it looks at how long the password is, never at what it says. */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
@@ -167,17 +168,56 @@ document.addEventListener('DOMContentLoaded', () => {
     field('Terms')?.addEventListener('change', () => field('Terms').checked && onSound('wood', 1.7));
   }
 
-  /* ---------- Sending: the ball takes the photograph, then the form goes to the server as always ---------- */
+  /* ---------- Sending: the server answers first. The ball takes the photograph only when the answer is yes ---------- */
+  // Returns the next page after a yes, or null after a no. The mistakes are then shown on this page.
+  async function askServer() {
+    // After sign up the next page shows a message once, so it is not opened here. It is the same address again.
+    const response = await fetch(form.action, { method: 'POST', body: new FormData(form), redirect: signup ? 'manual' : 'follow' });
+    if (response.type === 'opaqueredirect') return form.querySelector('[name="RegisterAsOrganizer"]:checked').value === 'true' ? '/Account/Signup?registerAsOrganizer=true' : '/Account/Signup';
+    if (response.redirected) return response.url;
+    if (!response.ok) throw Error('No answer');
+    showMistakes(new DOMParser().parseFromString(await response.text(), 'text/html'));
+    return null;
+  }
+  function showMistakes(answer) {
+    for (const place of form.querySelectorAll('.loginError, .signupError, #loginNotice, #signupAlert')) {
+      const said = answer.getElementById(place.id);
+      if (!said) continue;
+      place.textContent = said.textContent.trim();
+      place.hidden = said.hidden;
+      place.classList.toggle('isError', said.classList.contains('isError'));
+      const input = place.parentElement.querySelector('.loginInputWrap input, .signupInputWrap input');
+      if (!input || place.matches('#loginNotice, #signupAlert')) continue;
+      input.closest('.loginInputWrap, .signupInputWrap').classList.toggle('hasError', Boolean(place.textContent));
+      input.setAttribute('aria-invalid', String(Boolean(place.textContent)));
+    }
+  }
+  function refuse() {
+    sending = false;
+    form.classList.remove('isSending');
+    machine.refuse();
+    if (!signup) field('Password').value = '';
+    readFields();
+    written.Password();
+    (signup ? form.querySelector('[aria-invalid="true"]') : field('Password'))?.focus();
+  }
+
   let sending = false;
-  form?.addEventListener('submit', (event) => {
+  form?.addEventListener('submit', async (event) => {
     if (event.defaultPrevented) return;                   // login.js or signup.js found a mistake
     if (!machine || calm) return;                         // no machine: a normal form
     event.preventDefault();
     if (sending) return;
     sending = true;
-    let sent = false;
-    const send = () => { if (!sent) { sent = true; form.submit(); } };
     form.classList.add('isSending');
+    let nextPage = '';
+    if (field('Email')) {                                 // the new password pages send their form after the photograph
+      look('camera');
+      try { nextPage = await askServer(); } catch { form.submit(); return; }
+      if (nextPage === null) { refuse(); return; }
+    }
+    let sent = false;
+    const send = () => { if (!sent) { sent = true; if (nextPage) location.assign(nextPage); else form.submit(); } };
     caption = !field('Email') ? 'All set' : signup ? 'Nice to meet you' : 'Good to see you';
     // The photograph needs a moment to get its colours. Without a photograph the form does not wait longer than this.
     let photoIsOut = false;

@@ -21,6 +21,7 @@
           <section id="quizApp" class="myWrap mySkyWords quizShell" aria-live="polite"></section>
           <canvas class="mySkyLife" aria-hidden="true"></canvas>
         </div>
+        <section class="deepLand startWith" id="quizNextStep" aria-live="polite" hidden></section>
       </main>
       <div id="hhFooter"></div>
     </div>
@@ -28,6 +29,7 @@
   <div id="hhModals"></div>
   @await Html.PartialAsync("~/Views/Shared/_MemberScripts.cshtml")
   <script src="/shared/js/activity-media.js"></script>
+  <script src="/shared/js/stitch-picture.js"></script>
   <script src="/shared/js/discovery-data.js"></script>
   <script src="/shared/js/discovery-engine.js"></script>
   <script src="/shared/js/discovery-service.js"></script>

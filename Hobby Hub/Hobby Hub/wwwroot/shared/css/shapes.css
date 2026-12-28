@@ -1,0 +1,111 @@
+/* shapes.css | The shapes of the HobbyHub world on the inner pages. Each shape has one meaning:
+   cloth = your next step, stall = something you can book, arch = a community, hoop = another way to start. */
+:root { --gold: #f3c264; --cream: #fbf1de; --thread: #a82c35; --cloth: #8c2230; --land: #f9e9bf; --hillFar: #e3cc93; --hillMiddle: #7f9f7a; --hillTrees: #3f6b52; --hillHouses: #f5e6cb; --hillLights: #c0883f; --deep: #113a30; }
+html[data-theme='dark'] { --thread: #f0918c; --land: #3a2f6e; --hillFar: #2f2a62; --hillMiddle: #1c2c4c; --hillTrees: #101b33; --hillHouses: #3a3560; --hillLights: #ffcf73; --deep: #0c2a2e; }
+
+/* The colour of a category, the same as on the home page */
+[data-cloth='musicDance'] { --cloth: #47378c; }
+[data-cloth='outdoorAdventure'] { --cloth: #0d5f59; }
+[data-cloth='sportsFitness'] { --cloth: #a03e19; }
+[data-cloth='foodHome'] { --cloth: #80500a; }
+[data-cloth='gamesMind'] { --cloth: #2b3672; }
+
+/* ===== Cloth ===== */
+.cloth { position: relative; border-radius: 24px; background: repeating-linear-gradient(0deg, rgb(255 255 255 / .06) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(0 0 0 / .09) 0 1px, transparent 1px 3px), var(--cloth); color: var(--cream); }
+.cloth :is(h2, h3), .deepLand > .myWrap > .landHead h2, .deepInvite h2 { color: inherit; }
+.cloth::before { content: ''; position: absolute; inset: 8px; border: 1.5px dashed rgb(255 244 224 / .5); border-radius: 16px; pointer-events: none; }
+html .hhBtn.isGold { border-color: var(--gold); background: var(--gold); color: #3a2413; }
+html .hhBtn.isGold:hover { border-color: #ffd98c; background: #ffd98c; color: #3a2413; box-shadow: 0 8px 20px rgb(0 0 0 / .24); }
+.textLink { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; color: var(--hhPrimary); }
+:is(.cloth, .deepLand) .textLink { color: var(--gold); }
+
+/* ===== Hoop: the stitched picture inside comes from stitch-picture.js ===== */
+.hoop { position: relative; display: block; flex: none; width: 88px; height: 88px; padding: 6px; border-radius: 50%; background: conic-gradient(from 20deg, #b98a54, #e2bd85 12%, #c4935a 25%, #a97843 40%, #dcb47a 55%, #b98a54 70%, #e6c48f 84%, #b98a54); box-shadow: inset 0 0 0 1px rgb(70 40 15 / .35), 0 12px 20px -8px rgb(50 30 20 / .5); transition: transform .4s var(--ease); }
+.hoop::before { content: ''; position: absolute; left: 50%; top: -6px; width: 16px; height: 9px; border-radius: 3px; translate: -50% 0; background: linear-gradient(#f0d08a, #a87a2c); }
+.hoop > span { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: repeating-linear-gradient(0deg, rgb(120 85 40 / .09) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(120 85 40 / .11) 0 1px, transparent 1px 3px), #f7ecd6; box-shadow: inset 0 3px 9px rgb(70 40 15 / .35); }
+.hoop svg { display: block; width: 54%; height: auto; overflow: visible; }
+html[data-theme='dark'] .hoop { filter: brightness(.92); }
+:is(a, button):hover > .hoop { transform: rotate(-4deg) scale(1.05); }
+.stitch { fill: none; stroke: #8c2230; stroke-width: 2.1; stroke-linecap: round; }
+.stitchSecond { stroke: #c98a1b; }
+
+/* Hoops that hang under a cloth on a thread */
+.hang { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 10px; }
+.hang > * { display: grid; justify-items: center; align-content: start; text-align: center; line-height: 1.35; color: var(--hhText); }
+.hang > *::before { content: ''; height: 20px; border-inline-start: 3px dashed var(--thread); }
+.hang > *:nth-child(even)::before { height: 34px; }
+.hang strong { margin-top: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.hang small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .875rem; color: var(--hhText); }
+
+/* ===== Arch: limestone blocks around a picture ===== */
+.arch { position: relative; display: block; padding: 9px; aspect-ratio: 5 / 6; border-radius: 999px 999px 18px 18px; background: repeating-conic-gradient(from 4deg at 50% 46%, #d9c3a0 0 13deg, #a88f6d 13deg 13.7deg, #cdb58f 13.7deg 27deg, #a88f6d 27deg 27.7deg); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .18), 0 18px 30px -14px rgb(20 10 0 / .6); transition: box-shadow .6s; }
+.arch img { display: block; width: 100%; height: 100%; border-radius: 999px 999px 10px 10px; object-fit: cover; }
+a:hover > .arch { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .3), 0 0 60px 4px rgb(255 190 90 / .5); }
+
+/* ===== Land under the sky, and the deep cloth below it ===== */
+.land { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 300px; background: linear-gradient(var(--hhAppBg) 6%, var(--land) 78%); }
+.hills { position: absolute; z-index: -1; left: 0; bottom: -1px; width: 100%; height: 420px; }
+.hillFar { fill: var(--hillFar); } .hillMiddle { fill: var(--hillMiddle); } .hillTrees { fill: var(--hillTrees); } .hillHouses { fill: var(--hillHouses); } .hillLights { fill: var(--hillLights); } .hillNear { fill: var(--deep); }
+.deepLand { position: relative; margin-top: -1px; padding: 116px 0 72px; background: var(--deep); color: var(--cream); }
+.deepLand::before { content: ''; position: absolute; inset: 0 0 auto; height: 68px; background: linear-gradient(90deg, #f3c264, #fbe6c4 50%, #f3c264); opacity: .8; -webkit-mask: url('../assets/tatreez-band.svg') 50% 0 / 80px 68px repeat-x; mask: url('../assets/tatreez-band.svg') 50% 0 / 80px 68px repeat-x; }
+.deepLand h2 { margin: 0; font-family: var(--fontDisplay); font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 600; }
+.deepLand h2 em { font-weight: 500; color: var(--gold); }
+.deepInvite { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.deepInvite p { max-width: 50ch; margin: 0; font-size: 1.0625rem; }
+.landHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 14px; }
+.landHead h2 { margin: 0; font-family: var(--fontDisplay); font-size: 1.75rem; font-weight: 600; }
+/* The deep section meets the footer without a strip of the page between them */
+.hhUserMain:has(> main > :is(.land, .deepLand):last-child) > #hhFooter { margin-top: 0; }
+
+/* ===== Stalls: a class, an event or a training in the market. The till of the checkout stands under the same roof. ===== */
+.stalls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 32px; padding-inline: 8px; }
+.stall { --roof: #1f6b50; position: relative; display: flex; flex-direction: column; min-width: 0; }
+.stall[data-type='Event'] { --roof: #b04a31; }
+.stall[data-type='Training'] { --roof: #5d4aa8; }
+.stall.isNone { --roof: #a08c70; }
+.stall.isFull { --roof: #8b7f70; }
+/* Ten stripes, and every stripe ends in a round flap */
+.stallRoof { position: relative; z-index: 1; flex: none; height: 52px; margin: 0 -8px -20px; border-radius: 14px 14px 0 0; background: linear-gradient(rgb(255 255 255 / .22), transparent 45%, rgb(0 0 0 / .16)), repeating-linear-gradient(90deg, var(--roof) 0 10%, #fff3dc 10% 20%); filter: drop-shadow(0 7px 5px rgb(50 26 12 / .28));
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 15px) no-repeat, radial-gradient(50% 100% at 50% 0, #000 96%, transparent) 0 100% / 10% 16px repeat-x;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 15px) no-repeat, radial-gradient(50% 100% at 50% 0, #000 96%, transparent) 0 100% / 10% 16px repeat-x; transition: height .35s var(--ease), margin .35s var(--ease); }
+.stallBody { display: flex; flex: 1; flex-direction: column; border: 1px solid var(--hhBorder); border-bottom: 9px solid #a8713f; border-radius: 0 0 16px 16px; background: var(--hhSurface); box-shadow: 0 20px 26px -16px rgb(50 26 12 / .45); color: var(--hhText); }
+/* The roof opens a little when the pointer is on the stall */
+.stall:hover .stallRoof { height: 60px; margin-bottom: -28px; }
+.stallPicture { position: relative; overflow: hidden; aspect-ratio: 16 / 10; }
+.stallPicture img { width: 100%; height: 100%; object-fit: cover; transition: scale .8s var(--ease); }
+.stall:hover .stallPicture img { scale: 1.04; }
+.isFull .stallPicture img { filter: grayscale(.8); opacity: .7; }
+.stallPicture b { position: absolute; bottom: 12px; inset-inline-start: 14px; padding: 3px 13px; border-radius: 99px; background: var(--roof); font-size: .875rem; font-weight: 600; color: #fff; }
+.stallWords { display: flex; flex: 1; flex-direction: column; gap: 3px; padding: 16px 18px 18px; }
+.stallWords p { margin: 0; }
+/* A title in the other language still starts on the side of the page */
+.stallWords :is(h3, p) { text-align: left; }
+html[dir='rtl'] .stallWords :is(h3, p) { text-align: right; }
+.stallWords h3 { margin: 0; font-size: 1.3125rem; overflow-wrap: anywhere; }
+.stallSmall { font-size: .875rem; overflow-wrap: anywhere; color: var(--hhMuted); }
+.stallWhen { display: flex; align-items: center; gap: 8px; font-size: .9375rem; font-weight: 600; }
+.stallWords .stallWhen { margin-top: 6px; }
+.stallWhen svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stallFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 14px; }
+.stallFoot p { display: grid; line-height: 1.4; }
+.stallFoot strong { font-size: 1.125rem; }
+.isFew { font-weight: 600; color: var(--toneDiscover); }
+.stallFoot .hhBtn { flex: none; padding: 0 20px; }
+/* The whole stall opens the class */
+.stallFoot .hhBtn::after { content: ''; position: absolute; z-index: 2; inset: 0; border-radius: 14px 14px 16px 16px; }
+.stallFoot .hhBtn:hover { transform: none; }
+.stallNote { display: grid; flex: 1; align-content: center; justify-items: center; gap: 8px; padding: 40px 22px 26px; border: 1px solid var(--hhBorder); border-bottom: 9px solid #a8713f; border-radius: 0 0 16px 16px; background: var(--hhSurface); text-align: center; }
+.stallNote img { width: 118px; }
+.stallNote :is(h3, p) { margin: 0; }
+
+@media (max-width: 1099.98px) { .stalls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767.98px) {
+  .stalls { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  /* A short row that slides sideways */
+  .stalls.isRow { display: flex; gap: 28px; margin-inline: -16px; padding: 0 24px 34px; overflow-x: auto; scrollbar-width: none; }
+  .stalls.isRow > .stall { flex: 0 0 min(290px, 78vw); }
+  .land { padding-bottom: 200px; }
+  .hills { height: 270px; }
+  .deepLand { padding: 96px 0 56px; }
+}
+@media (prefers-reduced-motion: reduce) { .hoop, .stallRoof, .stallPicture img { transition: none; } }

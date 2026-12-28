@@ -1,0 +1,14 @@
+/* hobby.css | The page of one hobby. The cloth, the hoops, the arch and the stalls come from shapes.css. */
+.hobbyArch { justify-self: center; width: 270px; }
+.hobbyStart { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 40px; padding: 34px 40px; scroll-margin-top: 110px; }
+.hobbyStart > div { flex: 1 1 380px; }
+.hobbyStart h2 { margin: 0 0 8px; font-family: var(--fontDisplay); font-size: 1.75rem; font-weight: 600; }
+.hobbyStart p { max-width: 62ch; margin: 0; color: #f6e4d4; }
+.hobbyStart .hobbyStep { margin-bottom: 10px; font-size: 1.1875rem; line-height: 1.5; color: var(--cream); }
+.hobbyWays { max-width: 760px; margin-inline: auto; }
+#hobbyClasses { padding-top: 24px; scroll-margin-top: 90px; }
+@media (max-width: 767.98px) {
+  .hobbyArch { width: 190px; }
+  .hobbyStart { padding: 30px 26px; }
+  .hobbyStart .hhBtn { width: 100%; }
+}

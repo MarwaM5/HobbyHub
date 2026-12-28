@@ -18,6 +18,14 @@
     }
     return resolve(activity);
   }
+  // The first session in Amman time: Sat 2 Jan, 5:00 pm. AmmanTime.cs writes the same form.
+  function when(utc) {
+    if (!utc) return 'Date to be confirmed';
+    const date = new Date(utc.endsWith('Z') ? utc : utc + 'Z'), zone = { timeZone: 'Asia/Amman' };
+    const part = (options) => new Intl.DateTimeFormat('en-GB', { ...options, ...zone }).format(date);
+    const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', ...zone }).format(date);
+    return `${part({ weekday: 'short' })} ${part({ day: 'numeric' })} ${part({ month: 'short' }).slice(0, 3)}, ${time.replace(/\s/g, ' ').toLowerCase()}`;
+  }
   function bind(scope) {
     scope.querySelectorAll('.featCardCover').forEach((image) => {
       if (image.dataset.coverBound) return;
@@ -32,5 +40,5 @@
       });
     });
   }
-  window.ActivityMedia = { resolve, resolveCatalogCover, bind, fallback };
+  window.ActivityMedia = { when, resolve, resolveCatalogCover, bind, fallback };
 })();

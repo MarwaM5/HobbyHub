@@ -19,6 +19,8 @@
   const spots = (n) => n === 0 ? 'لا توجد مقاعد متبقية' : count(n, 'مقعد واحد متبقٍ', 'مقعدان متبقيان', 'مقاعد متبقية', 'مقعدًا متبقيًا');
   const sessions = (n) => count(n, 'جلسة واحدة', 'جلستان', 'جلسات', 'جلسة');
 
+  const minutes = (n) => count(n, 'دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة');
+
   const NEXT = { class: 'دورتك القادمة', event: 'فعاليتك القادمة', training: 'تدريبك القادم' };
   const VIEW = { class: 'عرض الدورة', event: 'عرض الفعالية', training: 'عرض التدريب' };
 
@@ -30,8 +32,8 @@
     [/^(◷ )?(\d+) sessions?$/, (m) => (m[1] || '') + sessions(+m[2])],
     [/^(\d+) min each$/, (m) => `${m[1]} دقيقة لكل جلسة`],
     [/^1 spot left$/, () => spots(1)],
-    [/^(\d+) min$/, (m) => `${m[1]} دقيقة`],
-    [/^(\d+) minutes$/, (m) => `${m[1]} دقيقة`],
+    [/^(\d+) min$/, (m) => minutes(+m[1])],
+    [/^(\d+) minutes$/, (m) => minutes(+m[1])],
     [/^(\d+) min \/ session$/, (m) => `${m[1]} دقيقة لكل جلسة`],
     [/^(\d+) goals?$/, (m) => count(+m[1], 'هدف واحد', 'هدفان', 'أهداف', 'هدفًا')],
     [/^(\d+) of (\d+)$/, (m) => `${m[1]} من ${m[2]}`],
@@ -55,6 +57,26 @@
     [/^(\d{1,2} [A-Z][a-z]{2,3} \d{4}), (\d\d:\d\d)$/, (m) => `${say(m[1])}، ${m[2]}`],
     [/^Share your questions, tips, and small wins with people who enjoy (.+) just as much as you do\.$/, () => 'شارك أسئلتك ونصائحك وإنجازاتك الصغيرة مع أشخاص يحبون هذه الهواية مثلك.'],
     [/^A place to share what you’re learning, ask questions, and celebrate the little wins in (.+)\.$/, () => 'مكان تشارك فيه ما تتعلّمه، وتسأل، وتحتفل بالإنجازات الصغيرة.'],
+    [/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?: (\d{1,2}) ([A-Z][a-z]{2}))?, (\d{1,2}:\d\d) ([ap]m)$/, (m) => `${say(m[1])}${m[2] ? ` ${m[2]} ${MONTHS[m[3]]}` : ''}، ${m[4]} ${m[5] === 'am' ? 'صباحًا' : 'مساءً'}`],
+    [/^(\d{1,2}:\d\d) ([ap]m)$/, (m) => `${m[1]} ${m[2] === 'am' ? 'صباحًا' : 'مساءً'}`],
+    [/^(\d+) results?$/, (m) => count(+m[1], 'نتيجة واحدة', 'نتيجتان', 'نتائج', 'نتيجة')],
+    [/^shows (\d+)$/, (m) => `تعرض ${m[1]}`],
+    [/^(\d+) open now$/, (m) => `${m[1]} متاح الآن`],
+    [/^(\d+) more open$/, (m) => `${m[1]} غيرها متاح`],
+    [/^Booked (\w+day)$/, (m) => `محجوز يوم ${say(m[1])}`],
+    [/^No (.+) classes right now$/, (m) => `لا توجد دورات ${say(m[1])} الآن`],
+    [/^No free (.+) classes right now$/, (m) => `لا توجد دورات ${say(m[1])} مجانية الآن`],
+    [/^No (.+) classes or events right now$/, (m) => `لا توجد دورات أو فعاليات ${say(m[1])} الآن`],
+    [/^Nothing for (.+) yet$/, (m) => `لا شيء عن ${say(m[1])} بعد`],
+    [/^Showing (.+) only$/, (m) => `نعرض ${say(m[1])} فقط`],
+    [/^See (\d+) (.+) classes & events$/, (m) => `شاهد ${m[1]} من دورات وفعاليات ${say(m[2])}`],
+    [/^See (.+) classes$/, (m) => `شاهد دورات ${say(m[1])}`],
+    [/^(?!All |Search |See |My )(.+) classes & events$/, (m) => `دورات وفعاليات ${say(m[1])}`],
+    [/^Your next step with (.+)$/, (m) => `خطوتك التالية مع ${say(m[1])}`],
+    [/^See you on (\w{3})$/, (m) => `نراك يوم ${say(m[1])}`],
+    [/^(.+) is saved$/, (m) => `تم حفظ ${say(m[1])}`],
+    [/^Save (.+)$/, (m) => say(m[1]) === m[1] ? m[0] : `احفظ ${say(m[1])}`],
+    [/^(\d+) of (\d+) steps done$/, (m) => `اكتملت ${m[1]} من ${m[2]} خطوات`],
     [/^(\d+) experiences?$/, (m) => count(+m[1], 'تجربة واحدة', 'تجربتان', 'تجارب', 'تجربة')],
     [/^(\d+) goals? growing$/, (m) => count(+m[1], 'هدف واحد ينمو', 'هدفان ينموان', 'أهداف تنمو', 'هدفًا ينمو')],
     [/^Your next (class|event|training) is on (\w+)\.$/, (m) => `${NEXT[m[1]]} يوم ${say(m[2])}.`],
@@ -68,6 +90,7 @@
     [/^Hobby: (.+)$/, (m) => `الهواية: ${say(m[1])}`],
     [/^Level: (.+)$/, (m) => `المستوى: ${say(m[1])}`],
     [/^(.+) Community$/, (m) => `مجتمع ${say(m[1])}`],
+    [/^Classes for (.+)$/, (m) => `دورات ${say(m[1])}`],
     [/^See classes for (.+)$/, (m) => `دورات ${say(m[1])}`],
     [/^Explore the (.+) community$/, (m) => `مجتمع ${say(m[1])}`],
     [/^(.+?) (?:\||—) HobbyHub$/, (m) => `${say(m[1])} | HobbyHub`],
@@ -86,7 +109,9 @@
   if (window.HobbyArabicRules) RULES.unshift(...window.HobbyArabicRules((text) => say(text)));
 
   function say(text) {
-    if (Object.hasOwn(arabic, text)) return arabic[text];
+    // The administrator may type ' where ar.js has ’.
+    const known = [text, text.replaceAll("'", '’')].find((words) => Object.hasOwn(arabic, words));
+    if (known) return arabic[known];
     for (const [pattern, write] of RULES) {
       const match = text.match(pattern);
       if (match) return write(match);

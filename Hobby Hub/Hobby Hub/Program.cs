@@ -43,12 +43,14 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options => options.Val
 builder.Services.AddControllersWithViews();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddMemoryCache();
-builder.Services.AddSession();
+// The quiz answers stay for the day, so a member who comes back still finds the suggestions.
+builder.Services.AddSession(options => options.IdleTimeout = TimeSpan.FromHours(12));
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 builder.Services.AddScoped<SmtpEmailSender>();
 builder.Services.AddScoped<AccountRegistrationService>();
 builder.Services.AddScoped<MemberIdentityService>();
 builder.Services.AddScoped<MemberOverviewService>();
+builder.Services.AddScoped<MemberHobbyService>();
 builder.Services.AddScoped<CatalogReadService>();
 builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<JourneyService>();

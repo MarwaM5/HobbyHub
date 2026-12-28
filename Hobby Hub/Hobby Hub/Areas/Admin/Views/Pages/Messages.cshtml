@@ -3,7 +3,17 @@
     ViewData["Title"] = "Messages";
 }
 @await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", ("Messages", "Questions from visitors, members and organizers. Answer them here."))
-<div class="myWrap myBody">@await Html.PartialAsync("~/Views/Shared/Workspace/_List.cshtml", "Search messages")</div>
+<div class="myWrap myBody">
+    <section class="myPanel">
+        <div class="tools">
+            <label class="mySearch">@Html.Icon("find")<input type="search" data-find placeholder="Search messages" aria-label="Search messages"></label>
+            @* The page's script fills the sections and their numbers. *@
+            <div class="myChips" id="kinds" role="group" aria-label="Show"></div>
+        </div>
+        <div id="list" aria-live="polite"></div>
+        <div class="myEmpty" data-none hidden><h2>Nothing matches</h2><p>Try another word.</p></div>
+    </section>
+</div>
 @section Scripts {
     <script src="/admin/shared/js/records.js"></script>
     <script src="/admin/messages/messages.js"></script>

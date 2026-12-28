@@ -1,0 +1,27 @@
+@removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@using Hobby_Hub.Services.Activities
+@model Hobby_Hub.ViewModels.Catalog.ActivityCardViewModel
+@* One class, event or training as a market stall. The checkout is the till of the same stall. classesBrowse.js draws the same stall in the full list. *@
+@{
+    var online = Model.Delivery.StartsWith("Online", StringComparison.OrdinalIgnoreCase);
+    var picture = Model.ImageUrl ?? $"/animation/assets/hobbies/{Model.HobbyId.ToLowerInvariant()}.webp";
+}
+<article class="stall" data-type="@Model.Type">
+  <span class="stallRoof" aria-hidden="true"></span>
+  <div class="stallBody">
+    <div class="stallPicture"><img src="@picture" alt="" loading="lazy" onerror="this.onerror=null;this.src='/animation/assets/featured-pottery.jpg'"><b>@Model.Type</b></div>
+    <div class="stallWords">
+      <p class="stallSmall">@Model.HobbyName</p>
+      <h3 translate="no" dir="auto">@Model.Title</h3>
+      @if (Model.NextStartsAt is { } start)
+      {
+          <p class="stallWhen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>@AmmanTime.DayAndTime(start)</span></p>
+      }
+      <p class="stallSmall">@(online ? "Online" : Model.Venue ?? "In person")</p>
+      <div class="stallFoot">
+        <p><strong>@(Model.PriceJod == 0 ? "Free" : $"{Model.PriceJod:0.##} JOD")</strong><span class="stallSmall @(Model.Seats <= 3 ? "isFew" : null)">@(Model.Seats == 1 ? "1 spot left" : $"{Model.Seats} spots left")</span></p>
+        <a class="hhBtn hhBtnOutline" href="@Url.Action("Details", "Classes", new { id = Model.Id })">@($"View {Model.Type.ToLowerInvariant()}")</a>
+      </div>
+    </div>
+  </div>
+</article>

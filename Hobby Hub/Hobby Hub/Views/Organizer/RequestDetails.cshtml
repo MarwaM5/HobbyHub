@@ -2,7 +2,7 @@
 @model Hobby_Hub.ViewModels.Activities.OrganizerRequestDetails
 @{
     Layout = "_WorkspaceLayout";
-    ViewData["Title"] = "Activity";
+    ViewData["Title"] = "Class or event";
     var row = Model.Row;
     var activity = Model.Activity;
     var offer = Model.Offer;
@@ -26,7 +26,7 @@
 }
 <div class="mySky isPage isShort">
     <div class="mySkyPicture"></div>
-    <div class="myWrap mySkyInner"><div class="mySkyWords"><a class="myBack" href="/organizer/activities"><i aria-hidden="true">←</i><span>Back to activities</span></a><h1>@activity.Title</h1><p><span>@when</span> · <span>@place</span></p></div></div>
+    <div class="myWrap mySkyInner"><div class="mySkyWords"><a class="myBack" href="/organizer/activities"><i aria-hidden="true">←</i><span>Back to my classes & events</span></a><h1>@activity.Title</h1><p><span>@when</span> · <span>@place</span></p></div></div>
     <canvas class="mySkyLife" aria-hidden="true"></canvas>
 </div>
 <div class="myWrap myBody grid isRequest">
@@ -154,7 +154,7 @@
                 else if (row.HasMissedSession)
                 {
                     <p>There is nothing to pay. If you still want to offer it, send it again with new dates.</p>
-                    <a class="hhBtn hhBtnPrimary" href="/organizer/activities/new">Send a new activity</a>
+                    <a class="hhBtn hhBtnPrimary" href="/organizer/activities/new">Send a new class or event</a>
                 }
                 else if (row.IsExpired) { <p>You don’t need to do anything now. HobbyHub chooses new dates and sends you a new offer.</p> }
                 else if (row.Stage is null) { <p>Nothing is published and there is nothing to pay. HobbyHub can still send you a new offer.</p> }

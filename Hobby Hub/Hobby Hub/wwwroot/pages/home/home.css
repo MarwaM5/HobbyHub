@@ -128,7 +128,7 @@ html[data-theme='dark'] .catCardPicture { filter: brightness(.82); }
 .catCard:hover .catCardArrow { transform: translateX(6px); }
 
 /* ===== Featured and sponsored ===== */
-/* A cable car over the hills. Every activity is a cabin on the rope; the colour of the cabin says the type. home.js moves it. */
+/* A cable car over the hills. Every activity is a cabin on the rope; the colour of the cabin says the type. home.js moves the cabins. */
 body[data-page='home'] #featured { --sky: #fbd9b4; --far: #e3b79a; --middle: #7f9f7a; --trees: #3f6b52; --walls: #f3dfc0; --lights: #b98b5c; --ground: #113a30; --rope: #5b4636;
   position: relative; isolation: isolate; overflow: hidden; padding-bottom: clamp(9rem, 13vw, 13rem); background: linear-gradient(var(--hhBg) 18%, var(--sky) 82%); }
 html[data-theme='dark'] body[data-page='home'] #featured { --sky: #3a2f6e; --far: #2f2a62; --middle: #1c2c4c; --trees: #101b33; --walls: #3a3560; --lights: #ffcf73; --ground: #0c2a2e; --rope: #b9a7e0; }
@@ -145,10 +145,10 @@ html[data-theme='dark'] body[data-page='home'] #featured { --sky: #3a2f6e; --far
 .ropeWay::before { content: ''; position: absolute; inset: var(--ropeAt) 0 auto; height: 9px; border-block: 3px solid var(--rope); }
 .ropePylon { position: absolute; z-index: -1; top: 8px; bottom: -13rem; left: 2.2%; width: 44px; background: linear-gradient(var(--rope), var(--rope)) 50% 0 / 100% 7px no-repeat, linear-gradient(var(--rope), var(--rope)) 50% 0 / 9px 100% no-repeat; opacity: .55; }
 .ropePylon.isLast { left: auto; right: 2.2%; }
-.ropeLine { display: flex; justify-content: safe center; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; padding: var(--ropeAt) max(1.2rem, 6vw) 2.6rem; }
-.ropeLine::-webkit-scrollbar { display: none; }
+.ropeLine { display: grid; direction: ltr; justify-items: start; overflow: clip; padding: var(--ropeAt) 0 2.6rem; touch-action: pan-y; user-select: none; }
+[dir='rtl'] .featStop { direction: rtl; }
 
-.featStop { --cabin: #1f6b50; --cabinDeep: #15503b; --drop: 34px; flex: 0 0 clamp(270px, 25.5vw, 400px); padding-inline: clamp(.6rem, 1.1vw, 1.1rem); scroll-snap-align: center; }
+.featStop { --cabin: #1f6b50; --cabinDeep: #15503b; --drop: 34px; grid-area: 1 / 1; width: clamp(270px, 25.5vw, 400px); padding-inline: clamp(.6rem, 1.1vw, 1.1rem); }
 .featStop[hidden] { display: none; }
 .featStop:nth-child(3n + 2) { --drop: 78px; }
 .featStop:nth-child(3n) { --drop: 52px; }
@@ -158,7 +158,9 @@ html[data-theme='dark'] body[data-page='home'] #featured { --sky: #3a2f6e; --far
 .featCard:focus-visible { outline: 0; }
 .featCard:focus-visible .cabinBody { outline: 3px solid var(--hhText); outline-offset: 5px; }
 .cabin { display: block; transform-origin: 50% 5px; }
+/* The cabins sway while they travel, and stand still under the pointer */
 .isMoving .cabin { animation: cabinSway 5.5s calc(var(--place) * -1.7s) ease-in-out infinite alternate; }
+.ropeWay:is(:hover, :focus-within) .cabin { animation-play-state: paused; }
 @keyframes cabinSway { from { transform: rotate(-.9deg); } to { transform: rotate(.9deg); } }
 /* Two wheels on the rope and the arm that holds the cabin */
 .cabinArm { position: relative; display: block; height: calc(var(--drop) + 18px); background: linear-gradient(90deg, #8c7560, #d8c4a6 45%, #7a6450) 50% 0 / 10px 100% no-repeat; }
@@ -177,7 +179,9 @@ html[data-theme='dark'] .featPhoto { box-shadow: 0 0 34px rgb(255 205 115 / .5);
 .featType { align-self: start; padding: .4rem .95rem; border-radius: 999px; background: #fff3dc; font-weight: 600; font-size: .95rem; line-height: 1.2; color: var(--cabinDeep); }
 .featCardTitle { min-height: 2.5em; font-family: var(--fontDisplay); font-size: 1.4rem; font-weight: 600; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
 .featCardRow { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.featCardMeta { font-size: 1.1rem; font-weight: 600; }
+.featCardWhen { font-weight: 600; }
+.featCardMeta { display: grid; font-size: 1.1rem; font-weight: 600; line-height: 1.35; }
+.featCardMeta small { font-size: .875rem; font-weight: 400; }
 .featCardView { padding: .6rem 1.5rem; border-radius: 999px; background: #f3c264; color: #3a2413; font-weight: 600; transition: background .25s; }
 .featCard:hover .featCardView { background: #ffd98c; }
 
@@ -312,8 +316,8 @@ html[data-theme='dark'] #nextChapter { background: radial-gradient(ellipse 60% 4
 .hhChapterCopy h2 { font-family: var(--fontDisplay); font-size: clamp(2.5rem, 5vw, 4.7rem); font-weight: 600; line-height: 1.05; letter-spacing: -.02em; }
 .hhChapterCopy h2 span { display: block; font-style: italic; font-weight: 500; }
 .hhChapterCopy > p:not(.hhWorldEyebrow) { max-width: 31rem; margin: 1.4rem 0 2rem; font-size: 1.1rem; line-height: 1.75; }
-html[data-theme] #nextChapter .hhBtnPrimary { background: #36d6c4; color: #101426; }
-html[data-theme] #nextChapter .hhBtnPrimary:hover { background: #6fe6d8; }
+html[data-theme] #nextChapter .hhBtnPrimary { background: #f3c264; color: #3a2413; }
+html[data-theme] #nextChapter .hhBtnPrimary:hover { background: #ffd98c; }
 #nextChapter .hhHandwritten { margin-top: 1.5rem; color: #e9d3f5; }
 /* The night continues into the footer in both themes. */
 html[data-theme] body[data-page='home'] .hhFooter { --hhBg: #101426; --hhText: #e9e7f2; --hhMuted: #b9b5d3; --hhBorder: #38336a; --hhPrimary: #6fe6d8; --hhStitch: #f3c264; --hhSurface: #1f1b45; background: #101426; color: var(--hhText); }
@@ -337,8 +341,7 @@ html[data-theme] body[data-page='home'] .hhFooter { --hhBg: #101426; --hhText: #
   .realm, .realm:nth-child(4n + 1), .realm:nth-child(4n) { grid-column: 1 / -1; }
   .catCard { height: 340px; border-radius: 22px; }
   .catCardCloth { margin: .75rem; width: calc(100% - 1.5rem); }
-  .featStop { flex-basis: min(82vw, 330px); }
-  .ropeLine { scroll-snap-type: x mandatory; padding-inline: 9vw; }
+  .featStop { width: min(82vw, 330px); }
   .ropePylon { display: none; }
   .ropeMove { top: 40%; width: 48px; height: 48px; }
   .panel { grid-template-columns: 1fr; }

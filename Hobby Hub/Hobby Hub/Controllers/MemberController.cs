@@ -49,6 +49,18 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
     [HttpGet]
     public async Task<IActionResult> Profile(CancellationToken cancellationToken) => View(await overview.GetAsync(User, cancellationToken));
 
+    // One saved hobby: how to start, its classes, its community and the member's goal. Example: /Member/Hobby/pottery
+    [Authorize(Roles = AccountRoles.User)]
+    [HttpGet]
+    public async Task<IActionResult> Hobby(string? id, [FromServices] MemberHobbyService hobbies,
+        [FromServices] CommunityService communities, CancellationToken token)
+    {
+        var memberId = await communities.MemberIdAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), token);
+        if (id is null || memberId is null) return NotFound();
+        var hobby = await hobbies.GetAsync(id, memberId.Value, token);
+        return hobby is null ? NotFound() : View(hobby);
+    }
+
     // The printable receipt of the member's own paid booking.
     [Authorize(Roles = AccountRoles.User)]
     [HttpGet]

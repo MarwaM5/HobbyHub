@@ -1,0 +1,53 @@
+/* hobby-ticket.css | The ticket of a saved hobby. On the dashboard it takes the place of the greeting, in the profile it opens over the page,
+   and on a phone it always rises from below. The cloth, the arch and the hoops are in shapes.css. */
+.hobbyTicket { position: relative; width: min(560px, 100%); max-width: none; max-height: none; margin: 0; padding: 0; overflow: visible; border: 0; background: none; color: var(--hhText); }
+.hobbyTicket[open] { animation: ticketIn .45s var(--ease); }
+@keyframes ticketIn { from { opacity: 0; transform: translateY(16px); } }
+.hobbyTicket:focus { outline: 0; }
+.ticketShadow { filter: drop-shadow(0 20px 22px rgb(60 20 10 / .34)); }
+/* Two half circles are cut where the stub is torn off */
+.ticket { --stub: 112px; --cutAt: calc(100% - var(--stub)); display: grid; grid-template-columns: 104px minmax(0, 1fr) var(--stub); align-items: center; padding-block: 22px; padding-inline: 22px 0;
+  -webkit-mask: radial-gradient(circle 11px at var(--cutAt) 0, transparent 96%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 11px at var(--cutAt) 100%, transparent 96%, #000) 0 100% / 100% 51% no-repeat;
+  mask: radial-gradient(circle 11px at var(--cutAt) 0, transparent 96%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 11px at var(--cutAt) 100%, transparent 96%, #000) 0 100% / 100% 51% no-repeat; }
+[dir='rtl'] .ticket { --cutAt: var(--stub); }
+.ticketWords { min-width: 0; padding-inline: 18px 14px; }
+.hobbyTicket .ticketWords h2 { color: inherit; margin: 0; font-family: var(--fontDisplay); font-size: 2rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.mySky .ticketWords p, .ticketWords p { max-width: none; margin: 0; }
+.ticketWords .ticketState { margin-top: 4px; font-size: .875rem; font-weight: 600; color: #ffd98c; }
+.ticketWords .ticketNow { margin-top: 8px; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.ticketWords .ticketInfo { margin-top: 2px; font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; color: #f6e4d4; }
+.ticket .hhBtn.isGold { min-height: 44px; margin-top: 12px; padding: 0 20px; }
+.ticketStub { display: grid; align-self: stretch; place-content: center; justify-items: center; margin-block: -8px; padding-inline: 4px; border-inline-start: 2px dashed rgb(255 226 170 / .6); font-weight: 600; line-height: 1.25; text-align: center; }
+.ticketStub b { font-family: var(--fontDisplay); font-size: 2.875rem; font-weight: 600; line-height: 1; }
+.hobbyTicket .ticketStub small { margin-top: 8px; font-size: .9375rem; font-weight: 400; color: inherit; }
+.ticketStub i { width: 58px; }
+.ticketStub .stitch { stroke: #fff4e0; } .ticketStub .stitchSecond { stroke: var(--gold); }
+.ticketClose { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; font-size: 1.5rem; line-height: 1; color: var(--cream); }
+.ticketClose:hover { background: rgb(255 255 255 / .16); }
+.ticketClose:focus-visible { outline: 3px solid var(--gold); }
+.hobbyTicket .hang { padding-inline: 6px; }
+html[data-theme='light'] .hobbyTicket .hang small { color: #544b43; }
+.ticketMore { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin-top: 6px; }
+.ticketMore button { padding: 0; border: 0; background: none; }
+.ticketError { margin: 4px 0 0; text-align: center; font-weight: 600; color: var(--hhError); }
+
+/* Over the page: in the profile, and on every phone */
+.hobbyTicket:modal { position: fixed; inset: 0; margin: auto; padding: 20px 20px 14px; border-radius: 28px; background: var(--hhSurface); }
+.hobbyTicket::backdrop { background: rgb(40 28 18 / .5); }
+@media (max-width: 767.98px) {
+  .hobbyTicket:modal { inset: auto 0 0; width: 100%; max-height: 92dvh; margin: 0; padding: 26px 14px calc(14px + env(safe-area-inset-bottom)); overflow-y: auto; border-radius: 26px 26px 0 0; animation-name: ticketUp; }
+  .hobbyTicket:modal::before { content: ''; position: absolute; top: 11px; left: 50%; width: 44px; height: 5px; translate: -50% 0; border-radius: 9px; background: var(--hhBorder); }
+  @keyframes ticketUp { from { transform: translateY(60%); } }
+  .ticket { --stub: 88px; grid-template-columns: 72px minmax(0, 1fr) var(--stub); padding-block: 20px; padding-inline: 16px 0; }
+  .ticket .arch { padding: 6px; }
+  .ticketWords { padding-inline: 12px 8px; }
+  .hobbyTicket .ticketWords h2 { font-size: 1.5rem; }
+  .ticketWords .ticketNow { font-size: 1rem; }
+  .ticket .hhBtn.isGold { padding: 0 16px; }
+  .ticketStub { font-size: .875rem; }
+  .ticketStub b { font-size: 2.25rem; }
+  .ticketStub i { width: 44px; }
+  .ticketClose { top: 4px; inset-inline-end: 4px; }
+  .hobbyTicket .hoop { width: 76px; height: 76px; }
+}
+@media (prefers-reduced-motion: reduce) { .hobbyTicket[open] { animation: none; } }

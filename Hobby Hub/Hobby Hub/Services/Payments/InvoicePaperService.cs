@@ -28,7 +28,7 @@ public class InvoicePaperService(ApplicationDbContext database, OrganizerSettlem
         var period = $"{Amman(row.offer.PublishAt)} to {Amman(row.offer.BookingClosesAt)}";
         var lines = new List<InvoiceLine>
         {
-            new("Shown on the Activities page", row.offer.ListingFeeFils > 0 ? period : "Included with a paid activity", row.offer.ListingFeeFils)
+            new("Shown on the Classes page", row.offer.ListingFeeFils > 0 ? period : "Included with a paid class or event", row.offer.ListingFeeFils)
         };
         if (row.offer.IsHomepageFeatured) lines.Add(new("Shown on the homepage", period, row.offer.HomepageFeeFils));
 
