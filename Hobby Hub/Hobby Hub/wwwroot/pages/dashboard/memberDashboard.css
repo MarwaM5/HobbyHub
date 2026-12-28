@@ -95,7 +95,7 @@ html[dir='rtl'] .myArrow { transform: scaleX(-1); }
 }
 @media (max-width: 767.98px) {
   .myIslands { height: 214px; }
-  .myIsland:nth-child(1) { --size: 200px; --left: calc(50% - 90px); }
+  .myIsland:nth-child(1) { --size: 200px; --left: calc(50% - 104px); }
   .myIsland:nth-child(2) { --size: 112px; }
   .myIsland:nth-child(3) { --size: 112px; --left: calc(100% - 112px); --top: 92px; }
   .myIslands:is([data-count='0'], [data-count='1']) .myIsland { --size: 214px; --left: calc(50% - 107px); }
