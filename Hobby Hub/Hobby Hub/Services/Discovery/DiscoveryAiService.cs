@@ -43,7 +43,7 @@ public class DiscoveryAiService(HttpClient client, IOptions<DiscoveryAiOptions> 
         """);
 
     // Arabic letters stay as they are instead of \u codes, so the request is shorter.
-    private static readonly JsonSerializerOptions ReadableJson = new(JsonSerializerOptions.Web)
+    internal static readonly JsonSerializerOptions ReadableJson = new(JsonSerializerOptions.Web)
     { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private const string Instructions = """
@@ -91,7 +91,8 @@ public class DiscoveryAiService(HttpClient client, IOptions<DiscoveryAiOptions> 
         what_you_may_need and before_a_no_spend_first_try (null when no-spend guidance does not apply).
         """;
 
-    private const string ArabicStyle = "simple, warm, natural Modern Standard Arabic, as an Arab writer would say it and not word for word from English. " +
+    // Journey ideas use the same style.
+    internal const string ArabicStyle = "simple, warm, natural Modern Standard Arabic, as an Arab writer would say it and not word for word from English. " +
         "Address the reader in the masculine singular. Use only Arabic letters: jogging is هرولة, a crochet hook is صنارة, padel is بادل";
 
     public async Task<DiscoveryAiResult?> AnalyzeAsync(

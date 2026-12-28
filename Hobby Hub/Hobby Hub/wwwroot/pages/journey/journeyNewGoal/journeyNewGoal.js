@@ -23,7 +23,7 @@ function initJourneyNewGoal(){
   suggest.disabled=true;
   suggestion.textContent="Finding a goal idea…";
   try {
-   const {title}=await postJourney("/journey/ideas/suggest-title",{hobbyId});
+   const {title}=await postJourney("/journey/ideas/suggest-title",{hobbyId,language:document.documentElement.lang});
    if(hobbySelect.value!==hobbyId)return;
    suggestion.innerHTML="<b>Suggested goal:</b> " + escapeHtml(title) + ' <button type="button" class="ngUseSuggestion">Use this</button>';
    suggestion.querySelector("button").addEventListener("click",()=>{

@@ -67,6 +67,22 @@ Require(await service.GenerateAsync(hobby, input, null, false, default) is null 
     "Dual provider failure returns no suggestion");
 Console.WriteLine("PASS: Journey AI primary, validated fallback, duration budget, and dual failure.");
 
+var arabicResponse = """{"title":"صوّر شيئًا واحدًا","description":"التقط صورتين.","place":"قرب نافذة","steps":[{"title":"ضع الشيء في الإطار","instruction":"التقط صورة واسعة.","minutes":4},{"title":"اقترب","instruction":"التقط صورة قريبة.","minutes":5}]}""";
+using var arabicPage = new Replies(validResponse, arabicResponse);
+using var arabicClient = new HttpClient(arabicPage);
+service = new JourneyAiService(arabicClient, Options.Create(options));
+var arabicIdea = await service.GenerateAsync(hobby, input with { Language = "ar" }, null, false, default);
+Require(arabicIdea?.Title == "صوّر شيئًا واحدًا" && arabicPage.Hosts.Count == 2,
+    "An English answer is not accepted on the Arabic page");
+
+using var translation = new Replies(arabicResponse.Replace("\"minutes\":4", "\"minutes\":3"), validResponse);
+using var translationClient = new HttpClient(translation);
+service = new JourneyAiService(translationClient, Options.Create(options));
+var translated = await service.TranslateAsync(arabicIdea!, 15, arabic: false, default);
+Require(translated?.Title == "Frame one object" && translation.Hosts.Count == 2,
+    "A translation keeps the minutes of every step and uses the wanted language");
+Console.WriteLine("PASS: Journey ideas follow the page language and translations keep the same steps.");
+
 static void Require(bool success, string scenario)
 {
     if (!success) throw new InvalidOperationException(scenario);

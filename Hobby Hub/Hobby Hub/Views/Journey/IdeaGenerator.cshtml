@@ -1,4 +1,5 @@
 @model IReadOnlyList<Hobby_Hub.ViewModels.Catalog.CatalogCategoryViewModel>
+@using System.Security.Claims
 @removeTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{ Layout = null; }<!DOCTYPE html>
 <html lang="en">
@@ -30,7 +31,7 @@
           <canvas class="mySkyLife" aria-hidden="true"></canvas>
         </section>
         <div class="myWrap myBody aiGenWorkspace">
-          <form class="myPanel aiGenFormCard" id="aiGeneratorForm">
+          <form class="myPanel aiGenFormCard" id="aiGeneratorForm" data-member-id="@User.FindFirstValue(ClaimTypes.NameIdentifier)">
             <h2>Build your idea</h2>
             <div>
               <label for="aiHobby">What hobby are you in the mood for?</label>
