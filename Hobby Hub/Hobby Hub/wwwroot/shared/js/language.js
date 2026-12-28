@@ -68,6 +68,7 @@
     [/^Hobby: (.+)$/, (m) => `الهواية: ${say(m[1])}`],
     [/^Level: (.+)$/, (m) => `المستوى: ${say(m[1])}`],
     [/^(.+) Community$/, (m) => `مجتمع ${say(m[1])}`],
+    [/^Classes for (.+)$/, (m) => `دورات ${say(m[1])}`],
     [/^See classes for (.+)$/, (m) => `دورات ${say(m[1])}`],
     [/^Explore the (.+) community$/, (m) => `مجتمع ${say(m[1])}`],
     [/^(.+?) (?:\||—) HobbyHub$/, (m) => `${say(m[1])} | HobbyHub`],
@@ -86,7 +87,9 @@
   if (window.HobbyArabicRules) RULES.unshift(...window.HobbyArabicRules((text) => say(text)));
 
   function say(text) {
-    if (Object.hasOwn(arabic, text)) return arabic[text];
+    // The administrator may type ' where ar.js has ’.
+    const known = [text, text.replaceAll("'", '’')].find((words) => Object.hasOwn(arabic, words));
+    if (known) return arabic[known];
     for (const [pattern, write] of RULES) {
       const match = text.match(pattern);
       if (match) return write(match);

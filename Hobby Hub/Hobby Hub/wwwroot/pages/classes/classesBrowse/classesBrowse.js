@@ -9,6 +9,8 @@
  const catalog = JSON.parse(document.getElementById("browseCatalog").textContent);
  const published = catalog.activities;
  const cats = catalog.categories;
+ // The quiz opens this page with one hobby, so the title and the category say what is shown.
+ const hobbyName=()=>cats.flatMap(c=>c.hobbies).find(h=>h.id===initialHobby)?.name;
  function card(a,index){
   const spots=Math.max(0,Number(a.seats||0)), price=Number(a.priceJod||0);
   const online=String(a.delivery||"").toLowerCase().startsWith("online");
@@ -45,7 +47,15 @@
     activity.hobbyName, activity.categoryName].some(value => String(value || "").toLowerCase().includes(q));
    return matchesCategory && matchesHobby && matchesSearch;
   });
-  grid.innerHTML=list.map(card).join("");document.getElementById("resultsCount").textContent=`${list.length} ${list.length===1?'experience':'experiences'}`;document.getElementById("resultsTitle").textContent=selected==="all"?"Explore all experiences":(cats.find(c=>c.id===selected)?.name||"Explore experiences");document.getElementById("activityEmpty").hidden=!!list.length;ActivityMedia.bind(grid);showIsland();
+  grid.innerHTML=list.map(card).join("");document.getElementById("resultsCount").textContent=`${list.length} ${list.length===1?'experience':'experiences'}`;document.getElementById("resultsTitle").textContent=hobbyName()?"Classes for "+hobbyName():selected==="all"?"Explore all experiences":(cats.find(c=>c.id===selected)?.name||"Explore experiences");showEmpty(!list.length);ActivityMedia.bind(grid);showIsland();
+ }
+ // One hobby can have no classes yet, and that is not a failed search.
+ function showEmpty(empty){
+  const box=document.getElementById("activityEmpty"), noClasses=!!initialHobby&&!search.value.trim();
+  box.hidden=!empty;
+  box.querySelector("h2").textContent=noClasses?"No classes in this hobby right now":"No experiences found";
+  box.querySelector("p").textContent=noClasses?"New classes are added often. You can look at the other classes meanwhile.":"Try another search or clear the selected category.";
+  document.getElementById("clearFilters").textContent=noClasses?"See all classes":"Clear filters";
  }
  function renderFilters(){filters.innerHTML=[{id:"all",name:"All",emoji:"✦"},...cats].map(c=>`<button class="myChip" type="button" data-category="${escapeHtml(c.id)}" aria-pressed="${selected===c.id}">${escapeHtml(c.name)}</button>`).join("");}
  filters.addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;selected=b.dataset.category;initialHobby=null;renderFilters();render();});

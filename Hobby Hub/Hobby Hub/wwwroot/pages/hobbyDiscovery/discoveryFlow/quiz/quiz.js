@@ -9,6 +9,8 @@
       if (question) answers[questionId] = question.type === 'multi' ? values : values[0];
     }
 
+    // The analyst writes in the language of the page.
+    const arabic = document.documentElement.lang === 'ar';
     let step = session?.attempt?.step ?? -1;
     async function saveProgress(nextStep) {
       if (!session) return;
@@ -126,10 +128,10 @@
         return;
       }
 
-      app.innerHTML = '<section class="quizPanel" role="status"><h1>Finding your hobby suggestions…</h1></section>';
+      app.innerHTML = '<section class="quizPanel" role="status"><h1>Finding your hobby suggestions…</h1><p>We are reading all your answers together. This can take up to 20 seconds.</p></section>';
       focus();
       try {
-        const result = await session.post('analyze', submission);
+        const result = await session.post('analyze', { language: arabic ? 'ar' : 'en', ...submission });
         if (result.followUp) {
           renderFollowUp(result.followUp);
           return;
@@ -151,24 +153,34 @@
       }
     }
     function renderFollowUp(followUp) {
-      const options = followUp.options.map((label, index) => ({ id: index, label }));
+      const text = arabic ? followUp.arabic : followUp.english;
+      const options = text.options.map((label, index) => ({ id: index, label }));
       options.push({ id: -1, label: 'Not sure yet' });
-      app.innerHTML = `<section class="quizPanel"><h1>One more question</h1><form id="followUpForm">${question({
-        id: 'followUp', type: 'single', prompt: followUp.prompt, options,
-      })}<div class="quizActions"><button type="button" class="quizBack" id="quizReview">Review my answers</button><button type="submit" class="quizNext">See suggestions →</button></div><p id="discoveryError" role="alert" hidden></p></form></section>`;
+      // There are two of these questions at most, so only the second one is surely the last.
+      const title = followUp.number === 1 ? 'A question about your answers' : 'One last question';
+      app.innerHTML = `<section class="quizPanel"><h1>${title}</h1><form id="followUpForm">${question({
+        id: 'followUp', type: 'multi', role: 'context', prompt: text.prompt, options,
+      })}<div class="quizActions"><button type="button" class="quizBack" id="quizReview">Review my answers</button><button type="submit" class="quizNext">${followUp.number === 1 ? 'Continue →' : 'See suggestions →'}</button></div><p id="discoveryError" role="alert" hidden></p></form></section>`;
       document.getElementById('quizReview').onclick = reviewAnswers;
+      const inputs = [...app.querySelectorAll('#followUpForm input')];
+      const isNotSure = input => input.value === '-1';
+      // "Not sure yet" stands alone: choosing it clears the others, and choosing another one clears it.
+      inputs.forEach(input => input.addEventListener('change', () => {
+        if (input.checked) inputs.forEach(other => { if (isNotSure(other) !== isNotSure(input)) other.checked = false; });
+        document.getElementById('discoveryError').hidden = true;
+      }));
       document.getElementById('followUpForm').onsubmit = event => {
         event.preventDefault();
-        const selected = event.currentTarget.querySelector('input:checked');
-        if (!selected) {
+        const selected = inputs.filter(input => input.checked);
+        if (!selected.length) {
           const error = document.getElementById('discoveryError');
           error.textContent = 'Choose an answer to continue.';
           error.hidden = false;
-          event.currentTarget.querySelector('input').focus();
+          inputs[0].focus();
           return;
         }
 
-        showResults({ id: followUp.id, option: Number(selected.value) });
+        showResults({ followUpId: followUp.id, options: selected.map(input => Number(input.value)) });
       };
       focus();
     }
@@ -183,11 +195,11 @@
           const h = (session?.hobbies ?? config.hobbies).find(hobby => hobby.id === row.hobbyId);
           if (!h) return "";
           const category = categories.find((c) => c.id === h.categoryId);
-          return `<article class="quizMatchCard discoveryResult" data-hobby-id="${escape(h.id)}"><img class="quizMatchPicture featCardCover" src="${escape(ActivityMedia.resolveCatalogCover({ hobbyId: h.id }))}" alt=""><h2>${escape(h.displayName || h.name)}</h2><span class="quizCategory">${escape(h.categoryName || category?.name || 'Hobby')}</span><p>${escape(h.definition)}</p><h3>Why this suggestion?</h3><p>${escape(row.reason)}</p>${row.supportReasons.length ? `<p>You also showed interest in:</p>${list(row.supportReasons)}` : ''}${list(row.matches)}${row.conflicts.length ? `<aside class="discoveryNotice"><strong>Does this fit your start?</strong>${list(row.conflicts)}</aside>` : ''}${output.budget === 'zero' ? `<aside class="discoveryNotice"><strong>Before a no-spend first try</strong><p>${escape(row.noSpendGuidance || h.needs)}</p></aside>` : ''}${list(row.notes)}<details><summary>A possible first step</summary><p>${escape(row.firstStep || h.starter)}</p><p><strong>What you may need:</strong> ${escape(row.requirements || h.needs)}</p></details><div class="discoveryResultActions">${session ? `<a class="quizBack" href="${escape(buildUrl('classesBrowse', '?hobby=' + encodeURIComponent(h.id)))}">Explore classes →</a>` : ''}<button type="button" class="quizSave ${savedHobbies.has(h.id) ? 'isSaved' : ''}" aria-pressed="${savedHobbies.has(h.id)}" data-save-hobby="${escape(h.id)}">${savedHobbies.has(h.id) ? '✓ Saved' : '♡ Save hobby'}</button></div></article>`;
+          return `<article class="quizMatchCard discoveryResult" data-hobby-id="${escape(h.id)}"><img class="quizMatchPicture featCardCover" src="${escape(ActivityMedia.resolveCatalogCover({ hobbyId: h.id }))}" alt=""><h2>${escape(h.displayName || h.name)}</h2><span class="quizCategory">${escape(h.categoryName || category?.name || 'Hobby')}</span><p>${escape(h.definition)}</p><h3>Why this suggestion?</h3><p>${escape(row.reason)}</p>${row.supportReasons.length ? `<p>You also showed interest in:</p>${list(row.supportReasons)}` : ''}${list(row.matches)}${row.conflicts.length ? `<aside class="discoveryNotice"><strong>Does this fit your start?</strong>${list(row.conflicts)}</aside>` : ''}${output.budget === 'zero' ? `<aside class="discoveryNotice"><strong>Before a no-spend first try</strong><p>${escape(row.noSpendGuidance || h.needs)}</p></aside>` : ''}${list(row.notes)}<details><summary>A possible first step</summary><p>${escape(row.firstStep || h.starter)}</p><p><strong>What you may need:</strong> ${escape(row.requirements || h.needs)}</p></details><div class="discoveryResultActions"><button type="button" class="quizSave ${savedHobbies.has(h.id) ? 'isSaved' : ''}" aria-pressed="${savedHobbies.has(h.id)}" data-save-hobby="${escape(h.id)}">${savedHobbies.has(h.id) ? '✓ Saved' : '♡ Save hobby'}</button>${session ? `<a class="quizBack" href="${escape(buildUrl('classesBrowse', '?hobby=' + encodeURIComponent(h.id)))}">See classes for ${escape(h.displayName || h.name)}</a>` : ''}</div></article>`;
         })
         .join(
           '',
-        )}</div>${!output.results.length ? `<section class="quizPanel"><h2>${output.status === 'insufficient' ? 'We need a little more information.' : 'No clear interests yet.'}</h2><p>Review your answers or explore the hobby catalog. We will not suggest hobbies you rejected just to fill three cards.</p></section>` : ''}<p class="discoveryHint">Suggestions help you choose a first experience; they are not a personality test or a guarantee.</p><p id="quizToast" role="status" hidden></p><div class="quizActions"><button class="quizBack" id="quizReview">Review my answers</button><button class="quizBack" id="quizRestart">Start again</button><a class="quizNext" href="${escape(buildUrl('discoveryFlow', '?u=1'))}">Back to discovery</a></div>${actions()}`;
+        )}</div>${!output.results.length ? `<section class="quizPanel"><h2>${output.status === 'insufficient' ? 'We need a little more information.' : 'No clear interests yet.'}</h2><p>Review your answers or explore the hobby catalog. We will not suggest hobbies you rejected just to fill three cards.</p></section>` : ''}<p class="discoveryHint">Suggestions help you choose a first experience; they are not a personality test or a guarantee.</p><p id="quizToast" role="status" hidden></p><div class="quizActions"><button class="quizBack" id="quizReview">Review my answers</button><button class="quizBack" id="quizRestart">Start again</button></div>${actions()}`;
       ActivityMedia.bind(app);
       app.querySelectorAll('[data-save-hobby]').forEach(
         (button) =>
