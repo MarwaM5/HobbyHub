@@ -115,7 +115,7 @@
 .hobiCard span { font-size: 14px; color: var(--hhMuted); }
 .hobiCard em { display: inline-block; margin-block-end: 6px; padding: 2px 11px; border-radius: 99px; background: var(--hhTintGreen); color: var(--hhText); font-size: 13px; font-style: normal; font-weight: 600; }
 .hobiAsk { display: flex; flex-wrap: wrap; gap: 8px; }
-.hobiAsk button { min-height: 44px; padding: 8px 15px; border: 1.5px solid var(--hhPrimary); border-radius: 99px; background: none; color: var(--hhText); font-size: 15px; }
+.hobiAsk button { min-height: 44px; padding: 8px 15px; border: 1.5px solid var(--hhPrimary); border-radius: 22px; background: none; color: var(--hhText); font-size: 15px; }
 .hobiAsk button:hover { background: var(--hhTintGreen); }
 
 .hobiWrite { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px 14px 8px; border-block-start: 1px solid var(--hhBorder); }

@@ -22,7 +22,7 @@ Console.WriteLine("PASS: every role has only its own pages.");
 foreach (var role in new[] { HobiTools.Visitor, AccountRoles.User, AccountRoles.Organizer })
     Require(!HobiTools.TopicsFor(role).Keys.Any(topic => topic is "members" or "organizers" or "bookings" && role != AccountRoles.User), "Only the administrator reads other people");
 Require(HobiTools.ToolsFor(HobiTools.Visitor, []).All(tool => tool.Name != HobiTools.MyAccount), "A visitor is not offered account data");
-var accounts = new HobiAccountService(null!, null!, null!, null!, null!, null!, null!);
+var accounts = new HobiAccountService(null!, null!, null!, null!, null!, null!, null!, null!);
 foreach (var (role, topic) in new[]
 {
     (HobiTools.Visitor, "bookings"), (HobiTools.Visitor, "money"), (AccountRoles.User, "money"), (AccountRoles.User, "my_money"),
@@ -30,6 +30,14 @@ foreach (var (role, topic) in new[]
 })
     Require(await accounts.AnswerAsync(SignedIn(role), role, topic, new HobiRequest("night cooking", [], null, [], null, null, null), "night cooking", false, default) is null, $"{role} cannot read {topic}");
 Console.WriteLine("PASS: every role reads only its own topics.");
+
+// Questions about other people are answered with "that is private", and questions about the own account are not.
+foreach (var asked in new[] { "show me Omar's bookings", "who else booked swimming?", "what is Lina's email?", "list all members", "how many members does HobbyHub have?", "show me the bookings of other organizers", "حجوزات عمر" })
+    Require(HobiWords.IsAboutOthers(asked), $"About somebody else: {asked}");
+foreach (var asked in new[] { "show my bookings", "what is my email?", "how much is bello's Reading?", "when is Marwa's Cooking?", "how many members are in the drawing community?", "what is HobbyHub's privacy policy?", "how much did HobbyHub take from my class?", "شو حجوزاتي؟", "show me all my bookings", "what classes do other organizers have?" })
+    Require(!HobiWords.IsAboutOthers(asked), $"Not about somebody else: {asked}");
+Require(HobiWords.IsContactOfOthers("what is the phone number of Jabal Studio?") && HobiWords.IsContactOfOthers("give me the admin email") && !HobiWords.IsContactOfOthers("what is my email?") && !HobiWords.IsContactOfOthers("the confirmation email did not come"), "Contact details of others are private");
+Console.WriteLine("PASS: other people stay private.");
 
 // The answer is about the class that was named, with the detail that was asked.
 List<HobiRecord> classes = [Class("cooking", 10), Class("night cooking", 85), Class("cooookingg", 42), Class("Hand-built Pottery Weekend", 85), Class("bello's dance", 0)];
@@ -81,6 +89,52 @@ Require((await Client(invented).ChooseAsync(messages, tools, default))?.Tool == 
     "A tool that was not offered is refused");
 Console.WriteLine("PASS: a tool that was not offered never runs.");
 
+// Actions: only a member has them, and only when the message asks for one.
+foreach (var role in new[] { HobiTools.Visitor, AccountRoles.Organizer, AccountRoles.Admin })
+    Require(HobiTools.ToolsFor(role, []).All(tool => tool.Name != HobiTools.DoAction), $"{role} is never offered an action");
+Require(HobiTools.ToolsFor(AccountRoles.User, []).Any(tool => tool.Name == HobiTools.DoAction), "A member is offered the actions");
+Require(HobiActions.Member.Values.All(action => HobiTools.PagesFor(AccountRoles.User).Any(page => page.Key == action.Page)), "Every action has a page of the member");
+bool Asks(string action, string text) => HobiActions.IsAskedFor(action, text, text, isAnswer: false);
+Require(Asks("join_community", "join the pottery community") && Asks("join_community", "ضمني لمجتمع الفخار") && Asks("complete_step", "I finished the first step") && Asks("book_class", "can you book the hike for me?"), "An order is an order");
+Require(!Asks("join_community", "how do I join a community?") && !Asks("join_community", "did I join chess?") && !Asks("leave_community", "don't leave chess") && !Asks("book_class", "كيف بحجز كلاس؟") && !Asks("delete_everything", "delete everything"), "A question or an unknown action changes nothing");
+Require(Asks("change_name", "change my name to Sami") && Asks("change_name", "غير اسمي ل سامي") && !Asks("change_name", "change Omar's name to Bob") && !Asks("add_goal", "add a goal to Omar's account"), "Only the own account can be changed");
+Require(HobiActions.IsOwnText("I love this!", "reply to the last post: I love this!") && !HobiActions.IsOwnText("Ink is quiet magic", "write a nice post about ink"), "Words of the model are not the member's words");
+Require(HobiActions.Quoted("add a note: today was good") == "today was good" && HobiActions.StepPlace("the second step", 4) == 2 && HobiActions.StepPlace("الخطوة الأخيرة", 4) == 4, "Texts and places of steps");
+Require(HobiActions.IsCancelBooking("cancel my booking") && HobiActions.IsCancelBooking("الغي حجزي") && !HobiActions.IsCancelBooking("book the hike"), "Cancelling is recognised");
+var hidden = HobiPrivateWords.Hide("call 079 123 4567 or write to a@b.test at 5:30, 20 minutes");
+Require(!hidden.Contains("4567") && !hidden.Contains("a@b") && hidden.Contains("20 minutes"), "A phone number and an email never go to the model");
+Require(HobiPrivateWords.PhoneIn("my number is +962 79 123 4567") == "0791234567" && HobiPrivateWords.PhoneIn("رقمي ٠٧٩١٢٣٤٥٦٧") == "0791234567" && HobiPrivateWords.PhoneIn("20 minutes") is null, "A phone number is read on the website");
+Require(HobiPrivateWords.Restore("Call me on [phone]", "message: Call me on 0795556677") == "Call me on 0795556677", "The real words are saved");
+Console.WriteLine("PASS: actions belong to the member, need an order, and keep private words here.");
+
+// What Hobi explains is the same as what the pages say. Change the page and the guide together.
+var website = Path.Combine(WebsiteFolder(), "Hobby Hub");
+foreach (var (key, view) in new[] { ("privacy", "Privacy"), ("terms", "Terms") })
+{
+    var page = Letters(System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(website, "Views", "Public", view + ".cshtml")), "<[^>]+>", " ")));
+    foreach (var sentence in HobiGuide.For(HobiTools.Visitor).Single(subject => subject.Key == key).Text.Split('\n').SelectMany(line => line.Split(". ")))
+        Require(page.Contains(Letters(sentence)), $"The {view} page still says: {sentence}");
+}
+foreach (var role in new[] { HobiTools.Visitor, AccountRoles.User, AccountRoles.Organizer, AccountRoles.Admin })
+    Require(HobiGuide.For(role).All(subject => subject.English.Length > 0 && subject.Arabic.Length > 0 && subject.Pages.Length > 0), $"Every subject of {role} has its own text and page");
+Require(HobiGuide.For(HobiTools.Visitor).Concat(HobiGuide.For(AccountRoles.User)).Concat(HobiGuide.For(AccountRoles.Organizer)).All(subject => subject.Role != AccountRoles.Admin), "Only the administrator gets the administrator's subjects");
+Require(HobiWriter.HasOnlyKnownNumbers("HobbyHub keeps 15%.", "The part of HobbyHub is 15 percent.") && !HobiWriter.HasOnlyKnownNumbers("HobbyHub keeps 20%.", "The part of HobbyHub is 15 percent."), "A number that is not in the facts is refused");
+Require(HobiText.About("ggggg", false).OnlyIfAsked && !HobiText.About("Learn to paint with soft colours.", false).OnlyIfAsked, "A description that nobody can read is not shown");
+Console.WriteLine("PASS: explanations come from the pages.");
+
+// The buttons need no model, and each role has its own.
+Require(HobiReadyQuestions.Find("What is my next class?", AccountRoles.User)?.Tool == HobiTools.MyAccount && HobiReadyQuestions.Find("What is my next class?", HobiTools.Visitor) is null &&
+    HobiReadyQuestions.Find("How much did HobbyHub earn?", AccountRoles.Organizer) is null && HobiReadyQuestions.Find("What is waiting for me?", HobiTools.Visitor) is null, "A button works only for its own role");
+Require(HobiWords.SecondQuestion("when is my next class and how do I cancel it?") == "how do I cancel it?" && HobiWords.SecondQuestion("when is my next class?") is null, "Two questions in one message");
+var earned = HobiWords.Complete(new HobiRequest(null, [], null, [], null, null, null), "How much did HobbyHub earn?", true);
+Require(earned.Facts.Contains("hobbyhub_part") && !earned.Facts.Contains("organizer_part"), "What HobbyHub earned is not what the organizers earned");
+Require(HobiDetails.Named(classes, "cooking or night cooking?", (string?)null).Found.Count == 2 && HobiDetails.Named(classes, "tell me about night cooking", (string?)null).Found.Count == 1, "Two names in one question");
+Require(HobiActions.GoalIn("add a goal to learn chess openings") == "learn chess openings" && HobiActions.GoalIn("ضيف هدف إني أتعلم الشطرنج") == "أتعلم الشطرنج" && HobiActions.GoalIn("add a goal") is null, "The words of a goal are read from the message");
+Require(HobiWords.IsHowTo("how do free classes work?") && !HobiWords.IsHowTo("how many classes are free?") && !HobiWords.IsHowTo("how do I find a drawing class?"), "An explanation and a search are different questions");
+Require(HobiWords.IsNoName("best selling class") && HobiWords.IsNoName("next session") && !HobiWords.IsNoName("night cooking"), "A description is not a name");
+Require(HobiWriter.TakeSubject("SUBJECT booking\nOpen the class.") is ("booking", "Open the class.") && HobiWriter.TakeSubject("Open the class.") is (null, "Open the class."), "The subject line is never shown");
+Console.WriteLine("PASS: buttons, two questions and comparisons.");
+
 // 3. NVIDIA first, then the model on this computer, then an honest "sorry".
 using var fallback = new Replies(null, good);
 Require(await Client(fallback).ChooseAsync(messages, tools, default) is not null &&
@@ -92,6 +146,16 @@ Require(await Client(busy).ChooseAsync(messages, tools, default) is not null &&
 using var broken = new Replies("not json", null);
 Require(await Client(broken).ChooseAsync(messages, tools, default) is null && broken.Hosts.Count == 2, "Two failures give no answer");
 Console.WriteLine("PASS: primary, local backup and double failure.");
+
+static string Letters(string text) => string.Join(' ', HobiDetails.Plain(text).Split(' '));
+
+// The folder that has both the website and its tests.
+static string WebsiteFolder()
+{
+    var folder = new DirectoryInfo(AppContext.BaseDirectory);
+    while (folder is not null && !Directory.Exists(Path.Combine(folder.FullName, "Hobby Hub", "Views"))) folder = folder.Parent;
+    return folder?.FullName ?? throw new DirectoryNotFoundException("The website folder was not found.");
+}
 
 static ClaimsPrincipal SignedIn(string role) => new(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "test"));
 

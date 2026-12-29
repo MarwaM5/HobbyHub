@@ -1,13 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Hobby_Hub.Data;
+using Hobby_Hub.Services.Site;
 using Hobby_Hub.ViewModels.Site;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Controllers;
 
-public class ContactInquiriesController(ApplicationDbContext database, TimeProvider clock) : Controller
+public class ContactInquiriesController(ApplicationDbContext database, ContactMessageService messages) : Controller
 {
     // A page that was opened before the address changed still sends to the old one.
     [HttpPost("/Contact")]
@@ -43,19 +44,7 @@ public class ContactInquiriesController(ApplicationDbContext database, TimeProvi
 
         if (name.Length > 120 || email.Length > 256)
             return BadRequest(new { message = "Your account contact details are too long for the contact form." });
-        var now = clock.GetUtcNow().UtcDateTime;
-        var recent = now.AddMinutes(-2);
-
-        // A double click or immediate retry should leave one inbox entry.
-        await database.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO dbo.ContactMessages (UserId, SenderName, SenderEmail, SubjectOrTopic, Body, Status, SubmittedAt)
-            SELECT {memberId}, {name}, {email}, {topic}, {body}, 'New', {now}
-            WHERE NOT EXISTS (
-                SELECT 1 FROM dbo.ContactMessages WITH (UPDLOCK, HOLDLOCK)
-                WHERE SenderEmail = {email} AND SenderName = {name} AND Body = {body}
-                    AND SubjectOrTopic = {topic} AND SubmittedAt >= {recent}
-            )
-            """, token);
+        await messages.SaveAsync(memberId, name, email, topic, body, token);
 
         return NoContent();
     }

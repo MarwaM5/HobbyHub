@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Accounts;
 using Hobby_Hub.Services.Activities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -40,9 +41,7 @@ public class NotificationsController(ApplicationDbContext database) : Controller
         var now = DateTimeOffset.UtcNow;
         if (!ModelState.IsValid || through == default || through > now) return BadRequest();
 
-        await database.Users.Where(user => user.Id == accountId && user.LockoutEnd != ApplicationUser.DisabledUntil &&
-            (user.NotificationsReadThrough == null || user.NotificationsReadThrough < through))
-            .ExecuteUpdateAsync(update => update.SetProperty(user => user.NotificationsReadThrough, through), token);
+        await MemberProfileRules.MarkNotificationsReadAsync(database, accountId, through, token);
         return RedirectToAction(nameof(Index));
     }
 

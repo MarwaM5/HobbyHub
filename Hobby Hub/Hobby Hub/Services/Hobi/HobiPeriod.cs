@@ -9,8 +9,8 @@ public record HobiPeriod(string Key, DateTime From, DateTime To)
 {
     private static readonly Dictionary<string, (string English, string Arabic)> Words = new()
     {
-        ["today"] = ("today", "اليوم"), ["tomorrow"] = ("tomorrow", "غدًا"), ["this_week"] = ("this week", "هذا الأسبوع"), ["last_week"] = ("last week", "الأسبوع الماضي"),
-        ["this_month"] = ("this month", "هذا الشهر"), ["last_month"] = ("last month", "الشهر الماضي"), ["this_year"] = ("this year", "هذه السنة")
+        ["today"] = ("today", "اليوم"), ["tomorrow"] = ("tomorrow", "غدًا"), ["this_week"] = ("this week", "هذا الأسبوع"), ["weekend"] = ("this weekend", "عطلة نهاية الأسبوع"), ["next_week"] = ("next week", "الأسبوع القادم"), ["last_week"] = ("last week", "الأسبوع الماضي"),
+        ["this_month"] = ("this month", "هذا الشهر"), ["last_month"] = ("last month", "الشهر الماضي"), ["next_month"] = ("next month", "الشهر القادم"), ["this_year"] = ("this year", "هذه السنة")
     };
 
     public static IEnumerable<string> Keys => Words.Keys;
@@ -25,9 +25,13 @@ public record HobiPeriod(string Key, DateTime From, DateTime To)
             "today" => (today, today.AddDays(1)),
             "tomorrow" => (today.AddDays(1), today.AddDays(2)),
             "this_week" => (week, week.AddDays(7)),
+            // Friday and Saturday
+            "weekend" => (week.AddDays(5), week.AddDays(7)),
+            "next_week" => (week.AddDays(7), week.AddDays(14)),
             "last_week" => (week.AddDays(-7), week),
             "this_month" => (month, month.AddMonths(1)),
             "last_month" => (month.AddMonths(-1), month),
+            "next_month" => (month.AddMonths(1), month.AddMonths(2)),
             "this_year" => (new DateTime(today.Year, 1, 1), new DateTime(today.Year + 1, 1, 1)),
             _ => null
         };

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
 using Hobby_Hub.Services.Accounts;
+using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Communities;
 using Hobby_Hub.Services.Payments;
 using Hobby_Hub.Services.Site;
@@ -17,7 +18,7 @@ namespace Hobby_Hub.Services.Hobi;
 // The account comes from the login. The model chooses only a topic: it cannot name a person, and it never sees these answers.
 public class HobiAccountService(ApplicationDbContext database, MemberOverviewService overview, CommunityService communities,
     WorkspaceActivityService activities, WorkspaceStatisticsService statistics, OrganizerSettlementService settlements,
-    HobiRecordReader records)
+    HobiRecordReader records, ActivityPreviewClock clock)
 {
     private const int MostCards = 8;
 
@@ -45,6 +46,19 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
             select enrollment.ActivityId).ToListAsync(token);
     }
 
+    // The hobbies of this member: saved ones first, then the ones of their goals and bookings.
+    public async Task<List<string>> HobbiesOfAsync(ClaimsPrincipal user, CancellationToken token)
+    {
+        var me = await overview.GetAsync(user, token);
+        return me.Hobbies.Select(hobby => hobby.Slug).Concat(me.Goals.Select(goal => goal.HobbySlug)).Concat(me.Enrollments.Select(booking => booking.HobbySlug))
+            .Where(slug => slug != "").Distinct().ToList();
+    }
+
+    // The community of one hobby. Null = this hobby has none.
+    public async Task<HobiCard?> CommunityCardAsync(ClaimsPrincipal user, string hobby, CancellationToken token) =>
+        (await communities.BrowseAsync(await communities.MemberIdAsync(user.FindFirstValue(ClaimTypes.NameIdentifier), token), token)).FirstOrDefault(community => community.HobbySlug == hobby) is { } one
+            ? new HobiCard(one.Name, one.Members == 1 ? "1 member" : $"{one.Members} members", $"/Communities/Feed/{one.HobbySlug}", true) : null;
+
     // ---------- Member ----------
 
     private async Task<HobiAnswer?> MemberAsync(ClaimsPrincipal user, string topic, HobiRequest request, string message, bool arabic, CancellationToken token)
@@ -58,12 +72,12 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
                     [Number("members", community.Members), new HobiFact("category", community.Category), new HobiFact("description", Short(community.Description))],
                     Hobby: community.HobbySlug, OtherNames: community.Hobby)).ToList(), request, message, ["members"],
                 new HobiCard("Communities", "Join, read and write", "/Communities/Browse", true),
-                Say(arabic, "You haven’t joined {name}. These are your communities:", "لم تنضم إلى {name}. هذه مجتمعاتك:"), arabic, DateTime.UtcNow);
+                Say(arabic, "You haven’t joined {name}. These are your communities:", "لم تنضم إلى {name}. هذه مجتمعاتك:"), arabic, clock.UtcNow);
             if (communityDetails is not null) return communityDetails;
             return joined.Count == 0
                 ? Private(Say(arabic, "You haven’t joined a community yet.", "لم تنضم إلى أي مجتمع بعد."),
                     [new HobiCard("Communities", "Join, read and write", "/Communities/Browse", true)])
-                : Private(Say(arabic, $"You joined {Count(joined.Count, "community", "communities")}.", $"المجتمعات التي انضممت إليها: {joined.Count}."),
+                : Private(Say(arabic, $"You joined {Count(joined.Count, "community", "communities")}{Names(joined.Select(community => community.Name), false)}.", $"المجتمعات التي انضممت إليها: {joined.Count}{Names(joined.Select(community => community.Name), true)}."),
                     WithAll(joined.Select(community => new HobiCard(community.Name,
                         community.Members == 1 ? "1 member" : $"{community.Members} members", $"/Communities/Feed/{community.HobbySlug}", true)),
                         joined.Count, new HobiCard("Communities", "Join, read and write", "/Communities/Browse", true)));
@@ -77,6 +91,8 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
                 new HobiCard("Communities", "Join, read and write", "/Communities/Browse", true),
                 Say(arabic, "Communities: ", "المجتمعات: "), Say(arabic, "I found no community called {name}.", "لم أجد مجتمعًا باسم {name}."), arabic);
 
+        // "What are my next classes?" wants all of them.
+        if (topic == "next_booking" && HobiWords.IsPlural(message)) topic = "bookings";
         var me = await overview.GetAsync(user, token);
         if (topic == "my_profile")
             return Profile(new HobiRecord(me.Name, "/Member/Profile", [new("email", me.Email), new("phone", HobiRecordReader.PhoneText(me.PhoneNumber, arabic))]),
@@ -100,14 +116,16 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
                     ? Say(arabic, "Your next booking has no date yet.", "حجزك القادم ليس له موعد بعد.")
                     : Say(arabic, $"Your next one is on {when}.", $"أقرب حجز لك: {when}."), [BookingCard(next, arabic)]);
             case "bookings":
+                string Next(bool isArabic) => coming[0].NextStartsAt is not { } first ? "" : isArabic
+                    ? $" الأقرب {Keep(coming[0].Title)}، {Keep(DateWithDistance(first, clock.UtcNow, true))}." : $" The nearest is {Keep(coming[0].Title)}, on {Keep(DateWithDistance(first, clock.UtcNow, false))}.";
                 return coming.Count == 0
                     ? Private(Say(arabic, "You have no upcoming bookings.", "ليس لديك حجوزات قادمة."), [classesPage])
-                    : Private(Say(arabic, $"You have {Count(coming.Count, "upcoming booking")}.", $"حجوزاتك القادمة: {coming.Count}."),
+                    : Private(Say(arabic, $"You have {Count(coming.Count, "upcoming booking")}{Names(coming.Select(booking => booking.Title), false)}.{Next(false)}", $"حجوزاتك القادمة: {coming.Count}{Names(coming.Select(booking => booking.Title), true)}.{Next(true)}"),
                         WithAll(coming.Select(booking => BookingCard(booking, arabic)), coming.Count, bookingsPage));
             case "past_bookings":
                 return past.Count == 0
                     ? Private(Say(arabic, "None of your bookings has ended yet.", "لم ينتهِ أي من حجوزاتك بعد."), [bookingsPage])
-                    : Private(Say(arabic, $"{Count(past.Count, "booking")} ended.", $"حجوزاتك المنتهية: {past.Count}."),
+                    : Private(Say(arabic, $"{Count(past.Count, "booking")} ended{Names(past.Select(booking => booking.Title), false)}.", $"حجوزاتك المنتهية: {past.Count}{Names(past.Select(booking => booking.Title), true)}."),
                         WithAll(past.Select(booking => BookingCard(booking, arabic)), past.Count, bookingsPage));
             case "receipts":
                 var paid = me.Enrollments.Where(booking => booking.PriceFils > 0).ToList();
@@ -123,14 +141,14 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
                 return me.Goals.Count == 0
                     ? Private(Say(arabic, "You have no goals yet. One small goal is enough to start.", "ليس لديك أهداف بعد. هدف صغير واحد يكفي للبداية."),
                         [new HobiCard("Add a goal", "Start with one small goal", "/Journey/NewGoal", true)])
-                    : Private(Say(arabic, $"You have {Count(me.Goals.Count, "goal")}. Completed: {done}.", $"أهدافك: {me.Goals.Count}. المكتملة: {done}."),
+                    : Private(Say(arabic, $"You have {Count(me.Goals.Count, "goal")}{Names(me.Goals.Select(goal => goal.Title), false)}. Completed: {done}.", $"أهدافك: {me.Goals.Count}{Names(me.Goals.Select(goal => goal.Title), true)}. المكتملة: {done}."),
                         WithAll(me.Goals.Select(goal => GoalCard(goal, arabic)), me.Goals.Count,
                             new HobiCard("My Journey", "Your goals and practice", "/Journey/MyJourney", true)));
             default:
                 return me.Hobbies.Count == 0
                     ? Private(Say(arabic, "You haven’t saved a hobby yet. The quiz can help you find one.", "لم تحفظ أي هواية بعد. الاختبار يساعدك على إيجاد واحدة."),
                         [new HobiCard("Find your hobby", "A short quiz about you", "/Discovery/Flow", true)])
-                    : Private(Say(arabic, $"You saved {Count(me.Hobbies.Count, "hobby", "hobbies")}.", $"هواياتك المحفوظة: {me.Hobbies.Count}."),
+                    : Private(Say(arabic, $"You saved {Count(me.Hobbies.Count, "hobby", "hobbies")}{Names(me.Hobbies.Select(hobby => hobby.Name), false)}.", $"هواياتك المحفوظة: {me.Hobbies.Count}{Names(me.Hobbies.Select(hobby => hobby.Name), true)}."),
                         WithAll(me.Hobbies.Select(hobby => new HobiCard(hobby.Name, hobby.Category,
                             $"/Member/Hobby/{Uri.EscapeDataString(hobby.Slug)}", true)), me.Hobbies.Count,
                             new HobiCard("My profile", "Your details and saved hobbies", "/Member/Profile", true)));
@@ -146,14 +164,14 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
             if (await communities.MemberIdAsync(user.FindFirstValue(ClaimTypes.NameIdentifier), token) is not { } memberId) return null;
             return HobiDetails.Answer(await records.GoalsAsync(memberId, me.Goals, arabic, token), request, message, ["progress", "next_step", "practised"],
                 new HobiCard("My Journey", "Your goals and practice", "/Journey/MyJourney", true),
-                Say(arabic, "You have no goal called {name}. These are yours:", "ليس لديك هدف باسم {name}. هذه أهدافك:"), arabic, DateTime.UtcNow);
+                Say(arabic, "You have no goal called {name}. These are yours:", "ليس لديك هدف باسم {name}. هذه أهدافك:"), arabic, clock.UtcNow);
         }
         if (topic == "saved_hobbies")
             return HobiDetails.Answer(me.Hobbies.Select(hobby => new HobiRecord(hobby.Name, $"/Member/Hobby/{Uri.EscapeDataString(hobby.Slug)}",
                     [new HobiFact("category", hobby.Category), new HobiFact("saved_on", Day(hobby.SavedAt, arabic), hobby.SavedAt.Ticks)],
                     Hobby: hobby.Slug, When: hobby.SavedAt)).ToList(), request, message, ["category", "saved_on"],
                 new HobiCard("My profile", "Your details and saved hobbies", "/Member/Profile", true),
-                Say(arabic, "You haven’t saved {name}. These are your hobbies:", "لم تحفظ {name}. هذه هواياتك:"), arabic, DateTime.UtcNow);
+                Say(arabic, "You haven’t saved {name}. These are your hobbies:", "لم تحفظ {name}. هذه هواياتك:"), arabic, clock.UtcNow);
 
         // "What did I pay this month?" looks at the day of the booking. "What do I have this week?" looks at the sessions.
         var byBookingDate = topic == "receipts" || request.Facts.Contains("booked_on") || request.Period is not null && request.Facts.Contains("you_paid");
@@ -183,7 +201,7 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
         }
         return HobiDetails.Answer(bookings, request, message, byBookingDate ? ["you_paid", "booked_on", "state"] : ["date", "place", "organizer", "you_paid"],
             new HobiCard("My bookings", "Your classes and receipts", "/Member/Profile#myEnrollments", true),
-            Say(arabic, "You have no booking called {name}. These are yours:", "ليس لديك حجز باسم {name}. هذه حجوزاتك:"), arabic, DateTime.UtcNow);
+            Say(arabic, "You have no booking called {name}. These are yours:", "ليس لديك حجز باسم {name}. هذه حجوزاتك:"), arabic, clock.UtcNow);
     }
 
     private static HobiCard BookingCard(MemberEnrollmentViewModel booking, bool arabic) => new(booking.Title,
@@ -219,6 +237,8 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
                 new HobiCard("Messages", "Write to HobbyHub and read the answers", "/organizer/messages", true), arabic);
 
         var rows = await activities.ReadAsync(organizerId, token);
+        // "How much did I earn?" gets the whole picture: the total, what arrived and what is on the way.
+        if (topic == "my_money" && request.Facts.All(fact => fact is "your_part" or "payout") && !(request with { Facts = [] }).HasDetails && request.Earlier.Count == 0) request = request with { Facts = [] };
         if (await ClassDetailsAsync(rows, organizerId, topic, request, message, classesPage, arabic, token) is { } details) return details;
 
         if (topic == "my_money")
@@ -245,7 +265,8 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
                 var also = working == 0 ? "" : Say(arabic, $" With HobbyHub: {working}.", $" وعند HobbyHub: {working}.");
                 return yours.Count == 0
                     ? Private(Say(arabic, "Nothing is waiting for you right now.", "لا شيء بانتظارك الآن.") + also, [classesPage])
-                    : Private(Say(arabic, $"Waiting for your answer: {yours.Count}.", $"بانتظار ردّك: {yours.Count}.") + also,
+                    : Private(Say(arabic, $"Waiting for your answer: {yours.Count}{Names(yours.Select(row => row.Title), false)}. First: {Step(yours[0], false, false).ToLowerInvariant()} for {Keep(yours[0].Title)}.",
+                            $"بانتظار ردّك: {yours.Count}{Names(yours.Select(row => row.Title), true)}. أولًا: {Step(yours[0], false, true)}، {Keep(yours[0].Title)}.") + also,
                         WithAll(yours.Select(row => new HobiCard(row.Title, Line(Step(row, false, arabic),
                                 Say(arabic, $"before {DayAndTime(row.OfferStartsAt!.Value, false)}", $"قبل {DayAndTime(row.OfferStartsAt!.Value, true)}")),
                             row.Stage == 2 ? $"/organizer/payments/{row.RequestId}" : $"/organizer/activities/{row.RequestId}",
@@ -318,6 +339,8 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
                     new HobiCard("Communities", "Join, read and write", "/admin/communities", true),
                     Say(arabic, "Communities: ", "المجتمعات: "), Say(arabic, "I found no community called {name}.", "لم أجد مجتمعًا باسم {name}."), arabic);
         }
+        // "How much did HobbyHub earn?" is the income from everything, not only the commission of some classes.
+        if (topic == "money" && HobiWords.IsIncome(message) && !(request with { Facts = [] }).HasDetails && request.Earlier.Count == 0) request = request with { Facts = [] };
         // The most booked hobbies are a list of their own, not a comparison of classes.
         if (topic == "popular_hobbies") goto general;
         // "How much do we still send to Jabal Studio?" names an organizer or a member, whatever the topic is.
@@ -353,8 +376,8 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
                 var period = (await statistics.ReadAsync(null, token)).Weeks;
                 var income = period.CommissionFils.Sum() + period.HomepageFils.Sum() + period.ListingFils.Sum();
                 return Private(Say(arabic,
-                        $"HobbyHub income in the last 8 weeks: {Money(income, false)}. Members paid {Money(money.GrossFils, false)} in total for {Count(money.PaidBookings, "booking")}, and HobbyHub keeps {Money(money.CommissionFils, false)} of it. Sent to organizers: {Money(money.PaidToOrganizersFils, false)}. Still to send: {Money(money.OutstandingFils, false)}. The amounts include test payments.",
-                        $"دخل HobbyHub في آخر 8 أسابيع: {Money(income, true)}. دفع الأعضاء بالمجموع {Money(money.GrossFils, true)} (الحجوزات: {money.PaidBookings})، ويحتفظ HobbyHub منها بـ{Money(money.CommissionFils, true)}. أُرسل للمنظّمين: {Money(money.PaidToOrganizersFils, true)}. الباقي للإرسال: {Money(money.OutstandingFils, true)}. المبالغ تشمل دفعات الاختبار."),
+                        $"HobbyHub earned {Money(income, false)} in the last 8 weeks, from its commission and the publishing fees. Members paid {Money(money.GrossFils, false)} in total for {Count(money.PaidBookings, "booking")}, and HobbyHub keeps {Money(money.CommissionFils, false)} of it. Sent to organizers: {Money(money.PaidToOrganizersFils, false)}. Still to send: {Money(money.OutstandingFils, false)}. The amounts include test payments.",
+                        $"ربح HobbyHub في آخر 8 أسابيع {Money(income, true)}، من العمولة ورسوم النشر. دفع الأعضاء بالمجموع {Money(money.GrossFils, true)} (الحجوزات: {money.PaidBookings})، ويحتفظ HobbyHub منها بـ{Money(money.CommissionFils, true)}. أُرسل للمنظّمين: {Money(money.PaidToOrganizersFils, true)}. الباقي للإرسال: {Money(money.OutstandingFils, true)}. المبالغ تشمل دفعات الاختبار."),
                     [paymentsPage]);
             case "numbers":
                 var numbers = await statistics.ReadAsync(null, token);
@@ -367,7 +390,8 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
                 var hobbies = (await statistics.ReadAsync(null, token)).Hobbies;
                 return hobbies.Count == 0
                     ? Private(Say(arabic, "There are no bookings in the last 8 weeks.", "لا توجد حجوزات في آخر 8 أسابيع."), [])
-                    : Private(Say(arabic, "The most booked hobbies in the last 8 weeks:", "الهوايات الأكثر حجزًا في آخر 8 أسابيع:"),
+                    : Private(Say(arabic, $"The most booked hobby in the last 8 weeks is {Keep(hobbies[0].Name)}, with {Count(hobbies[0].Bookings, "booking")}. After it: {List(hobbies.Skip(1).Take(3).Select(hobby => hobby.Name).ToList(), false)}.",
+                            $"الهواية الأكثر حجزًا في آخر 8 أسابيع: {Keep(hobbies[0].Name)}، والحجوزات {hobbies[0].Bookings}. بعدها: {List(hobbies.Skip(1).Take(3).Select(hobby => hobby.Name).ToList(), true)}."),
                         hobbies.Select(hobby => new HobiCard(hobby.Name, Count(hobby.Bookings, "booking"), "/admin/dashboard", true)).ToList());
             default:
                 var upcoming = live.Where(row => row.FirstSession > DateTime.UtcNow).OrderBy(row => row.FirstSession).ToList();
@@ -393,7 +417,11 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
             if (HobiWords.IsAboutSpending(message)) return await MemberDetailsAsync(user, me, "receipts", asked with { Facts = ["you_paid"] }, message, arabic, token);
             // "What is the next step in Make my first bowl?" names a goal, not a class.
             var goals = me.Goals.Select(goal => new HobiRecord(goal.Title, "", [])).ToList();
-            if (HobiDetails.Named(goals, message, request).Found.Count > 0) return await MemberDetailsAsync(user, me, "goals", asked, message, arabic, token);
+            // A follow-up means the goal only when the last question or answer was about it.
+            if (HobiDetails.Named(goals, message, request with { Earlier = request.Earlier.Take(2).ToList() }).Found.Count > 0) return await MemberDetailsAsync(user, me, "goals", asked, message, arabic, token);
+            // "Who teaches drrowing?" The member booked it, so its details are here also when it is not open any more.
+            if (HobiDetails.Named(await records.BookingsAsync(me.Enrollments, false, arabic, token), message, (string?)null) is { Asked: true, Found.Count: > 0 } && !asked.Facts.Any(fact => fact is "price" or "seats_left"))
+                return await MemberDetailsAsync(user, me, "bookings", asked with { Pick = null, Kinds = [], State = null }, message, arabic, token);
             if (!HobiWords.IsAboutPast(message) || asked.Facts.Any(fact => fact is "price" or "seats_left")) return null;
             var bookings = await records.BookingsAsync(me.Enrollments, false, arabic, token);
             return HobiDetails.Named(bookings, message, request).Found.Count == 0 && bookings.All(record => record.Hobby != asked.Hobby) ? null
@@ -445,9 +473,14 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
         };
         // "How much did I earn in night cooking?" names no detail for the model, but the topic says which one is meant.
         if (named.Count > 0 && request.Facts.Count == 0 && topic is "my_money" or "money" or "my_bookings") request = request with { Facts = [.. usual] };
-        return HobiDetails.Answer(classes, request, message, usual, all,
+        var answer = HobiDetails.Answer(classes, request, message, usual, all,
             admin ? Say(arabic, "I found no class or event called {name}.", "لم أجد دورة أو فعالية باسم {name}.")
                 : Say(arabic, "You have no class or event called {name}. These are yours:", "ليس لديك دورة أو فعالية باسم {name}. هذه دوراتك:"), arabic, DateTime.UtcNow);
+        // The organizer's pages show numbers, never the names of members.
+        return answer is null || admin || !HobiWords.IsWhoBooked(message) ? answer : answer with
+        {
+            Reply = answer.Reply + "\n" + Say(arabic, "I can show you how many booked, not who. HobbyHub keeps the names of members private.", "أستطيع أن أعرض لك العدد لا الأسماء، لأن HobbyHub يحافظ على خصوصية الأعضاء.")
+        };
     }
 
     // Bookings made in one period, counted by the day of the booking, as in the charts of the dashboard.
@@ -487,12 +520,14 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
     {
         if (messages.Count == 0) return Private(Say(arabic, "There are no messages yet.", "لا توجد رسائل بعد."), [page]);
         string[] usual = ["message", "from", "message_date", "state"];
+        // "Read me the new messages" wants their words.
+        if (request.Facts.Count == 0 && request.HasDetails) request = request with { Facts = ["message"] };
         var details = HobiDetails.Answer(messages, request, question, usual, page,
             Say(arabic, "I found no message with {name}. These are the newest:", "لم أجد رسالة باسم {name}. هذه الأحدث:"), arabic, DateTime.UtcNow);
         if (details is not null) return details;
         var isNew = messages.Count(record => record.State == "new");
         return Private(Say(arabic, $"{(page.Href.StartsWith("/admin") ? "Messages" : "Messages with HobbyHub")}: {messages.Count}.", $"{(page.Href.StartsWith("/admin") ? "الرسائل" : "الرسائل مع HobbyHub")}: {messages.Count}.") +
-            (page.Href.StartsWith("/admin") ? Say(arabic, $" New: {isNew}.", $" الجديدة: {isNew}.") : "") + Say(arabic, " The newest first:", " الأحدث أولًا:"),
+            (page.Href.StartsWith("/admin") ? Say(arabic, $" New: {isNew}.", $" الجديدة: {isNew}.") : "") + Say(arabic, $" The newest, {Keep(messages[0].Title)}: ", $" الأحدث، {Keep(messages[0].Title)}: ") + Keep(messages[0].Facts.First(fact => fact.Key == "message").Value),
             HobiDetails.Cards(messages, usual, page, arabic));
     }
 
@@ -508,6 +543,9 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
         var lines = (asked.Count > 0 ? asked : mine.Facts).Select(fact => $"\n{HobiDetails.Label(fact.Key, arabic)}: {Keep(fact.Value)}");
         return Private(Keep(mine.Title) + string.Concat(lines), [page]);
     }
+
+    // A short list is said by name: ": A, B and C".
+    private static string Names(IEnumerable<string> titles, bool arabic) => titles.ToList() is { Count: <= 5 } few ? ": " + List(few, arabic) : "";
 
     // Private answers stay between HobbyHub and the person: the chat remembers the topic only, so the model never receives them.
     private static HobiAnswer Private(string reply, List<HobiCard> cards) => new(reply, true, cards, [], IsPrivate: true);
