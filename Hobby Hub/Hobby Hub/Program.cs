@@ -8,6 +8,7 @@ using Hobby_Hub.Services.Discovery;
 using Hobby_Hub.Services.Activities;
 using Hobby_Hub.Services.Payments;
 using Hobby_Hub.Services.Journey;
+using Hobby_Hub.Services.Hobi;
 using Hobby_Hub.Services.Site;
 using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
@@ -62,6 +63,13 @@ builder.Services.AddScoped<WorkspaceMenuService>();
 builder.Services.Configure<JourneyAiOptions>(builder.Configuration.GetSection("JourneyAi"));
 builder.Services.AddHttpClient<JourneyAiService>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.Configure<HobiAiOptions>(builder.Configuration.GetSection("HobiAi"));
+builder.Services.AddHttpClient<HobiAiClient>()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<HobiHobbyNames>();
+builder.Services.AddScoped<HobiRecordReader>();
+builder.Services.AddScoped<HobiAccountService>();
+builder.Services.AddScoped<HobiService>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -70,6 +78,14 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = Math.Clamp(builder.Configuration.GetValue("JourneyAi:RequestsPerMinute", 4), 1, 20),
+            Window = TimeSpan.FromMinutes(1)
+        }));
+    // Members are counted by account and visitors by address, so visitors do not share one limit.
+    options.AddPolicy("Hobi", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? VisitorAddress(context),
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = Math.Clamp(builder.Configuration.GetValue("HobiAi:RequestsPerMinute", 8), 1, 30),
             Window = TimeSpan.FromMinutes(1)
         }));
     // The map asks while someone types. This stops one account from flooding the search.
@@ -208,3 +224,12 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("HobbyHu
 }
 
 app.Run();
+
+// Through the Cloudflare link every visitor arrives from this computer, so Cloudflare's own header says who it is.
+static string VisitorAddress(HttpContext context)
+{
+    var address = context.Connection.RemoteIpAddress;
+    var forwarded = context.Request.Headers["CF-Connecting-IP"].ToString();
+    return address is not null && System.Net.IPAddress.IsLoopback(address) && forwarded.Length is > 0 and <= 45
+        ? forwarded : address?.ToString() ?? "visitor";
+}

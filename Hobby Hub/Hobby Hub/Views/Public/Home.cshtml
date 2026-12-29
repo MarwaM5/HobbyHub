@@ -54,6 +54,7 @@
   <link rel="stylesheet" href="/shared/css/motion.css">
   <!-- هوية التصميم الجديد، بعدها الهيرو، بعدها باقي أقسام الهوم -->
   <link rel="stylesheet" href="/shared/css/theme.css">
+  <link rel="stylesheet" href="/shared/css/hobi.css">
   <link rel="stylesheet" href="/animation/home/city-hero.css">
   <link rel="stylesheet" href="/pages/home/home.css">
   @await Html.PartialAsync("~/Views/Shared/_Language.cshtml")
@@ -335,6 +336,7 @@
   <script type="application/json" id="homeCatalog">@Json.Serialize(Model.Categories)</script>
   <script type="application/json" id="homeFeatured">@Json.Serialize(Model.Featured)</script>
   <script src="/pages/home/home.js"></script>
+  @await Html.PartialAsync("~/Views/Shared/_Hobi.cshtml")
   <i id="pageReady" hidden></i>
   <script>
     // The two clouds never stay longer than this, also when the painting is late.
