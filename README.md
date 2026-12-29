@@ -93,6 +93,8 @@ The AI suggests. **The app checks, and you decide.** HobbyHub uses existing AI p
 
 API keys stay on the server and never reach the browser.
 
+**Hobi** is the small guide in the corner of the pages. Ask in English or Arabic: "What is my next class?", "What is waiting for me?", "How much did I earn?". The AI only chooses *which* question you asked. The website reads the answer from the same services as the pages, for the account that is signed in, so nobody sees another person's data and the AI provider never receives it. Hobi reads and opens pages; he never books, pays or changes anything. He uses NVIDIA first (with a second model when the first is busy), then a model on this computer through Ollama.
+
 ## 💰 Follow the money
 
 <img src="docs/readme/money.svg" alt="A member pays 50 JOD. HobbyHub keeps 7.500 JOD, a 15% commission. The organizer receives 42.500 JOD after the last session." width="100%">
@@ -196,7 +198,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), S
    dotnet run --project "Hobby Hub/Hobby Hub.csproj" -- --seed-communities
    ```
 
-New accounts confirm their email first, so sign-up needs the `Smtp` settings. Discovery and practice ideas need the `DiscoveryAi` and `JourneyAi` API keys. More in [LOCAL-SETUP.md](Hobby%20Hub/LOCAL-SETUP.md).
+New accounts confirm their email first, so sign-up needs the `Smtp` settings. Discovery and practice ideas need the `DiscoveryAi` and `JourneyAi` API keys, and Hobi needs `HobiAi:Primary:ApiKey` or Ollama. More in [LOCAL-SETUP.md](Hobby%20Hub/LOCAL-SETUP.md).
 
 </details>
 
@@ -222,6 +224,7 @@ From the solution folder:
 dotnet run --project Tests/ActivitySubmission
 dotnet run --project Tests/CliqSandbox
 dotnet run --project Tests/Journey
+dotnet run --project Tests/Hobi
 ```
 
 They cover submission rules, CliQ requests, amounts and retries, and practice goals. The payment checks that need a database run only when you point them at a separate test database. The [documentation](docs/HobbyHub-Documentation.pdf) lists all 49 test cases with their results.

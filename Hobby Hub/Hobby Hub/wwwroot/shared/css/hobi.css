@@ -1,0 +1,155 @@
+/* hobi.css | Hobi, the assistant: the character in the corner and his chat window. Link it after theme.css. */
+.hobi button { font-family: inherit; }
+.hobi {
+  position: fixed;
+  z-index: 1040;              /* above the navigation (1030), below sheets and messages (1050 and up) */
+  inset-block-end: 18px;
+  inset-inline-end: 22px;
+  color: var(--hhText);
+}
+
+/* The character. He is the button, so there is no circle around him. */
+.hobiBody {
+  position: relative;
+  display: block;
+  width: 150px;
+  height: 152px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform .45s cubic-bezier(.3, 1.4, .5, 1);
+}
+.hobiBody img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 10px 10px rgba(40, 20, 10, .22));
+  opacity: 0;
+  transition: opacity .18s;
+}
+.hobiBody img.isOn { opacity: 1; }
+[data-theme='dark'] .hobiBody img { filter: drop-shadow(0 0 12px rgba(95, 217, 214, .38)); }
+
+/* "Ask Hobi" under him. The green, the thread and the dark glass come from the site. */
+.hobiName {
+  position: absolute;
+  inset-block-end: -6px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 5px 14px;
+  border: 1.5px dashed rgba(255, 214, 130, .75);
+  border-radius: 99px;
+  background: var(--hhPrimary);
+  color: var(--hhOnPrimary);
+  font: 600 14px/1.3 var(--fontBody);
+  white-space: nowrap;
+}
+[dir='rtl'] .hobiName { translate: 50% 0; }
+
+/* One short line when somebody comes closer. */
+.hobiLine {
+  position: absolute;
+  inset-block-end: 128px;
+  inset-inline-end: 112px;
+  width: max-content;
+  max-width: min(230px, 60vw);
+  margin: 0;
+  padding: 10px 15px;
+  border-radius: 16px;
+  border-end-end-radius: 4px;
+  background: var(--hhSurface);
+  box-shadow: var(--shadowHover);
+  font: 600 15px/1.45 var(--fontBody);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .2s, visibility .2s;
+}
+.hobi:not(.isOpen, .isSmall) .hobiBody:is(:hover, :focus-visible) ~ .hobiLine { opacity: 1; visibility: visible; }
+
+/* Small Hobi: the visitor asked him to step aside, so only half of him looks in. */
+.hobi.isSmall { inset-inline-end: 0; }
+.hobi.isSmall .hobiBody { width: 92px; height: 107px; transform: translateX(46px) rotate(-6deg); }
+[dir='rtl'] .hobi.isSmall .hobiBody { transform: translateX(-46px) rotate(6deg); }
+.hobi.isSmall .hobiBody:is(:hover, :focus-visible) { transform: translateX(12px); }
+[dir='rtl'] .hobi.isSmall .hobiBody:is(:hover, :focus-visible) { transform: translateX(-12px); }
+.hobi.isSmall .hobiName { display: none; }
+
+/* The chat window. Hobi stands on its top edge. */
+.hobiChat {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: 380px;
+  height: min(520px, 100dvh - 206px);
+  overflow: hidden;
+  border: 1px solid var(--hhBorder);
+  border-radius: 26px;
+  background: var(--hhSurface);
+  box-shadow: var(--shadowHover);
+}
+.hobiChat[hidden] { display: none; }
+.hobi.isOpen .hobiBody { position: absolute; inset-block-end: calc(min(520px, 100dvh - 206px) - 9px); inset-inline-end: 26px; }
+.hobi.isOpen .hobiName { display: none; }
+.hobiTop { display: flex; align-items: center; gap: 4px; padding: 14px 10px 12px 20px; border-block-end: 1.5px dashed var(--hhBorder); }
+[dir='rtl'] .hobiTop { padding: 14px 20px 12px 10px; }
+.hobiTop div { flex: 1; }
+.hobiTop h2 { margin: 0; font: 600 21px/1.2 var(--fontDisplay); color: var(--hhText); }
+.hobiTop p { margin: 2px 0 0; font-size: 14px; color: var(--hhMuted); }
+.hobiTop button { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--hhMuted); font-size: 14px; font-weight: 600; }
+.hobiTop button:hover { background: var(--hhTintGreen); color: var(--hhText); }
+
+.hobiTalk { display: flex; flex-direction: column; gap: 10px; padding: 18px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.hobiTalk > p { max-width: 86%; margin: 0; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.hobiTalk .fromHobi { align-self: flex-start; border-end-start-radius: 5px; background: var(--hhBg); }
+.hobiTalk .fromMe { align-self: flex-end; border-end-end-radius: 5px; background: var(--hhPrimary); color: var(--hhOnPrimary); }
+.hobiCard { display: block; padding: 12px 15px; border: 1.5px solid var(--hhBorder); border-radius: 16px; color: var(--hhText); text-decoration: none; }
+.hobiCard:hover { border-color: var(--hhPrimary); color: var(--hhText); }
+.hobiCard strong { display: block; font: 600 17px/1.35 var(--fontDisplay); }
+.hobiCard[dir='rtl'] strong { text-align: right; }
+.hobiCard span { font-size: 14px; color: var(--hhMuted); }
+.hobiCard em { display: inline-block; margin-block-end: 6px; padding: 2px 11px; border-radius: 99px; background: var(--hhTintGreen); color: var(--hhText); font-size: 13px; font-style: normal; font-weight: 600; }
+.hobiAsk { display: flex; flex-wrap: wrap; gap: 8px; }
+.hobiAsk button { min-height: 44px; padding: 8px 15px; border: 1.5px solid var(--hhPrimary); border-radius: 99px; background: none; color: var(--hhText); font-size: 15px; }
+.hobiAsk button:hover { background: var(--hhTintGreen); }
+
+.hobiWrite { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px 14px 8px; border-block-start: 1px solid var(--hhBorder); }
+.hobiWrite textarea { min-height: 46px; max-height: 120px; padding: 10px 14px; border: 1.5px solid var(--hhBorder); border-radius: 16px; background: var(--hhBg); color: var(--hhText); font: 400 16px/1.5 var(--fontBody); resize: none; field-sizing: content; }
+.hobiWrite button { min-width: 72px; min-height: 46px; border: 0; border-radius: 16px; background: var(--hhPrimary); color: var(--hhOnPrimary); font-weight: 600; }
+.hobiWrite button:disabled { opacity: .55; }
+.hobiWrite small { grid-column: 1 / -1; font-size: 13px; color: var(--hhMuted); }
+
+@media (max-width: 575px) {
+  /* Members have a menu at the bottom of a phone, so he stands above it. */
+  .hobi { inset-inline-end: 12px; inset-block-end: calc(14px + var(--memberNavSpace, 0px)); }
+  .hobiBody { width: 112px; height: 114px; }
+  .hobi.isOpen { inset-inline: 0; inset-block-end: 0; }
+  .hobiChat { inset-inline: 0; width: auto; height: min(540px, 100dvh - 150px); border-radius: 26px 26px 0 0; }
+  .hobi.isOpen .hobiBody { inset-block-end: calc(min(540px, 100dvh - 150px) - 8px); }
+}
+@media print { .hobi { display: none; } }
+
+/* Movement: small and calm. Nothing moves for people who ask for less movement. */
+@media (prefers-reduced-motion: no-preference) {
+  .hobiBody img { animation: hobiBreathe 4.4s ease-in-out infinite; transform-origin: 50% 100%; }
+  .hobiBody.isThinking img { animation: hobiSway 1.8s ease-in-out infinite; }
+  .hobiBody.isHappy img { animation: hobiHop .55s ease-out 2; }
+  .hobiChat { animation: hobiOpen .28s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hobiBody, .hobiBody img, .hobiLine { transition: none; }
+}
+@keyframes hobiBreathe { 50% { transform: scale(1.012, .985); } }
+@keyframes hobiSway { 50% { transform: rotate(3deg); } }
+@keyframes hobiHop { 40% { transform: translateY(-12px) scale(.98, 1.03); } 75% { transform: scale(1.04, .96); } }
+@keyframes hobiOpen { from { opacity: 0; transform: translateY(18px); } }
+
+/* On a phone, the last numbers of an administrator or organizer page can still be scrolled out from under him. */
+@media (max-width: 575px) {
+  body[data-workspace]:has(.hobi) .work { padding-block-end: 130px; }
+}

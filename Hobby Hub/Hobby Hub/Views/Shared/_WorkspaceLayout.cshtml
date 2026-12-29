@@ -38,6 +38,7 @@
   <script src="/shared/js/workspace.js"></script>
   @await RenderSectionAsync("Scripts", required: false)
   <script src="/shared/js/living-sky.js"></script>
+  @await Html.PartialAsync("~/Views/Shared/_Hobi.cshtml")
   <i id="pageReady" hidden></i>
 </body>
 </html>

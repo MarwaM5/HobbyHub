@@ -1,0 +1,31 @@
+@* Hobi, the assistant in the corner. Include it before </body>, after theme.js. Hello and questions follow the role. *@
+@using Hobby_Hub.Models
+@{
+    var (hello, questions) =
+        User.IsInRole(AccountRoles.Admin) ? ("Hello! What would you like to check today?", "What is waiting for me?|How is HobbyHub doing?|How much did HobbyHub earn?") :
+        User.IsInRole(AccountRoles.Organizer) ? ("Hello! How are your classes doing?", "What is waiting for me?|How are my classes doing?|How much did I earn?") :
+        User.IsInRole(AccountRoles.User) ? ("You’re back! What shall we explore?", "What is my next class?|Show my goals|Find a class for me|Suggest a hobby") :
+        ("Hello, I’m Hobi. I know a path you haven’t tried yet.", "How does HobbyHub work?|What can I try this week?|Help me find a hobby");
+}
+<div id="hobi" class="hobi" data-pictures="/shared/assets/hobi/" data-hello="@hello" data-questions="@questions">
+  <section class="hobiChat" id="hobiChat" role="dialog" aria-labelledby="hobiTitle" hidden>
+    <header class="hobiTop">
+      <div><h2 id="hobiTitle">Hobi</h2><p role="status">Ready to help</p></div>
+      <button type="button" data-hobi-small>Step aside</button>
+      <button type="button" data-hobi-close aria-label="Close the chat">✕</button>
+    </header>
+    <div class="hobiTalk" role="log" aria-label="Conversation with Hobi" tabindex="0"></div>
+    <form class="hobiWrite">
+      @Html.AntiForgeryToken()
+      <textarea rows="1" maxlength="500" aria-label="Your question for Hobi" placeholder="Ask me anything about HobbyHub"></textarea>
+      <button type="submit">Send</button>
+      <small>Hobi is an AI helper and can make mistakes.</small>
+    </form>
+  </section>
+  <button type="button" class="hobiBody" aria-expanded="false" aria-controls="hobiChat" aria-label="Ask Hobi">
+    <img alt="" width="150" height="152"><img alt="" width="150" height="152">
+    <span class="hobiName" aria-hidden="true">Ask Hobi</span>
+  </button>
+  <p class="hobiLine" aria-hidden="true">Psst. There’s something new over here.</p>
+</div>
+<script src="/shared/js/hobi.js"></script>
