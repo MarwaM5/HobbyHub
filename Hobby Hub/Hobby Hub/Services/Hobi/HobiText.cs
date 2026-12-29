@@ -29,9 +29,10 @@ public static class HobiText
     }
 
     // Example: Sat 2 Jan, 10:00 am (in 4 days)
-    public static string DateWithDistance(DateTime utc, bool arabic)
+    // now = the time that the website uses. On a demo it may be another day than the clock of the computer.
+    public static string DateWithDistance(DateTime utc, DateTime now, bool arabic)
     {
-        var days = (AmmanTime.From(utc).Date - AmmanTime.From(DateTime.UtcNow).Date).Days;
+        var days = (AmmanTime.From(utc).Date - AmmanTime.From(now).Date).Days;
         var distance = days switch
         {
             0 => Say(arabic, "today", "اليوم"),
@@ -55,6 +56,21 @@ public static class HobiText
         arabic ? level switch { "Beginner" => "مبتدئ", "Intermediate" => "متوسط", "Advanced" => "متقدم", "AllLevels" => "كل المستويات", _ => level } : level == "AllLevels" ? "All levels" : level;
 
     public static string Short(string? text) => string.IsNullOrWhiteSpace(text) ? "–" : text.Length <= 220 ? text : text[..220].TrimEnd() + "…";
+
+    // What the organizer wrote about a class. "ggggggg" says nothing, so he shows it to nobody and says so only when somebody asks.
+    public static HobiFact About(string? text, bool arabic) => IsReadable(text)
+        ? new("description", Short(text))
+        : new("description", Say(arabic, "The organizer has not written a clear description yet", "لم يكتب المنظّم وصفًا واضحًا بعد"), OnlyIfAsked: true);
+
+    public static bool IsReadable(string? text)
+    {
+        var words = (text ?? "").Split(' ', '\n').Where(word => word.Any(char.IsLetter)).ToList();
+        return words.Count >= 4 && !words.Any(word => word.Length > 24 || System.Text.RegularExpressions.Regex.IsMatch(word, @"(\p{L})\1{3}"));
+    }
+
+    // Example: A, B and C
+    public static string List(IReadOnlyList<string> names, bool arabic) => names.Count < 2 ? string.Concat(names.Select(Keep))
+        : arabic ? string.Join(" و", names.Select(Keep)) : string.Join(", ", names.Take(names.Count - 1).Select(Keep)) + " and " + Keep(names[^1]);
 
     public static HobiFact Place(string delivery, string? address, bool arabic) =>
         new("place", delivery == "Online" ? Say(arabic, "Online", "عن بُعد") : string.IsNullOrWhiteSpace(address) ? Say(arabic, "To be confirmed", "يُحدَّد لاحقًا") : address);

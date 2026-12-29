@@ -64,11 +64,18 @@ builder.Services.Configure<JourneyAiOptions>(builder.Configuration.GetSection("J
 builder.Services.AddHttpClient<JourneyAiService>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.Configure<HobiAiOptions>(builder.Configuration.GetSection("HobiAi"));
+builder.Services.PostConfigure<HobiAiOptions>(options =>
+{
+    if (options.Second.ApiKey is not { Length: > 0 }) options.Second.ApiKey = builder.Configuration["JourneyAi:Primary:ApiKey"] ?? "";
+});
 builder.Services.AddHttpClient<HobiAiClient>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<HobiHobbyNames>();
+builder.Services.AddScoped<HobiWriter>();
 builder.Services.AddScoped<HobiRecordReader>();
 builder.Services.AddScoped<HobiAccountService>();
+builder.Services.AddScoped<ContactMessageService>();
+builder.Services.AddScoped<HobiMemberActions>();
 builder.Services.AddScoped<HobiService>();
 builder.Services.AddRateLimiter(options =>
 {

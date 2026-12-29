@@ -84,7 +84,7 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
     {
         var name = fullName?.Trim();
         var phone = string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber.Trim();
-        if (name is null || name.Length < 2 || name.Length > 120)
+        if (!MemberProfileRules.IsValidName(name))
         {
             ModelState.AddModelError(nameof(fullName), "Enter a name between 2 and 120 characters.");
         }
@@ -120,11 +120,7 @@ public class MemberController(MemberOverviewService overview, ApplicationDbConte
         }
 
         profile.FullName = name!;
-        if (profile.IdentityUser.PhoneNumber != phone)
-        {
-            profile.IdentityUser.PhoneNumber = phone;
-            profile.IdentityUser.PhoneNumberConfirmed = false;
-        }
+        MemberProfileRules.SetPhone(profile, phone);
 
         await ProfilePhotoStorage.SaveChangesAsync(database, profile, profilePhoto, imageExtension, cancellationToken);
         TempData["ProfileMessage"] = "Your profile was updated.";

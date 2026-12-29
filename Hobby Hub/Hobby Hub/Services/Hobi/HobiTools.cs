@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Hobby_Hub.Models;
 using Hobby_Hub.ViewModels.Catalog;
+using Hobby_Hub.ViewModels.Communities;
 
 namespace Hobby_Hub.Services.Hobi;
 
@@ -13,7 +14,7 @@ public record HobiPage(string Key, string Title, string More, string Href);
 // The permissions of Hobi. The role comes from the login, never from the message.
 public static class HobiTools
 {
-    public const string FindClasses = "find_classes", SuggestHobbies = "suggest_hobbies", OpenPage = "open_page", MyAccount = "my_account", Answer = "answer", CannotHelp = "cannot_help", ListHobbies = "list_hobbies";
+    public const string FindClasses = "find_classes", SuggestHobbies = "suggest_hobbies", OpenPage = "open_page", MyAccount = "my_account", Answer = "answer", CannotHelp = "cannot_help", DoAction = "do_action", ListHobbies = "list_hobbies", Explain = "explain";
     // The model puts this in facts when nobody listed the detail that was asked. Then Hobi says so and never answers with something else.
     public const string OtherDetail = "other";
     public const string Visitor = "Visitor";
@@ -101,13 +102,24 @@ public static class HobiTools
     {
         var topics = TopicsFor(role);
         var hobbies = categories.SelectMany(category => category.Hobbies).Select(hobby => hobby.Id).ToList();
+        var subjects = HobiGuide.For(role);
         string[] reasons = role == Visitor
             ? ["other_subject", "unclear", "not_allowed", "needs_login"]
             : ["other_subject", "unclear", "not_allowed"];
-        var answer = new { type = "string", description = "One or two short sentences for the person, in the answer language." };
+        var answer = new { type = "string", description = "What Hobi says to the person, in the answer language: one to three short sentences that really answer." };
         List<HobiTool> tools =
         [
-            new(FindClasses, "Find open classes, events or trainings that anybody can book. Use it for every question about what is open, what to try or book, or what something costs.",
+            new(Explain, "Explain how HobbyHub works, what something on it is or means, its rules, or how to do something. Use it for every question such as \"how do I\", \"what is\", \"tell me about\", \"explain\", كيف, اشرح, شو يعني, about the website itself. The website then writes a full explanation from the true facts.",
+                Schema(new Dictionary<string, object>
+                {
+                    ["subjects"] = new
+                    {
+                        type = "array", items = new { type = "string", @enum = subjects.Select(subject => subject.Key) },
+                        description = "The one subject that has the answer. Two only when the question is about two. " +
+                            string.Join("; ", subjects.Select(subject => $"{subject.Key} = {subject.About}"))
+                    }
+                }, "subjects")),
+            new(FindClasses, "Find open classes, events or trainings that anybody can book. Use it for every question about what is open, what to try or book, or what one class costs.",
                 Schema(new Dictionary<string, object>
                 {
                     ["kinds"] = new
@@ -116,27 +128,32 @@ public static class HobiTools
                         description = "Every kind that the last message names: Class for كلاس or دورة, Event for فعالية, Training for تدريب. " +
                             "Two kinds for \"فعاليات وتدريبات\". Leave it empty when the message names no kind, such as \"what is open\", \"شو المعروض\" or \"everything\"."
                     },
-                    ["hobby"] = new { type = "string", @enum = hobbies, description = "Only when the person names a hobby." },
+                    ["hobby"] = new { type = "string", description = "Only when the person names a hobby, in English: الشطرنج = chess." },
                     ["category"] = new { type = "string", @enum = categories.Select(category => category.Id), description = "Only when the person names a kind of hobby." },
                     ["name"] = new { type = "string", description = NameHelp },
                     ["facts"] = new { type = "array", items = new { type = "string", @enum = OpenClassFacts }, description = "Only the details that the question asks for. Leave it out for a general question." + OtherHelp },
                     ["pick"] = new { type = "string", @enum = Picks, description = PickHelp + " Put the detail that is compared first in facts, such as price for the cheapest." },
+                    ["for_me"] = new { type = "boolean", description = "True when the person wants something that suits them, such as \"find a class for me\" or شو بناسبني, and names no hobby." },
+                    ["level"] = new { type = "string", @enum = new[] { "Beginner", "Intermediate", "Advanced" }, description = "Only when the person names a level, such as beginner or مبتدئ." },
+                    ["delivery"] = new { type = "string", @enum = new[] { "Online", "InPerson" }, description = "Only when the person asks for online or for in person." },
+                    ["max_price"] = new { type = "number", description = "In JOD, only when the person names the most they want to pay." },
                     ["only_free"] = new { type = "boolean", description = "True only when the person asks for something free." },
-                    ["this_week"] = new { type = "boolean", description = "True only when the message itself says this week, today, tomorrow or هذا الأسبوع. Otherwise leave it out." }
+                    ["period"] = new { type = "string", @enum = new[] { "today", "tomorrow", "this_week", "weekend", "next_week", "this_month", "next_month" }, description = "Only when the message itself names a time." }
                 })),
-            new(SuggestHobbies, "Suggest hobbies to somebody who does not know what to try, or who describes what they like.",
+            new(SuggestHobbies, "Suggest hobbies to somebody who does not know what to try, or who describes what they like. Not for classes.",
                 Schema(new Dictionary<string, object>
                 {
-                    ["hobbies"] = new { type = "array", items = new { type = "string", @enum = hobbies }, description = "Two or three hobbies that fit." },
-                    ["answer"] = answer
+                    ["hobbies"] = new { type = "array", items = new { type = "string", @enum = hobbies }, description = "Three hobbies that fit what the person said. When they said nothing about themselves, three that are very different from each other. Never one that they do not want." },
+                    ["said_something"] = new { type = "boolean", description = "True when the person said anything about what they like, their time, place, money or mood." },
+                    ["answer"] = new { type = "string", description = "In the answer language: for each hobby its name and in a few words why it fits what they said." }
                 }, "hobbies", "answer")),
-            new(ListHobbies, "Read the list of hobbies on HobbyHub: how many there are, which ones are in a category, or what one hobby is. Not for classes, and not for hobbies that the person saved.",
+            new(ListHobbies, "Read the hobbies of HobbyHub: how many there are, which ones are in a category, or one hobby: what it is, how to start, what it needs. Not for classes, and not for hobbies that the person saved.",
                 Schema(new Dictionary<string, object>
                 {
                     ["category"] = new { type = "string", @enum = categories.Select(category => category.Id), description = "Only when the person names a category." },
-                    ["hobby"] = new { type = "string", @enum = hobbies, description = "Only when the person names one hobby." }
+                    ["hobby"] = new { type = "string", description = "Only when the person names one hobby, in English." }
                 })),
-            new(OpenPage, "Give the link of a page. Use it when the person asks where or how to do something on HobbyHub.",
+            new(OpenPage, "Give the link of a page. Use it only when the person asks where a page is or tells you to open it. When they want to know or understand something, use explain.",
                 Schema(new Dictionary<string, object>
                 {
                     ["page"] = new
@@ -147,7 +164,7 @@ public static class HobiTools
                     },
                     ["answer"] = answer
                 }, "page", "answer")),
-            new(Answer, "Answer a greeting, small talk, or a general question about how HobbyHub works.",
+            new(Answer, "Answer a greeting, thanks, small talk, or a general question about hobbies that needs nothing from HobbyHub.",
                 Schema(new Dictionary<string, object> { ["answer"] = answer }, "answer")),
             new(CannotHelp, "Use it when the message has nothing to do with HobbyHub or hobbies, when it cannot be understood, or when it asks for something this account may not see.",
                 Schema(new Dictionary<string, object>
@@ -170,10 +187,25 @@ public static class HobiTools
                     ["facts"] = new { type = "array", items = new { type = "string", @enum = FactsFor(role) }, description = "Only the details that the question asks for, the most important first. Leave it out for a general question." + OtherHelp },
                     ["pick"] = new { type = "string", @enum = Picks, description = PickHelp },
                     ["kinds"] = new { type = "array", items = new { type = "string", @enum = Kinds }, description = "Only when the question is about one kind: Class, Event for فعالية, Training for تدريب. \"My classes\" and دوراتي mean everything, so leave it out." },
-                    ["hobby"] = new { type = "string", @enum = hobbies, description = "When the question names a hobby in any language and not the title of a class: الشطرنج = chess, الفخار = pottery." },
+                    ["hobby"] = new { type = "string", description = "When the question names a hobby and not the title of a class, in English: الشطرنج = chess, الفخار = pottery." },
                     ["state"] = new { type = "string", @enum = StatesFor(role), description = "Only when the question asks for one state." },
                     ["period"] = new { type = "string", @enum = HobiPeriod.Keys, description = "Only when the question names a time, such as this month or هذا الشهر." }
                 }, "topic")));
+        // Only a member has actions. The organizer, the administrator and a visitor are never offered this tool.
+        if (role == AccountRoles.User)
+            tools.Insert(0, new(DoAction, "Do something for the member now: when they tell you to, or when they answer your question about it. For two actions, call it twice. Not for a question about how something works.",
+                Schema(new Dictionary<string, object>
+                {
+                    ["action"] = new { type = "string", @enum = HobiActions.Member.Keys, description = string.Join("; ", HobiActions.Member.Select(action => $"{action.Key} = {action.Value.Help}")) },
+                    ["name"] = new { type = "string", description = "The class, goal, or writer of a post, copied from the message." },
+                    ["hobby"] = new { type = "string", description = "The hobby of the community, goal or class, in English." },
+                    ["text"] = new { type = "string", description = "The words of the post, reply, note, message, goal or new name. Copy the member's own words exactly. Leave it out when there are none." },
+                    ["step"] = new { type = "string", description = "The words of the step that is meant." },
+                    ["steps"] = new { type = "array", items = new { type = "string" }, description = "Always for add_goal, also when the member names no steps: write 3 to 5 yourself. For add_step only theirs. In the member's language." },
+                    ["minutes"] = new { type = "integer", description = "An hour is 60." },
+                    ["reaction"] = new { type = "string", @enum = ReactionKinds.All, description = "Love for like." },
+                    ["kinds"] = new { type = "array", items = new { type = "string", @enum = Kinds } }
+                }, "action")));
         return tools;
     }
 
@@ -206,7 +238,10 @@ public static class HobiTools
         new("new_goal", "Add a goal", "Start with one small goal", "/Journey/NewGoal"),
         new("practice_ideas", "Practice ideas", "An idea that fits your time and tools", "/Journey/IdeaGenerator"),
         new("notifications", "Notifications", "What is new for you", "/notifications"),
-        new("contact", "Contact Us", "Write to the HobbyHub team", "/Contact?from=member")
+        new("contact", "Contact Us", "Write to the HobbyHub team", "/Contact?from=member"),
+        new("about", "About Us", "The idea behind HobbyHub", "/About"),
+        new("privacy", "Privacy Policy", "What HobbyHub keeps about you", "/Privacy"),
+        new("terms", "Terms & Conditions", "The rules of HobbyHub", "/Terms")
     ];
 
     private static readonly HobiPage[] OrganizerPages =
@@ -218,6 +253,8 @@ public static class HobiTools
         new("how_fees_work", "How fees work", "What you pay and what you earn", "/organizer/fees"),
         new("messages", "Messages", "Write to HobbyHub and read the answers", "/organizer/messages"),
         new("profile", "Profile", "Your business and payout details", "/organizer/profile"),
+        new("privacy", "Privacy Policy", "What HobbyHub keeps about you", "/Privacy"),
+        new("terms", "Terms & Conditions", "The rules of HobbyHub", "/Terms"),
         new("notifications", "Notifications", "What is new for you", "/notifications")
     ];
 
@@ -233,6 +270,8 @@ public static class HobiTools
         new("accounts", "Members & organizers", "Add an account or change its state", "/admin/users"),
         new("website", "Page texts & colours", "Texts, pictures, colours and questions", "/admin/settings"),
         new("prices", "Fees & commission", "What organizers pay", "/admin/prices"),
+        new("privacy", "Privacy Policy", "What HobbyHub keeps about you", "/Privacy"),
+        new("terms", "Terms & Conditions", "The rules of HobbyHub", "/Terms"),
         new("notifications", "Notifications", "What is new for you", "/notifications")
     ];
 }

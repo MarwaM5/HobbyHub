@@ -14,7 +14,7 @@ namespace Hobby_Hub.Services.Hobi;
 // Reads the details behind the pages. It never changes anything.
 // The caller decides whose data this is, from the login. organizerId = null means everyone, and only the administrator gets that.
 public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlementService settlements, JourneyService journey,
-    OrganizerConversationService conversations)
+    OrganizerConversationService conversations, ActivityPreviewClock clock)
 {
     private record PaidFee(int RequestId, long Fils, DateTime? PaidAt, string Method);
 
@@ -45,7 +45,8 @@ public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlement
             var facts = new List<HobiFact>
             {
                 new("state", HobiAccountService.Step(row, admin, arabic)),
-                DateFact(dates, arabic),
+                // The organizer and admin pages use the real time.
+                DateFact(dates, DateTime.UtcNow, arabic),
                 new("all_dates", AllDates(dates, arabic), dates.Count),
                 Place(activity.Delivery, activity.VenueAddress, arabic),
                 new("level", Level(activity.Level, arabic)),
@@ -64,7 +65,7 @@ public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlement
                 Amount("fee_due", due, arabic, due == 0 ? null : Say(arabic, "before ", "قبل ") + DayAndTime(row.OfferStartsAt!.Value, arabic)),
                 new("on_home_page", activity.IsHomepageFeatured ? Say(arabic, "Yes", "نعم") : Say(arabic, "No", "لا")),
                 new("sent_on", Day(row.SubmittedAt, arabic), row.SubmittedAt.Ticks),
-                new("description", Short(activity.Description))
+                About(activity.Description, arabic)
             };
             if (row.IsLive && activity.PublishedAt is { } published) facts.Add(new("published_on", Day(published, arabic), published.Ticks));
             if (row.IsLive) facts.Add(new("booking_closes", DayAndTime(activity.BookingClosesAt, arabic), activity.BookingClosesAt.Ticks));
@@ -76,7 +77,7 @@ public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlement
             }
             return new HobiRecord(row.Title, (admin ? "/admin/requests/" : "/organizer/activities/") + row.RequestId, facts, row.Type, row.HobbySlug,
                 row.IsFinished ? "ended" : row.IsLive ? "open" : row.NeedsOrganizer ? "waiting_for_organizer" : row.NeedsAdmin ? "with_hobbyhub" : "closed",
-                Nearest(dates), Label: Kind(row.Type, arabic));
+                Nearest(dates, DateTime.UtcNow), Label: Kind(row.Type, arabic));
         }).ToList();
     }
 
@@ -92,20 +93,22 @@ public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlement
                     .Select(organizer => organizer.BusinessName).FirstOrDefault() ?? "HobbyHub"
             }).ToDictionaryAsync(row => row.ActivityId, token);
         var sessions = await SessionsAsync(ids, token);
+        // The member pages use the clock of the website, so the answer names the same next session as the dashboard.
+        var now = clock.UtcNow;
         return bookings.Select(booking =>
         {
             var dates = sessions[booking.ActivityId].ToList();
             return new HobiRecord(booking.Title,
                 byBookingDate && booking.PriceFils > 0 ? $"/Member/Receipt/{booking.EnrollmentId}" : $"/Classes/Details/{booking.ActivityId}",
                 [
-                    new("state", booking.IsCompleted ? Say(arabic, "Ended", "انتهى") : Say(arabic, "Confirmed", "مؤكّد")),
-                    DateFact(dates, arabic), new("all_dates", AllDates(dates, arabic), dates.Count),
+                    new("state", booking.IsCompleted ? Say(arabic, "Ended", "انتهى") : Say(arabic, "Confirmed, and not finished yet", "مؤكّد ولم ينتهِ بعد")),
+                    DateFact(dates, now, arabic), new("all_dates", AllDates(dates, arabic), dates.Count),
                     Place(booking.Delivery, booking.VenueAddress, arabic),
                     new("organizer", details[booking.ActivityId].Organizer), new("level", Level(details[booking.ActivityId].Level, arabic)),
                     new("you_paid", booking.PriceFils == 0 ? Price(0, arabic) : Money(booking.PriceFils, arabic), booking.PriceFils / 1000m, Adds: true, IsMoney: true), new("booked_on", Day(booking.BookedAt, arabic), booking.BookedAt.Ticks),
-                    new("description", Short(details[booking.ActivityId].Description))
+                    About(details[booking.ActivityId].Description, arabic)
                 ], booking.Type, booking.HobbySlug, booking.IsCompleted ? "ended" : "upcoming",
-                byBookingDate ? booking.BookedAt : Nearest(dates), Label: Kind(booking.Type, arabic));
+                byBookingDate ? booking.BookedAt : Nearest(dates, now), Label: Kind(booking.Type, arabic));
         }).ToList();
     }
 
@@ -256,15 +259,20 @@ public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlement
         (await database.ActivitySessions.AsNoTracking().Where(session => ids.Contains(session.ActivityId))
             .OrderBy(session => session.StartsAt).ToListAsync(token)).ToLookup(session => session.ActivityId);
 
-    // The next session that has not ended. When all have ended, the last one.
-    private static DateTime? Nearest(List<ActivitySession> sessions) =>
-        (sessions.FirstOrDefault(session => session.EndsAt > DateTime.UtcNow) ?? sessions.LastOrDefault())?.StartsAt;
+    // The open classes that have a session in these days, not only their next one.
+    public async Task<HashSet<int>> WithSessionAsync(List<int> ids, HobiPeriod period, CancellationToken token) =>
+        (await database.ActivitySessions.AsNoTracking().Where(session => ids.Contains(session.ActivityId) && session.StartsAt >= period.From && session.StartsAt < period.To)
+            .Select(session => session.ActivityId).Distinct().ToListAsync(token)).ToHashSet();
 
-    private static HobiFact DateFact(List<ActivitySession> sessions, bool arabic) =>
+    // The next session that has not ended. When all have ended, the last one.
+    private static DateTime? Nearest(List<ActivitySession> sessions, DateTime now) =>
+        (sessions.FirstOrDefault(session => session.EndsAt > now) ?? sessions.LastOrDefault())?.StartsAt;
+
+    private static HobiFact DateFact(List<ActivitySession> sessions, DateTime now, bool arabic) =>
         sessions.Count == 0 ? new("date", Say(arabic, "To be confirmed", "يُحدَّد لاحقًا")) :
-        sessions[^1].EndsAt <= DateTime.UtcNow
+        sessions[^1].EndsAt <= now
             ? new("date", Say(arabic, $"None left. The last one was on {DayAndTime(sessions[^1].StartsAt, false)}", $"لا يوجد. كانت الأخيرة {DayAndTime(sessions[^1].StartsAt, true)}"))
-            : new("date", DateWithDistance(Nearest(sessions)!.Value, arabic), Nearest(sessions)!.Value.Ticks);
+            : new("date", DateWithDistance(Nearest(sessions, now)!.Value, now, arabic), Nearest(sessions, now)!.Value.Ticks);
 
     public static string AllDates(IEnumerable<ActivitySession> sessions, bool arabic) =>
         string.Concat(sessions.Take(10).Select(session => $"\n{Keep($"{DayAndTime(session.StartsAt, arabic)} – {Time(session.EndsAt, arabic)}")}"))

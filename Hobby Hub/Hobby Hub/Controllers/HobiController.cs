@@ -18,7 +18,7 @@ public class HobiController(HobiService hobi) : Controller
         var message = question?.Message?.Trim();
         var history = question?.History ?? [];
         if (message is not { Length: >= 1 and <= 500 } || question!.Language is not ("en" or "ar") || history.Count > 8 ||
-            history.Any(line => line?.Text is not { Length: >= 1 and <= 1500 }))
+            history.Any(line => line?.Text is not { Length: >= 1 and <= 1500 } || line.About is { Length: > 200 }))
             return BadRequest();
 
         // He answers in the language of the question. The language of the page decides only when there are no letters.

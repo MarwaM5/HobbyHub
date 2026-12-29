@@ -8,13 +8,21 @@ public class HobiHobbyNames(IWebHostEnvironment environment)
 {
     private Dictionary<string, string>? arabic;
 
-    public string? Find(string message, IReadOnlyList<CatalogCategoryViewModel> categories)
+    public string? Find(string message, IReadOnlyList<CatalogCategoryViewModel> categories) => FindAll(message, categories).FirstOrDefault();
+
+    // The Arabic name of a hobby on the website, or the English one when there is none.
+    public string NameIn(string name, bool inArabic) => inArabic ? Arabic.GetValueOrDefault(name, name) : name;
+
+    // The longest name first. "Digital drawing" does not count as "drawing" too.
+    public List<string> FindAll(string message, IReadOnlyList<CatalogCategoryViewModel> categories)
     {
         var words = $" {Simple(message)} ";
-        return categories.SelectMany(category => category.Hobbies)
+        var found = categories.SelectMany(category => category.Hobbies)
             .SelectMany(hobby => new[] { hobby.Name, Arabic.GetValueOrDefault(hobby.Name, "") }.Select(name => (hobby.Id, Name: Simple(name))))
             .Where(item => item.Name.Length > 1 && words.Contains($" {item.Name} "))
-            .OrderByDescending(item => item.Name.Length).Select(item => item.Id).FirstOrDefault();
+            .OrderByDescending(item => item.Name.Length).ToList();
+        return found.Where(item => !found.Any(other => other.Id != item.Id && other.Name != item.Name && $" {other.Name} ".Contains($" {item.Name} ")))
+            .Select(item => item.Id).Distinct().ToList();
     }
 
     private Dictionary<string, string> Arabic => arabic ??= Read();

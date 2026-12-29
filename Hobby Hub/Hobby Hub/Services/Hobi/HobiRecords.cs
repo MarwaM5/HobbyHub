@@ -5,7 +5,8 @@ using static Hobby_Hub.Services.Hobi.HobiText;
 namespace Hobby_Hub.Services.Hobi;
 
 // One detail of a record. Number is there when the detail can be compared, and Adds when a total of it makes sense.
-public record HobiFact(string Key, string Value, decimal? Number = null, bool Adds = false, bool IsMoney = false);
+// OnlyIfAsked = he does not show it by himself, such as "there is no clear description".
+public record HobiFact(string Key, string Value, decimal? Number = null, bool Adds = false, bool IsMoney = false, bool OnlyIfAsked = false);
 
 // One thing with all its details: a class, a booking, a goal, a message. OtherNames = more words that find it.
 public record HobiRecord(string Title, string Href, List<HobiFact> Facts, string Type = "", string Hobby = "",
@@ -61,6 +62,9 @@ public static class HobiDetails
 
     public static string Label(string key, bool arabic) => Say(arabic, Labels[key].English, Labels[key].Arabic);
 
+    // A detail that the model made up is not one.
+    public static bool IsKnown(string key) => key == HobiTools.OtherDetail || Labels.ContainsKey(key);
+
     // Null = the question has no detail, so the general answer of the topic is the right one.
     // usual = the details that matter most for this topic, for a question such as "tell me about night cooking".
     public static HobiAnswer? Answer(List<HobiRecord> records, HobiRequest request, string message, string[] usual, HobiCard all,
@@ -89,7 +93,7 @@ public static class HobiDetails
         // This account has none yet and nothing was filtered: the page of the topic has its own words for that.
         if (found.Count == 0 && filters.Count == 0) return null;
         if (found.Count == 0)
-            return Reply(Say(arabic, $"None: 0 ({string.Join(", ", filters)}).", $"لا يوجد: 0 ({string.Join("، ", filters)})."), [all]);
+            return Reply(Say(arabic, $"I found none ({string.Join(", ", filters)}).", $"لم أجد شيئًا ({string.Join("، ", filters)})."), [all]);
 
         var from = found.Count;
         var facts = request.Facts.Where(Labels.ContainsKey).Where(key => found.Any(record => record.Facts.Any(fact => fact.Key == key))).Distinct().ToList();
@@ -133,18 +137,37 @@ public static class HobiDetails
             : request.Pick is null && facts.Count == 0 && named.Count == 0 && filters.Count > 0 ? Say(arabic, "I found 1", "وجدت 1") + $" ({string.Join(Say(arabic, ", ", "، "), filters)}):\n" : "";
         if (found.Count == 1) return One(found[0], facts, usual, scope, arabic);
 
+        // "What is the next step in my goals?" and "cooking or night cooking?" get a line for each one.
+        if (found.Count <= 4 && (facts.Count > 0 || HobiWords.IsComparison(message)) && !facts.Any(key => found.Any(record => record.Facts.Any(fact => fact.Key == key && fact is { Adds: true, Number: not null }))))
+        {
+            List<string> keys = facts.Count > 0 ? facts : [.. usual, "level"];
+            return Reply(string.Join("\n", found.Select(record => $"{Keep(record.Title)}: " +
+                Sentences(record.Facts.Where(fact => keys.Contains(fact.Key) && !fact.OnlyIfAsked).OrderBy(fact => keys.IndexOf(fact.Key)), arabic))), Cards(found, show, all, arabic));
+        }
+        // Two winners with the same number.
+        if (request.Pick is "highest" or "lowest" && facts.Count > 0 && found.Count > 1 && Main(found[0]) is { } same)
+            return Reply(Say(arabic, $"{found.Count} are equal: ", $"{found.Count} متساوية: ") + List(found.Take(MostCards).Select(record => record.Title).ToList(), arabic) + $".\n{Label(facts[0], arabic)}: {same.Value}.", Cards(found, show, all, arabic));
+
         // Several fit: how many, the total of each detail that can be added, and one card for each.
-        var reply = new StringBuilder(Say(arabic, $"I found {found.Count}", $"وجدت {found.Count}"));
-        if (filters.Count > 0) reply.Append($" ({string.Join(Say(arabic, ", ", "، "), filters)})");
-        reply.Append('.');
+        // The total comes first, because it is what the question asked for.
+        var reply = new StringBuilder();
         foreach (var key in facts)
         {
             var parts = found.SelectMany(record => record.Facts).Where(fact => fact.Key == key && fact is { Adds: true, Number: not null }).ToList();
             if (parts.Count == 0) continue;
             var total = parts.Sum(fact => fact.Number!.Value);
-            reply.Append(Say(arabic, $"\n{Label(key, false)}, all together: ", $"\n{Label(key, true)} بالمجموع: "))
-                .Append(parts[0].IsMoney ? Money((long)(total * 1000), arabic) : total.ToString("0.##"));
+            reply.Append(Say(arabic, $"{Label(key, false)}, in total: ", $"{Label(key, true)} بالمجموع: "))
+                .Append(parts[0].IsMoney ? Money((long)(total * 1000), arabic) : total.ToString("0.##")).Append('\n');
         }
+        var limits = filters.Count > 0 ? $" ({string.Join(Say(arabic, ", ", "، "), filters)})" : "";
+        // A short list is said by name, so the message alone is already an answer.
+        var titles = found.Select(record => record.Title).Distinct().ToList();
+        // "What did Lina book?" finds Lina many times, so the classes are said.
+        var booked = found.SelectMany(record => record.Facts).Where(fact => fact.Key == "booked_class").Select(fact => fact.Value).Distinct().ToList();
+        var names = titles.Count == 1 && booked.Count is > 1 and <= 12 ? ": " + List(booked, arabic) : titles.Count <= 6 ? ": " + List(titles, arabic) : "";
+        var isActivity = found.All(record => record.Label is not null && record.Type != "");
+        reply.Append(reply.Length > 0 ? Say(arabic, $"From {found.Count}{(isActivity ? " classes and events" : "")}", $"من {found.Count}{(isActivity ? " من الدورات والفعاليات" : "")}") : Say(arabic, $"I found {found.Count}", $"وجدت {found.Count}"))
+            .Append(limits).Append(names).Append('.');
         return Reply(reply.ToString(), Cards(found, show, all, arabic));
 
         HobiFact? Main(HobiRecord record) => record.Facts.FirstOrDefault(fact => fact.Key == facts[0]);
@@ -159,23 +182,63 @@ public static class HobiDetails
     // The details that were asked for are in the message. The card shows what goes with them.
     private static HobiAnswer One(HobiRecord record, List<string> asked, string[] usual, string scope, bool arabic)
     {
-        var lines = (asked.Count > 0 ? asked : usual.Concat(record.Facts.Select(fact => fact.Key)).Distinct())
-            .Select(key => record.Facts.FirstOrDefault(fact => fact.Key == key)).OfType<HobiFact>().Take(MostLines).ToList();
+        // "Tell me about it" gets what matters most and what the organizer wrote, not every detail that is saved.
+        var lines = (asked.Count > 0 ? asked : usual.Concat(["level", "description"]).Distinct())
+            .Select(key => record.Facts.FirstOrDefault(fact => fact.Key == key)).OfType<HobiFact>()
+            .Where(fact => asked.Count > 0 || !fact.OnlyIfAsked).Take(MostLines).ToList();
         var others = usual.Where(key => lines.All(line => line.Key != key))
             .Select(key => record.Facts.FirstOrDefault(fact => fact.Key == key)).OfType<HobiFact>().Take(3);
-        var reply = scope + Keep(record.Title) + string.Concat(lines.Select(line => $"\n{Label(line.Key, arabic)}: {Keep(line.Value)}"));
+        var reply = scope + Keep(record.Title) + (record.Label is null || asked.Count > 0 ? "" : $" ({record.Label})") + "\n" + Sentences(lines, arabic);
         if (lines.Count == 0) reply += Say(arabic, "\nThis detail is not saved here.", "\nهذه المعلومة غير محفوظة هنا.");
-        return Reply(reply, [new HobiCard(record.Title, asked.Count == 0 ? Say(arabic, "Open it", "افتحها") : Text(others, arabic), record.Href, Kind: record.Label)]);
+        return Reply(reply, [new HobiCard(record.Title, asked.Count == 0 ? Say(arabic, "Open it", "افتحها") : Text(others, arabic), record.Href, Kind: record.Label)]) with { About = Fits(record.Title) };
 
+        static string Fits(string title) => title.Length <= 200 ? title : title[..200];
         static string Text(IEnumerable<HobiFact> facts, bool arabic) =>
             Line([.. facts.Select(fact => $"{Label(fact.Key, arabic)}: {fact.Value}")]) is { Length: > 0 } text ? text : Say(arabic, "Open it", "افتحها");
+    }
+
+    // The details as short sentences. A detail without a sentence of its own gets a line with its name.
+    public static string Sentences(IEnumerable<HobiFact> facts, bool arabic)
+    {
+        var text = new StringBuilder();
+        foreach (var fact in facts)
+        {
+            var sentence = Sentence(fact, arabic);
+            if (text.Length > 0) text.Append(sentence is null || text[^1] == '\n' ? "\n" : " ");
+            text.Append(sentence ?? $"{Label(fact.Key, arabic)}: {Keep(fact.Value)}\n");
+        }
+        return text.ToString().Replace("\n\n", "\n").Trim('\n');
+    }
+
+    private static string? Sentence(HobiFact fact, bool arabic)
+    {
+        var value = Keep(fact.Value);
+        if (fact.OnlyIfAsked) return fact.Value + ".";
+        return fact.Key switch
+        {
+            "date" when fact.Number is not null => Say(arabic, $"The next session is on {value}.", $"الجلسة القادمة {value}."),
+            "place" => fact.Value is "Online" or "عن بُعد" ? Say(arabic, "It is online.", "وهي عن بُعد.") : Say(arabic, $"The place: {value}.", $"المكان: {value}."),
+            "price" => fact.Number == 0 ? Say(arabic, "It is free.", "وهي مجانية.") : Say(arabic, $"It costs {value}.", $"السعر {value}."),
+            "seats_left" when fact.Number is { } left => left == 0 ? Say(arabic, "It is full.", "المقاعد مكتملة.")
+                : Say(arabic, left == 1 ? "1 seat is left." : $"{value} seats are left.", $"المقاعد المتبقية: {value}."),
+            "organizer" => Say(arabic, $"{value} offers it.", $"يقدّمها {value}."),
+            "level" => Say(arabic, fact.Value == "All levels" ? "It is for all levels." : $"The level is {fact.Value.ToLowerInvariant()}.", $"المستوى: {value}."),
+            "you_paid" => fact.Number == 0 ? Say(arabic, "It was free.", "كانت مجانية.") : Say(arabic, $"You paid {value}.", $"دفعت {value}."),
+            "booked_on" => Say(arabic, $"You booked it on {value}.", $"حجزتها في {value}."),
+            "booked" => Say(arabic, $"{value} seats are booked.", $"المقاعد المحجوزة: {value}."),
+            "members_paid" => Say(arabic, $"Members paid {value}.", $"دفع الأعضاء {value}."),
+            "hobbyhub_part" => Say(arabic, $"HobbyHub keeps {value} of it.", $"حصة HobbyHub منها {value}."),
+            "your_part" => Say(arabic, $"Your part is {value}.", $"حصتك {value}."),
+            "organizer_part" => Say(arabic, $"The organizer’s part is {value}.", $"حصة المنظّم {value}."),
+            _ => null
+        };
     }
 
     public static List<HobiCard> Cards(List<HobiRecord> records, IEnumerable<string> show, HobiCard all, bool arabic)
     {
         var cards = records.Take(MostCards).Select(record => new HobiCard(record.Title,
             Line([.. show.Where(key => key != "all_dates").Select(key => record.Facts.FirstOrDefault(fact => fact.Key == key)).OfType<HobiFact>().Take(4)
-                .Select(fact => $"{Label(fact.Key, arabic)}: {fact.Value}")]), record.Href, Kind: record.Label)).ToList();
+                .Where(fact => !fact.OnlyIfAsked).Select(fact => $"{Label(fact.Key, arabic)}: {fact.Value}")]), record.Href, Kind: record.Label)).ToList();
         if (records.Count > MostCards) cards.Add(all);
         return cards;
     }
@@ -199,9 +262,15 @@ public static class HobiDetails
         var inside = records.Where(record => Names(record).Any(title => title.Length > 2 && words.Contains($" {title} "))).ToList();
         if (inside.Count > 0)
         {
-            // "night cooking" also has "cooking" in it. The longest name is the one that was meant.
-            var titles = inside.SelectMany(record => Names(record).Where(title => words.Contains($" {title} "))).Distinct().ToList();
-            var longest = titles.Where(title => !titles.Any(other => other != title && $" {other} ".Contains($" {title} "))).ToList();
+            // "night cooking" also has "cooking" in it. The longest name is taken out first, so "cooking" counts only when it is written on its own too.
+            var longest = new List<string>();
+            var left = words;
+            foreach (var title in inside.SelectMany(Names).Distinct().OrderByDescending(title => title.Length))
+                if (left.Contains($" {title} ") || left.Contains($" و{title} "))
+                {
+                    longest.Add(title);
+                    left = left.Replace($" {title} ", " | ");
+                }
             return (inside.Where(record => Names(record).Any(longest.Contains)).ToList(), true);
         }
 

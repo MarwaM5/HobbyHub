@@ -99,7 +99,7 @@
     talk.scrollTop = talk.scrollHeight;
     return line;
   }
-  function showCards(cards = [], arabic = false) {
+  function showCards(cards = [], arabic = false, changed = false) {
     for (const card of cards) {
       // Links stay inside HobbyHub.
       if (typeof card.href !== 'string' || !/^\/(?![\/\\])/.test(card.href)) continue;
@@ -108,6 +108,8 @@
       if (!card.siteText) link.dir = arabic ? 'rtl' : 'ltr';          // An Arabic answer reads from the right, also on the English page.
       if (!card.siteText) link.setAttribute('translate', 'no');   // Names of pages and hobbies are in ar.js. Class titles are not.
       link.href = card.href;
+      // The open page still shows what was there before, so its own link loads it again.
+      if (changed && link.pathname === location.pathname) link.addEventListener('click', () => setTimeout(() => location.reload()));
       const title = document.createElement('strong'), more = document.createElement('span');
       title.textContent = card.title;
       title.dir = 'auto';
@@ -126,7 +128,7 @@
     if (!questions.length) return;
     const row = document.createElement('div');
     row.className = 'hobiAsk';
-    for (const question of questions.slice(0, 3)) {
+    for (const question of questions.slice(0, 6)) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = question;
@@ -157,12 +159,12 @@
     try {
       const answer = await request(text);
       first = say(answer.reply);
-      showCards(answer.cards, /[ء-ي]/.test(answer.reply));
+      showCards(answer.cards, /[ء-ي]/.test(answer.reply), answer.changed);
       showQuestions(answer.questions);
       // Data of an account is not kept in the history, because the history goes to the model with the next question.
-      history = [...history, { fromMe: true, text }, { fromMe: false, text: answer.isPrivate ? '(HobbyHub showed the data of this account.)' : answer.reply }].slice(-8);
+      history = [...history, { fromMe: true, text }, { fromMe: false, text: answer.remember ? answer.remember : answer.isPrivate ? '(HobbyHub showed the data of this account.)' : answer.reply.slice(0, 1500), about: answer.about }].slice(-8);
       clearTimeout(slow);
-      feel(answer.understood === false ? 'confused' : answer.cards?.length ? 'celebrate' : 'happy', 2600);
+      feel(answer.understood === false ? 'confused' : answer.changed || answer.cards?.length ? 'celebrate' : 'happy', 2600);
     } catch (problem) {
       clearTimeout(slow);
       const line = document.createElement('p');
