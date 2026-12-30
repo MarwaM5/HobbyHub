@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Hobby_Hub.Models;
 
 namespace Hobby_Hub.Services.Payments;
@@ -71,21 +72,36 @@ public class PayPalSandboxClient(HttpClient client, IConfiguration configuration
     public async Task<string> SendPayoutAsync(long amountFils, string email, string requestKey)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amountFils);
-        using var json = await SendAsync(HttpMethod.Post, "v1/payments/payouts", new
+        try
         {
-            sender_batch_header = new { sender_batch_id = requestKey, email_subject = "Your HobbyHub earnings" },
-            items = new[]
-            {
-                new
-                {
-                    recipient_type = "EMAIL", receiver = email, sender_item_id = requestKey,
-                    note = "HobbyHub activity earnings",
-                    amount = new { currency = "USD", value = UsdText(amountFils) }
-                }
-            }
-        }, requestKey);
-        return Text(json.RootElement.GetProperty("batch_header"), "payout_batch_id") ?? throw new PayPalException();
+            using var json = await SendAsync(HttpMethod.Post, "v1/payments/payouts", PayoutBody(amountFils, email, requestKey), requestKey);
+            return Text(json.RootElement.GetProperty("batch_header"), "payout_batch_id") ?? throw new PayPalException();
+        }
+        // The first press already sent this payment. PayPal refuses a second one and names the first, so its status is read instead.
+        catch (PayPalException error) when (error.FirstBatchId is not null)
+        {
+            return error.FirstBatchId;
+        }
     }
+
+    private static object PayoutBody(long amountFils, string email, string requestKey) => new
+    {
+        sender_batch_header = new { sender_batch_id = requestKey, email_subject = "Your HobbyHub earnings" },
+        items = new[]
+        {
+            new
+            {
+                recipient_type = "EMAIL", receiver = email, sender_item_id = requestKey,
+                note = "HobbyHub activity earnings",
+                amount = new { currency = "USD", value = UsdText(amountFils) }
+            }
+        }
+    };
+
+    // The answer to a repeated payment has a link to the first one: .../v1/payments/payouts/ABC123
+    internal static string? FirstBatchIn(string answer) =>
+        answer.Contains("sender_batch_id already exists", StringComparison.OrdinalIgnoreCase) &&
+        Regex.Match(answer.Replace("\\/", "/"), "/v1/payments/payouts/(?<id>[A-Za-z0-9]{8,40})\"") is { Success: true } link ? link.Groups["id"].Value : null;
 
     public async Task<PayPalPayout> GetPayoutAsync(string batchId)
     {
@@ -171,7 +187,7 @@ public class PayPalSandboxClient(HttpClient client, IConfiguration configuration
             issue ??= Text(problem.RootElement, "name") ?? Text(problem.RootElement, "error");
             logger.LogWarning("PayPal Sandbox answered {Status} {Issue} to {Path}.", (int)response.StatusCode, issue,
                 request.RequestUri!.AbsolutePath);
-            throw new PayPalException(response.StatusCode, issue);
+            throw new PayPalException(response.StatusCode, issue, FirstBatchIn(text));
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -187,8 +203,9 @@ public record PayPalOrder(string Id, string Status, string? RequestKey = null, s
 public record PayPalPayout(string? ItemId, string Status, string? Receiver, string? Currency, decimal? Amount);
 
 // Without a status code, PayPal did not answer.
-public class PayPalException(HttpStatusCode? status = null, string? issue = null) : Exception("PayPal Sandbox did not finish the request.")
+public class PayPalException(HttpStatusCode? status = null, string? issue = null, string? firstBatchId = null) : Exception("PayPal Sandbox did not finish the request.")
 {
     public HttpStatusCode? Status { get; } = status;
     public string? Issue { get; } = issue;
+    public string? FirstBatchId { get; } = firstBatchId;
 }

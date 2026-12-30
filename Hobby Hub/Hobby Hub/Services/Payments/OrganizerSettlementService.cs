@@ -341,9 +341,10 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         {
             var batchId = await payPal.SendPayoutAsync(payable, email, requestKey);
             var result = await payPal.GetPayoutAsync(batchId);
-            for (var tries = 0; tries < 6 && result.Status == "PENDING"; tries++)
+            // PayPal often needs more than ten seconds, so the page waits up to half a minute.
+            for (var tries = 0; tries < 15 && result.Status == "PENDING"; tries++)
             {
-                await Task.Delay(TimeSpan.FromSeconds(1.5));
+                await Task.Delay(TimeSpan.FromSeconds(2));
                 result = await payPal.GetPayoutAsync(batchId);
             }
 
@@ -355,8 +356,9 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             if (result.Status == "UNCLAIMED")
             {
                 // Nobody owns this email in PayPal. Take the money back before the administrator tries another one.
-                await payPal.CancelPayoutAsync(result.ItemId!);
-                return "This email has no PayPal account. The money came back to HobbyHub. Check the email and try again.";
+                return !await TakeBackAsync(result.ItemId!)
+                    ? "This email has no PayPal account. Wait a minute, then press Pay again with the same email, so the money comes back to HobbyHub."
+                    : "This email has no PayPal account. The money came back to HobbyHub. Check the email and try again.";
             }
             return result.Status is "PENDING" or "ONHOLD" or "SUCCESS"
                 ? "PayPal is still sending this payment. Press Pay again in a minute with the same email. It is sent only once."
@@ -371,6 +373,24 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 _ => "PayPal didn’t finish this payment. Press Pay again with the same email. It is sent only once."
             };
         }
+    }
+
+    // PayPal gives the money back only after it finished the whole batch, so the request is repeated for a short time.
+    private async Task<bool> TakeBackAsync(string itemId)
+    {
+        for (var tries = 0; tries < 6; tries++)
+        {
+            try
+            {
+                await payPal.CancelPayoutAsync(itemId);
+                return true;
+            }
+            catch (PayPalException error) when (error.Issue == "BATCH_NOT_COMPLETED")
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+        }
+        return false;
     }
 
     private static string? CheckPayPalEmail(string email) =>

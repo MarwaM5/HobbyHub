@@ -51,7 +51,37 @@ internal static class PayPalChecks
             paid with { Currency = "EUR" }, paid with { RequestKey = "another" }, paid with { Id = "ORDER2" }
         ];
         Require(refused.All(order => !PayPalSandboxClient.IsPaid(order, payment)), "Anything that does not match is refused");
+        await CheckRepeatedPayoutAsync(web => CreateClient(web, "sample-secret"));
         Console.WriteLine("PASS: PayPal sandbox address, keys, dollar amount, repeated order, and payment matching.");
+    }
+
+    // PayPal refuses the second press on Pay. The payment of the first press is found again, and nothing is sent twice.
+    private static async Task CheckRepeatedPayoutAsync(Func<HttpClient, PayPalSandboxClient> create)
+    {
+        var handler = new RepeatedPayoutHandler("Batch with given sender_batch_id already exists");
+        var batch = await create(new HttpClient(handler)).SendPayoutAsync(25_500, "organizer@example.test", "HH-1");
+        Require(batch == "FIRSTBATCH1" && handler.Payouts == 1, "A repeated payout returns the first one");
+
+        var refused = false;
+        try { await create(new HttpClient(new RepeatedPayoutHandler("INSUFFICIENT_FUNDS"))).SendPayoutAsync(25_500, "organizer@example.test", "HH-2"); }
+        catch (PayPalException error) { refused = error.Issue == "INSUFFICIENT_FUNDS"; }
+        Require(refused, "Another problem is still a problem");
+    }
+
+    private sealed class RepeatedPayoutHandler(string issue) : HttpMessageHandler
+    {
+        public int Payouts { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            var isToken = request.RequestUri!.AbsolutePath == "/v1/oauth2/token";
+            if (!isToken) Payouts++;
+            return Task.FromResult(new HttpResponseMessage(isToken ? HttpStatusCode.OK : HttpStatusCode.BadRequest)
+            {
+                Content = new StringContent(isToken ? """{"access_token":"sample"}""" :
+                    $$"""{"name":"USER_BUSINESS_ERROR","details":[{"issue":"{{issue}}"}],"links":[{"href":"https://api.sandbox.paypal.com/v1/payments/payouts/FIRSTBATCH1","rel":"self"}]}""")
+            });
+        }
     }
 
     private static void Require(bool condition, string message)
