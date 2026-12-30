@@ -40,8 +40,9 @@ public record WorkspaceHobby(string Name, int Bookings);
 
 public record WorkspaceStatistics(WorkspacePeriod Weeks, WorkspacePeriod Months, IReadOnlyList<WorkspaceHobby> Hobbies, int Members);
 
-// Waiting = activities that need an answer from this side. Messages = new contact messages (administrator only).
-public record WorkspaceMenuView(string Name, bool IsAdmin, bool HasPhoto, int Waiting, int Messages);
+// The numbers in the sidebar. Waiting = activities that need an answer from this side.
+// Payments = organizers to pay now (administrator), or new money that arrived (organizer). Messages = new messages.
+public record WorkspaceMenuView(string Name, bool IsAdmin, bool HasPhoto, int Waiting, int Payments, int Messages);
 
 // The parts of one page. Key is the value of ?tab= in the address.
 public record WorkspaceTab(string Key, string Label);

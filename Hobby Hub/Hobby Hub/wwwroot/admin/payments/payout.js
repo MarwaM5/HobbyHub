@@ -67,7 +67,7 @@
       checkedWithOrganizer: true, confirmedReview: true, expectedAmountFils: item.payableFils,
       notes: find('[name="notes"]').value.trim() || null, ...transfer
     });
-    Workspace.reload('Paid. The organizer gets a notification.');
+    Workspace.reload('Paid. The organizer gets a notification.', `/admin/payments/payout/${id}?paid=1`);
   }
 
   find('#pay').addEventListener('submit', async (event) => {

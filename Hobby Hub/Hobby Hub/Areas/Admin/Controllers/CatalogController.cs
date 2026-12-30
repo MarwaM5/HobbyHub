@@ -27,7 +27,7 @@ public class CatalogController(ApplicationDbContext database, CatalogEditService
             }).ToListAsync(cancellationToken);
 
         var unused = catalog.UnusedHobbyIds();
-        var hobbies = await database.Hobbies.AsNoTracking().OrderBy(hobby => hobby.Name)
+        var hobbies = await database.Hobbies.AsNoTracking().OrderByDescending(hobby => hobby.HobbyId)
             .Select(hobby => new
             {
                 id = hobby.HobbyId,

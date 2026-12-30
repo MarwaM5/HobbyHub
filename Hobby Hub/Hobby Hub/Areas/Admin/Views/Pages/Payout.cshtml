@@ -4,6 +4,8 @@
     ViewData["Title"] = "Pay an organizer";
     ViewData["BackTo"] = ("/admin/payments", "Back to payments");
     var id = ViewData["ActivityId"];
+    // Only the page that opens right after the payment prints the receipt with its movement.
+    var isNew = Model is not null && Context.Request.Query.ContainsKey("paid");
 }
 @section Styles { <link rel="stylesheet" href="/shared/css/payment.css"> }
 @await Html.PartialAsync("~/Views/Shared/Workspace/_Sky.cshtml", (Model is null ? "Pay the organizer" : "Organizer paid", Model is null ? "Send the organizer what they earned from the paid bookings." : "This payment is complete."))
@@ -29,7 +31,7 @@
         </div>
         @if (Model is not null)
         {
-            @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", Model)
+            @await Html.PartialAsync("~/Views/Shared/Payment/_Slip.cshtml", Model, new ViewDataDictionary(ViewData) { ["Fresh"] = isNew })
             <p class="tillDone" role="status">Paid. The organizer gets a notification.</p>
             <div class="pair">
                 <a class="hhBtn hhBtnPrimary" href="/admin/invoices/payout/@id">@Html.Icon("print")<span>Open receipt</span></a>
