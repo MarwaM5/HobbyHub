@@ -20,7 +20,7 @@ const Till = (() => {
     button.textContent = state === 'wait' ? 'Checking' : buttonText || button.textContent;
     if (state === 'wait') button.insertAdjacentHTML('afterbegin', '<i class="spin"></i>');
   }
-  const wait = (name = 'CliQ') => show('wait', `Waiting for ${name}…`, name === 'PayPal' ? 'Keep this page open. It can take half a minute.' : 'Keep this page open. It takes a few seconds.');
+  const wait = (name = 'CliQ') => show('wait', `Waiting for ${name}…`, name === 'PayPal' ? 'PayPal checks every payout before it sends the money. This takes about 20 seconds. Keep this page open.' : 'Keep this page open. It takes a few seconds.');
 
   document.querySelector('form[data-till]')?.addEventListener('submit', () => wait());
   // The browser may bring back the waiting picture from its memory.

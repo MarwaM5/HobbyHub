@@ -42,7 +42,7 @@ public class ActivityRequestsController(ApplicationDbContext database, ActivityO
                 requestId = database.ActivityRequests.Where(request => request.ActivityId == activity.ActivityId)
                     .OrderByDescending(request => request.RequestId).Select(request => (int?)request.RequestId).FirstOrDefault()
             }).ToListAsync(token);
-        var organizerRecords = await database.Organizers.AsNoTracking().OrderBy(organizer => organizer.BusinessName)
+        var organizerRecords = await database.Organizers.AsNoTracking().OrderByDescending(organizer => organizer.OrganizerId)
             .Select(organizer => new
             {
                 organizer.OrganizerId, organizer.BusinessName, organizer.ContactName, organizer.IdentityUserId,

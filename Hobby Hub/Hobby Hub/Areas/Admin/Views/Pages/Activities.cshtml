@@ -3,8 +3,7 @@
     Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Classes & events";
     ViewData["Admin"] = true;
-    var rows = Model.Activities.Where(row => AdminActivitiesPage.Matches(row, Model.Filter, Model.Type))
-        .OrderBy(row => row.IsFinished).ThenBy(row => row.FirstSession).ToList();
+    var rows = Model.Activities.Where(row => AdminActivitiesPage.Matches(row, Model.Filter, Model.Type)).ToList();
     (string Key, string Label)[] filters = [("all", "All"), ("open", "Open for booking"), ("finished", "Finished")];
     (string Key, string Label)[] types = [("all", "All types"), ("Class", "Classes"), ("Event", "Events"), ("Training", "Training")];
     // Both choices stay in the address, so one does not clear the other.

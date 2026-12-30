@@ -24,7 +24,7 @@ public class UsersController(ApplicationDbContext database, UserManager<Applicat
         var memberIds = members.Select(user => user.Id).ToList();
         var profiles = await database.UserProfiles.AsNoTracking()
             .Where(profile => memberIds.Contains(profile.IdentityUserId))
-            .OrderBy(profile => profile.FullName)
+            .OrderByDescending(profile => profile.CreatedAt)
             .Select(profile => new
             {
                 id = profile.IdentityUserId,

@@ -12,7 +12,7 @@
                 ("Organizer requests", "/admin/requests", "inbox", Model.Waiting, []),
                 ("Messages", "/admin/messages", "mail", Model.Messages, []),
                 ("Classes & events", "/admin/activities", "cal", 0, []),
-                ("Payments", "/admin/payments", "money", 0, ["/admin/invoices"]))),
+                ("Payments", "/admin/payments", "money", Model.Payments, ["/admin/invoices"]))),
             ("Hobbies and members", Items(
                 ("Hobbies", "/admin/catalog", "star", 0, []),
                 ("Communities", "/admin/communities", "group", 0, []),
@@ -26,8 +26,8 @@
             ("Work", Items(
                 ("Dashboard", "/organizer", "home", 0, []),
                 ("My classes & events", "/organizer/activities", "cal", Model.Waiting, []),
-                ("Payments", "/organizer/payments", "money", 0, ["/organizer/payments", "/organizer/invoices", "/organizer/statements"]))),
-            ("Good to know", Items(("How fees work", "/organizer/fees", "help", 0, []), ("Messages", "/organizer/messages", "inbox", 0, [])))
+                ("Payments", "/organizer/payments", "money", Model.Payments, ["/organizer/payments", "/organizer/invoices", "/organizer/statements"]))),
+            ("Good to know", Items(("How fees work", "/organizer/fees", "help", 0, []), ("Messages", "/organizer/messages", "inbox", Model.Messages, [])))
         };
     // A detail page such as /organizer/activities/7 keeps its menu item selected.
     // The page that adds a class or event has its own button, so the list item stays unselected there.

@@ -16,7 +16,7 @@ public class CommunityModerationController(ApplicationDbContext database, Commun
 {
     [HttpGet("/admin/community-records")]
     public async Task<IActionResult> List(CancellationToken token) => Json(await database.Communities.AsNoTracking()
-        .OrderBy(item => item.Name)
+        .OrderByDescending(item => item.CommunityId)
         .Select(item => new
         {
             id = item.CommunityId, item.Name, slug = item.Hobby.Slug, hobby = item.Hobby.Name, category = item.Hobby.Category.Name, item.Status, item.Description,

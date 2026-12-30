@@ -43,9 +43,7 @@
   }
 
   /* ---------- What organizers earned ---------- */
-  const rows = records.settlements;
-  const order = (item) => item.status === 'paidOut' ? 2 : item.ready ? 0 : 1;
-  show(['Activity', 'Members paid', 'HobbyHub keeps', 'Organizer gets', 'Status', 'Action'], [...rows].sort((a, b) => order(a) - order(b)).map((item) => {
+  show(['Activity', 'Members paid', 'HobbyHub keeps', 'Organizer gets', 'Status', 'Action'], records.settlements.map((item) => {
     const isPaid = item.status === 'paidOut';
     return row({
       picture: smallPicture(item.hobby), title: item.title, sub: `${item.organizer}, ${count(item.bookings, 'paid booking', 'paid bookings')}`,

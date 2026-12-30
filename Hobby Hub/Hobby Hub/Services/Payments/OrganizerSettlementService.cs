@@ -90,6 +90,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                         : !string.IsNullOrWhiteSpace(recipient.Identifier)),
                 Id = activity.ActivityId, request?.RequestId, activity.Hobby, Bookings = included.Count(), activity.LastSession, activity.Title, activity.Organizer, Recipient = recipient,
                 Status = settled ? "paidOut" : "pending", Simulated = simulated,
+                ChangedAt = LastChange(saved, payments),
                 SandboxPayout = !settled && simulated && SandboxPayoutEnabled,
                 PayPal = !settled && simulated && payPal.Enabled,
                 PayableUsd = PayPalSandboxClient.UsdText(settled ? saved!.AmountFils : gross - commission),
@@ -101,7 +102,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 TransferReference = activity.Receipt?.TransferReference, TransferDate = saved?.PaidAt is { } date ? AmmanDate(date) : (DateOnly?)null,
                 RecipientSnapshot = recipient
             };
-        }).ToArray();
+        // What HobbyHub can pay now comes first, then the newest booking or payment.
+        }).OrderByDescending(item => item.Status == "pending" && item.Ready).ThenByDescending(item => item.ChangedAt).ToArray();
         return new { Bookings = bookings, Settlements = settlements };
     }
 
@@ -116,7 +118,6 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         var byActivity = payments.ToLookup(payment => payment.ActivityId);
         var ids = byActivity.Select(group => group.Key).ToArray();
         var activities = await owned.Where(activity => ids.Contains(activity.ActivityId))
-            .OrderByDescending(activity => activity.PublishAt)
             .Select(activity => new
             {
                 activity.ActivityId,
@@ -139,7 +140,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
             .ToLookup(link => link.PayoutId, link => link.EnrollmentId);
 
         var now = DateTime.UtcNow;
-        return activities.Select(activity =>
+        // The newest booking or payment comes first.
+        return activities.OrderByDescending(activity => LastChange(activity.Payout, byActivity[activity.ActivityId])).Select(activity =>
         {
             var bookings = byActivity[activity.ActivityId];
             var test = IsSimulated(activity.Receipt?.ExecutionMode, bookings);
@@ -155,6 +157,9 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
                 activity.Receipt?.Reference, activity.Receipt?.PaymentProvider ?? payout?.ReceivingProvider);
         }).ToArray();
     }
+
+    private static DateTime LastChange(OrganizerPayout? payout, IEnumerable<BookingPayment> payments) =>
+        payout is { Status: "Paid" } ? payout.CreatedAt : payments.Max(payment => payment.BookedAt);
 
     private static bool IsSimulated(string? receiptMode, IEnumerable<BookingPayment> payments) =>
         receiptMode is null ? !payments.Any(payment => payment.Mode == "External") : receiptMode != "External";
@@ -453,7 +458,8 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         {
             ActivityId = enrollment.ActivityId, EnrollmentId = enrollment.EnrollmentId,
             AmountFils = payment.AmountFils, Percent = enrollment.BookedCommissionPercent, Mode = payment.ExecutionMode,
-            Provider = payment.PaymentProvider, RequestKey = payment.PaymentRequestKey
+            Provider = payment.PaymentProvider, RequestKey = payment.PaymentRequestKey,
+            BookedAt = enrollment.ConfirmedAt ?? enrollment.CreatedAt
         };
 
     internal static long Commission(long fils, decimal percent) =>
@@ -472,6 +478,7 @@ public class OrganizerSettlementService(ApplicationDbContext database, ActivityP
         public string Mode { get; init; } = "";
         public string? Provider { get; init; }
         public string RequestKey { get; init; } = "";
+        public DateTime BookedAt { get; init; }
     }
 }
 
