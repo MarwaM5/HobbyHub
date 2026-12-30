@@ -31,6 +31,7 @@ public static class HobiErrors
         ["Write up to 5000 characters."] = "اكتب 5000 حرف كحد أقصى.",
         ["Enter a percentage from 0 to 100."] = "النسبة من 0 إلى 100، وبمنزلتين عشريتين كحد أقصى.",
         ["Enter a daily price between JOD 0 and JOD 1000."] = "السعر اليومي من 0 إلى 1000 دينار.",
+        ["It is already used, so it can’t be deleted. Hide it instead."] = "هي مستخدمة، فلا يمكن حذفها. يمكنني إخفاؤها بدلًا من ذلك.",
         ["A category already uses that name."] = "توجد فئة بهذا الاسم.",
         ["A hobby already uses that name."] = "توجد هواية بهذا الاسم.",
         ["Choose an active category."] = "اختر فئة ظاهرة على الموقع.",

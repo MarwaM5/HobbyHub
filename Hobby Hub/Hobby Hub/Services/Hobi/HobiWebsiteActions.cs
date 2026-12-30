@@ -81,8 +81,10 @@ public class HobiWebsiteActions(ApplicationDbContext database, SiteSettingsServi
         var changed = Write(theme, place.Key, hex);
         if (SiteColours.Problem(changed) is { } problem) return Same(job.Say(problem.English, problem.Arabic), card);
         if (await site.SaveColoursAsync(changed, admin, job.Token) is { } error) return Refused(job, error, card);
-        return Done(job.Order, job.Say($"The {place.English} is now {Keep(hex)}. Everybody sees it when they open a page.", $"أصبح {place.Arabic} {Keep(hex)}. يراه الجميع عند فتح أي صفحة."), card)
-            .Then(job.Say($"Change the {place.English} back to {before}", $"غيّر {place.Arabic} إلى {before}"), job.Say("Bring back the original colours", "رجّع الألوان الأصلية"));
+        return Done(job.Order, job.Say($"The {place.English} is now {Keep(hex)}. You see it here now, and everybody sees it when they open a page.", $"أصبح {place.Arabic} {Keep(hex)}. تراه هنا الآن، ويراه الجميع عند فتح أي صفحة."), card)
+            // The way back to the original colours is always the first button. The colour before it is there when it was another one.
+            .Then(changed == SiteSettingsService.DefaultTheme ? null : job.Say("Bring back the original colours", "رجّع الألوان الأصلية"),
+                theme == SiteSettingsService.DefaultTheme ? null : job.Say($"Change the {place.English} back to {before}", $"غيّر {place.Arabic} إلى {before}")) with { Theme = changed };
     }
 
     private async Task<HobiAnswer> RestoreColourAsync(HobiJob job, SiteTheme theme, int admin)
@@ -94,7 +96,7 @@ public class HobiWebsiteActions(ApplicationDbContext database, SiteSettingsServi
         if (SiteColours.Problem(original) is { } problem) return Same(job.Say(problem.English, problem.Arabic), card).Then(job.Say("Bring back the original colours", "رجّع الألوان الأصلية"));
         if (await site.SaveColoursAsync(original, admin, job.Token) is { } error) return Refused(job, error, card);
         return Done(job.Order, place.Key is null ? job.Say("The original colours of the website are back.", "عادت ألوان الموقع الأصلية.")
-            : job.Say($"The original {place.English} is back.", $"عاد {place.Arabic} الأصلي."), card);
+            : job.Say($"The original {place.English} is back.", $"عاد {place.Arabic} الأصلي."), card) with { Theme = original };
     }
 
     private static string Read(SiteTheme theme, string place) => place switch

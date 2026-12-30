@@ -179,9 +179,14 @@ public class HobiService(HobiAiClient model, HobiWriter writer, HobiRecordReader
             // "Reply to Rana" answers her message, also when the model thought of writing about a class.
             var order = understood.Action == "write_to_organizer" && HobiActions.Has(message, @"^\s*(please )?(repl|answer|respond)|^\s*(رد|ردّ|ردي|جاوب|أجب)(\s|$)") ? understood with { Action = "answer_message" } : understood;
             // An answer goes on with the action that asked, unless the message is a new order itself.
-            var goesOn = waiting is { } before && (order.Action == before.Action || !HobiActions.IsAskedFor(role, order.Action, message, message, false));
+            var isNew = role == AccountRoles.Admin && waiting is not { WantsText: true } && HobiActions.ClearWorkspaceOrder(role, message) == order.Action;
+            var goesOn = !isNew && waiting is { } before && (order.Action == before.Action || !HobiActions.IsAskedFor(role, order.Action, message, message, false));
             if (goesOn) order = order with { Action = waiting!.Value.Action, Text = waiting.Value.WantsText ? message : order.Text, TextIsMessage = waiting.Value.WantsText };
-            var words = goesOn ? written : HobiActions.WrittenFor(role, order.Action, message, written);
+            // The words start at the order that is going on, so an older order never gives it a name.
+            var lines = written.Split('\n');
+            var first = role == AccountRoles.Admin ? Array.FindLastIndex(lines, line => HobiActions.ClearWorkspaceOrder(role, line) == order.Action) : -1;
+            if (goesOn && first > 0) written = string.Join('\n', lines[first..]);
+            var words = isNew ? message : goesOn ? written : HobiActions.WrittenFor(role, order.Action, message, written);
             if (!HobiActions.IsAskedFor(role, order.Action, message, words, waiting is not null)) continue;
             // A hobby or a community counts only when it is written, and its name is not the name of a person or a post.
             var asked = request.Name is { } name && (hobbyNames.Find(name, categories) is not null || HobiActions.Has(name, "post|repl|^(a |the )?(member|message|hobby|community)$|منشور|رد|بوست|^(ال)?(عضو|رسالة|هواية|مجتمع)$")) ? request with { Name = null } : request;

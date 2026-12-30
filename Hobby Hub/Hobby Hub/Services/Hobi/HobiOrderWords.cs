@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Site;
 
 namespace Hobby_Hub.Services.Hobi;
 
@@ -57,9 +58,17 @@ public static class HobiOrderWords
         return numbers.Count == 0 ? null : decimal.Parse(numbers[^1].Value, CultureInfo.InvariantCulture);
     }
 
+    // "add Violin as a hobby" and "ضيف كمان كهواية": here the name stands before the word.
+    private static string? NameBefore(string message, string thing)
+    {
+        var match = Regex.Match(message, $@"{Start}(?:{Add})\s+(?<name>[^:،,\n]{{2,100}}?)\s+(?:as (?:a |an )?(?:new )?(?:{thing})|to (?:the |our )?(?:hobbies|categories))\b|{ArabicStart}(?:{ArabicAdd})\S*\s+(?<name>[^:،,\n]{{2,100}}?)\s+(?:ك(?:{thing})|(?:على|ع|لل|إلى) ?(?:ال)?(?:هوايات|فئات))", RegexOptions.IgnoreCase);
+        return match.Success && !Regex.IsMatch(match.Groups["name"].Value, $@"^(a|an|the|new|{thing})\b", RegexOptions.IgnoreCase) ? match.Groups["name"].Value.Trim(' ', '"', '“', '”', '«', '»') : null;
+    }
+
     // The name after "called", or between "hobby" and "to the category".
     public static string? NameOfNew(string message, string thing)
     {
+        if (NameBefore(message, thing) is { } before) return before;
         var match = Regex.Match(message, $@"(?:{thing})\S*\s+(?:(?:جديد\S*|new)\s+)?(?:(?:called|named|name is|اسمها|إسمها|اسمه|إسمه|باسم)\s+)?[:""“«]*\s*(?<name>[^:""”»،,\n]{{2,100}}?)[""”»]*\s*(?=$|[،,\n:]|\s(?:to|in|into|under|with|على|ع|في|ب|لفئة|بفئة|ضمن|تحت|الها|وصفها)\s)", RegexOptions.IgnoreCase);
         return match.Success && match.Groups["name"].Value.Trim() is { Length: >= 2 } name && !Regex.IsMatch(name, @"^(to|in|into|under|with|called|new|على|في|جديدة|جديد)$", RegexOptions.IgnoreCase) ? name : null;
     }
@@ -109,6 +118,7 @@ public static class HobiOrderWords
     private const string Change = "change|make|set|update|edit|turn|rename|raise|lower|increase|reduce|put", ArabicChange = @"غي[ّ]?ر|عد[ّ]?ل|خل[ّ]?ي|بد[ّ]?ل|رفع|نز[ّ]?ل|زيد|سم[ّ]?ي|حط";
     private const string Add = "add|create|new", ArabicAdd = @"ضيف|ضف|ضيفي|نشئ|عمل|إضافة";
     private const string Hide = "archive|hide|remove|delete|close", ArabicHide = @"رشف|خفي|خف|خب[ّ]?ي|حذف|شيل|مسح|سك[ّ]?ر|غلق";
+    private const string Delete = "delete|remove", ArabicDelete = "حذف|شيل|مسح";
     private const string Back = "restore|bring back|reset|return|show|unhide|undo|unarchive|reopen", ArabicBack = @"رج[ّ]?ع|عد(?![ّ]?ل)|عيد|سترجع|ظهر|سترد";
     private const string Original = "restore|bring back|reset|return|undo", ArabicOriginal = @"رج[ّ]?ع|عد(?![ّ]?ل)|عيد|سترجع|سترد";
     private const string Hobby = @"\bhobby\b|هواية|هوايه", Category = @"\bcategor|فئة|فئه|تصنيف|قسم", Community = @"\bcommunit|مجتمع|كوميونتي";
@@ -116,23 +126,29 @@ public static class HobiOrderWords
     private const string Request = @"\brequest|\boffer|\bclass\b|\bevent\b|\btraining\b|طلب|عرض|كلاس|دورة|فعالية|تدريب";
     private const string Rate = @"\bcommission|عمولة|العموله|نسبة|(home ?page|front page|listing|publishing|classes page).*\b(price|fee|cost)|\b(price|fee|cost)s?\b.*(home ?page|listing|publishing|per day|a day)|(سعر|رسوم|تكلفة).*(الرئيسية|النشر|نشر|اليوم|باليوم)";
 
+    // "Make the website blue", "purple instead of green" and "بدل الأخضر بدي أزرق" are about a colour without the word colour.
+    public const string ColourSwap = $@"^(?=.*({SiteColours.AnyName})).*(\binstead of\b|\bbuttons?\b|\b(web)?site\b|بدل|بدال|موقع|أزرار|ازرار|كبسات)|({SiteColours.AnyName}).*\s(to|into|ل|إلى|الى)\s?(ال)?({SiteColours.AnyName})";
+
     private static readonly (string Action, string English, string Arabic, string Words, string Not)[] AdminOrders =
     [
         ("restore_colour", Original, ArabicOriginal, $@"^(?!.*#[0-9a-fA-F]{{6}}).*({Colour})", ""),
         ("change_colour", Change, ArabicChange, Colour, ""),
+        ("change_colour", Change + "|i want|use|" + SiteColours.AnyName, ArabicChange + "|(ال)?(" + SiteColours.AnyName + ")|موقع|زرار|كبسات", ColourSwap, $"{Hobby}|{Category}|{Community}|{Request}"),
         ("change_prices", Change, ArabicChange, Rate, ""),
         ("restore_text", Original, ArabicOriginal, Text, $"{Hobby}|{Community}|{Request}"),
         ("change_text", Change, ArabicChange, Text + "|[\"“«][^\"”»]+[\"”»]\\s+(to|into|إلى|الى|ل|لـ)\\s", $"{Hobby}|{Category}|{Community}|{Request}|question|سؤال"),
         ("add_member", Add + "|invite", ArabicAdd, @"\b(member|user|account)\b|عضو|يوزر|مستخدم|حساب", $@"{Hobby}|{Category}|\bmy\b|\bphoto|\bpicture|صورة|حسابي"),
-        ("add_hobby", Add, ArabicAdd, @$"^.{{0,25}}({Hobby})", ""),
+        ("add_hobby", Add, ArabicAdd, @$"^.{{0,25}}({Hobby})|\bas (a |an )?(new )?hobby\b|\bto (the |our )?hobbies\b|كهواية|(على|ع|لل|إلى) ?(ال)?هوايات", @"\bmy\b"),
         ("add_category", Add, ArabicAdd, @$"^.{{0,25}}({Category})", ""),
         ("edit_community", Change, ArabicChange, Community, ""),
         ("edit_category", Change, ArabicChange, @$"^.{{0,30}}({Category})", ""),
         ("edit_hobby", Change, ArabicChange, Hobby, ""),
         ("close_community", Hide, ArabicHide, Community, @"\bpost|\breply|\bcomment|منشور|بوست|رد |تعليق"),
         ("open_community", Back, ArabicBack, Community, @"\bshow me|\bpost|\breply|\bcomment|منشور|بوست|رد |تعليق"),
+        ("delete_category", Delete, ArabicDelete, Category, Hobby),
         ("archive_category", Hide, ArabicHide, Category, ""),
         ("restore_category", Back, ArabicBack, Category, @"\bshow"),
+        ("delete_hobby", Delete, ArabicDelete, Hobby, ""),
         ("archive_hobby", Hide, ArabicHide, Hobby, ""),
         ("restore_hobby", Back, ArabicBack, Hobby, @"\bshow"),
         ("prepare_offer", "prepare|get .*ready", @"جه[ّ]?ز|حض[ّ]?ر|حضّر", @"\boffer|عرض", ""),

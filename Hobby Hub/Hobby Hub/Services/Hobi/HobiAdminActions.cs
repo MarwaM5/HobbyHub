@@ -35,7 +35,7 @@ public class HobiAdminActions(ApplicationDbContext database, MemberAccountStatus
         "read_notifications" => ReadNotificationsAsync(job),
         "review_request" or "prepare_offer" or "send_offer" or "edit_request" or "publish_request" or "close_request" or "pay_organizer" => requests.DoAsync(job),
         "change_prices" or "change_colour" or "restore_colour" or "change_text" or "restore_text" => website.DoAsync(job),
-        "add_hobby" or "edit_hobby" or "archive_hobby" or "restore_hobby" or "add_category" or "edit_category" or "archive_category" or "restore_category" or
+        "add_hobby" or "edit_hobby" or "delete_hobby" or "delete_category" or "archive_hobby" or "restore_hobby" or "add_category" or "edit_category" or "archive_category" or "restore_category" or
             "edit_community" or "close_community" or "open_community" => catalog.DoAsync(job),
         _ => Task.FromResult(OnPage(job, HobiActions.For(job.Role)[job.Order.Action]))
     };

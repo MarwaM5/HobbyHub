@@ -83,6 +83,7 @@ public static class HobiActions
         ["show_reply"] = new("show a hidden reply again", @"show|unhide|restore|bring back|رجع|رجّع|أظهر|اظهر|بين|بيّن", "communities"),
         ["close_community"] = new("hide a whole community", @"\bhid|clos|archiv|خفي|خبي|اخف|سكر|سكّر|أغلق|اغلق|أرشف|ارشف", "communities"),
         ["open_community"] = new("show a hidden community again", @"show|open|unhide|restore|رجع|رجّع|افتح|أظهر|اظهر", "communities"),
+        ["delete_hobby"] = new("delete a hobby that nobody uses yet, with its empty community", @"delet|remov|احذف|أحذف|حذف|امسح|مسح|شيل", "hobbies"),
         ["archive_hobby"] = new("archive a hobby, so it leaves the website", @"archiv|remov|delet|\bhid|أرشف|ارشف|احذف|امسح|شيل|خفي|اخف", "hobbies"),
         ["restore_hobby"] = new("bring an archived hobby back", @"restor|bring back|unarchive|show|رجع|رجّع|أعد|اعد|استرجع|أظهر|اظهر", "hobbies"),
         ["change_name"] = new("change the administrator's own name", @"change|update|\bset\b|edit|call me|name is|غير|غيّر|عدل|عدّل|بدل|بدّل|خلي|اسمي", "dashboard"),
@@ -95,7 +96,7 @@ public static class HobiActions
         ["close_request"] = new("close the request of an organizer because its dates passed", @"clos|سكر|سكّر|أغلق|اغلق|غلق", "requests"),
         ["pay_organizer"] = new("open the page that pays an organizer for a finished class", @"\bpay|transfer|settle|ادفع|دفع|حول|حوّل|تحويل", "payments"),
         ["change_prices"] = new("change the commission of HobbyHub, the daily price of the home page, or the daily publishing price of free classes", @"change|update|\bset\b|edit|make|rais|lower|increas|reduc|غير|غيّر|عدل|عدّل|بدل|بدّل|خلي|ارفع|أرفع|نزل|حط", "prices"),
-        ["change_colour"] = new("change a colour of the website: main, accent, background or text", @"colou?r|background|#[0-9a-f]{6}|لون|ألوان|الوان|خلفية", "website"),
+        ["change_colour"] = new("change a colour of the website: main, accent, background or text", @"colou?r|background|#[0-9a-f]{6}|لون|ألوان|الوان|خلفية|" + HobiOrderWords.ColourSwap, "website"),
         ["restore_colour"] = new("bring the original colours of the website back", @"restor|bring back|reset|return|undo|original|رجع|رجّع|أعد|اعد|أصلي|اصلي", "website"),
         ["change_text"] = new("change a text on a page of the website: text = the new words", @"change|update|\bset\b|edit|make|replace|غير|غيّر|عدل|عدّل|بدل|بدّل|خلي|حط", "website"),
         ["restore_text"] = new("bring the original text of a page back", @"restor|bring back|reset|return|undo|original|رجع|رجّع|أعد|اعد|أصلي|اصلي", "website"),
@@ -103,6 +104,7 @@ public static class HobiActions
         ["edit_hobby"] = new("rename a hobby or change its description: text = the new words", @"change|update|\bset\b|edit|rename|غير|غيّر|عدل|عدّل|بدل|بدّل|خلي|سمي|سمّي", "hobbies"),
         ["add_category"] = new("add a new category of hobbies: text = its name", @"\badd\b|creat|new|ضيف|ضف|أضف|اضف|اعمل|جديد", "hobbies"),
         ["edit_category"] = new("rename a category: text = the new name", @"change|update|\bset\b|edit|rename|غير|غيّر|عدل|عدّل|بدل|بدّل|خلي|سمي|سمّي", "hobbies"),
+        ["delete_category"] = new("delete a category that has no hobbies", @"delet|remov|احذف|أحذف|حذف|امسح|مسح|شيل", "hobbies"),
         ["archive_category"] = new("archive a category with its hobbies", @"archiv|remov|delet|\bhid|أرشف|ارشف|احذف|امسح|شيل|خفي|اخف", "hobbies"),
         ["restore_category"] = new("bring an archived category back", @"restor|bring back|unarchive|show|unhide|رجع|رجّع|أعد|اعد|استرجع|أظهر|اظهر", "hobbies"),
         ["edit_community"] = new("rename a community or change its description: text = the new words", @"change|update|\bset\b|edit|rename|غير|غيّر|عدل|عدّل|بدل|بدّل|خلي|سمي|سمّي", "communities"),
@@ -184,7 +186,7 @@ public static class HobiActions
         Has(message, @"^\s*(please |can you |could you )?(deactivate|reactivate|activate|suspend|ban|block)\b(?!.*\bmy\b)|^\s*(please |can you |could you )?(hide|archive|restore)\b.*\b(post|reply|community|hobby|message|member)|^\s*(وقف|وقّف|أوقف|اوقف|عطل|عطّل|احظر|فعل|فعّل)\s+(حساب|عضو|العضو)\s*(?!ي\b)|^\s*(أرشف|ارشف|اخفي|أخفي|خبي)\s");
 
     // Orders about the website itself, its prices, categories and accounts.
-    private static readonly string[] OnlyAdmin = ["change_prices", "change_colour", "restore_colour", "change_text", "restore_text", "add_member", "add_category", "edit_category", "archive_category", "restore_category", "edit_community", "close_community", "open_community"];
+    private static readonly string[] OnlyAdmin = ["change_prices", "change_colour", "restore_colour", "change_text", "restore_text", "add_member", "add_category", "edit_category", "archive_category", "delete_category", "restore_category", "edit_community", "close_community", "open_community"];
 
     // "Book me the chess evening" is an order, also when the model chose the search.
     private static bool IsBookingOrder(string message) =>

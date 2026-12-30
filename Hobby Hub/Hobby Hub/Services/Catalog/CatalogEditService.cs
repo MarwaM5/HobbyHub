@@ -13,6 +13,8 @@ public class CatalogEditService(ApplicationDbContext database, IWebHostEnvironme
 {
     private const string NotSaved = "The change could not be saved. Refresh the catalog and try again.";
 
+    public const string InUse = "It is already used, so it can’t be deleted. Hide it instead.";
+
     public async Task<string?> SaveCategoryAsync(CategoryForm form, CancellationToken token)
     {
         var name = form.Name.Trim();
@@ -79,6 +81,35 @@ public class CatalogEditService(ApplicationDbContext database, IWebHostEnvironme
         if (active && !await database.Categories.AnyAsync(category => category.CategoryId == hobby.CategoryId && category.IsActive, token))
             return "Restore this hobby’s category first.";
         hobby.IsActive = active;
+        return await SaveAsync(token);
+    }
+
+    // Hobbies that nobody uses yet: no class, goal, saved hobby or quiz answer, and a community without members and posts.
+    public IQueryable<int> UnusedHobbyIds() => database.Hobbies.Where(hobby =>
+        !database.Activities.Any(item => item.HobbyId == hobby.HobbyId) && !database.Goals.Any(item => item.HobbyId == hobby.HobbyId) &&
+        !database.SavedHobbies.Any(item => item.HobbyId == hobby.HobbyId) && !database.DiscoveryOptionHobbies.Any(item => item.HobbyId == hobby.HobbyId) &&
+        !database.Communities.Any(group => group.HobbyId == hobby.HobbyId &&
+            (database.CommunityMemberships.Any(item => item.CommunityId == group.CommunityId) || database.CommunityPosts.Any(item => item.CommunityId == group.CommunityId))))
+        .Select(hobby => hobby.HobbyId);
+
+    // Deletes an unused hobby and its empty community for good. A hobby with history can only be hidden.
+    public async Task<string?> DeleteHobbyAsync(int id, CancellationToken token)
+    {
+        var hobby = await database.Hobbies.FindAsync([id], token);
+        if (hobby is null) return "This hobby is no longer available.";
+        if (!await UnusedHobbyIds().ContainsAsync(id, token)) return InUse;
+        database.Communities.RemoveRange(await database.Communities.Where(item => item.HobbyId == id).ToListAsync(token));
+        database.Hobbies.Remove(hobby);
+        return await SaveAsync(token);
+    }
+
+    // The same for a category that has no hobbies.
+    public async Task<string?> DeleteCategoryAsync(int id, CancellationToken token)
+    {
+        var category = await database.Categories.FindAsync([id], token);
+        if (category is null) return "This category is no longer available.";
+        if (await database.Hobbies.AnyAsync(item => item.CategoryId == id, token) || await database.Activities.AnyAsync(item => item.CategoryId == id, token)) return InUse;
+        database.Categories.Remove(category);
         return await SaveAsync(token);
     }
 

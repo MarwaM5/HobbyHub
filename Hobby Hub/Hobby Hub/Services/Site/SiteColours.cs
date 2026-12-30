@@ -19,10 +19,15 @@ public static class SiteColours
         (@"\bwhite|أبيض|ابيض|بيضا", "#FFFFFF"), (@"\bgr[ae]y|رمادي|سكني", "#5F6368")
     ];
 
+    public const string AnyName = "\\b(navy|burgundy|maroon|teal|turquoise|olive|beige|cream|gold|blue|red|green|purple|violet|pink|orange|yellow|brown|black|white|gr[ae]y)\\b|كحلي|خمري|عنابي|نبيتي|تركواز|فيروزي|زيتي|زيتوني|بيج|كريمي|ذهبي|[أا]?زرق|زرقا|[أا]?حمر|[أا]?خضر|خضرا|بنفسجي|موف|زهري|وردي|برتقالي|[أا]?صفر|[أا]?سود|سماوي|رمادي|سكني";
+
     // "dark blue" or "#1F5FA8". IsExact = the person wrote the code, so it is never changed.
     public static (string? Hex, bool IsExact) Find(string text)
     {
         if (Regex.Match(text, "#[0-9a-fA-F]{6}(?![0-9a-fA-F])") is { Success: true } code) return (code.Value.ToUpperInvariant(), true);
+        // "Purple instead of green" and "بدل الأخضر بدي أزرق": the colour after "instead of" is the old one.
+        var rest = Regex.Replace(text, @"(\bfrom|\binstead of|\brather than|بدال|بد[ّ]?ل|(?<=\s)من)\s+(the |ال?لون )?((dark|light) )?\S+", " ", RegexOptions.IgnoreCase);
+        if (Names.Any(row => Has(rest, row.Words))) text = rest;
         if (Names.FirstOrDefault(row => Has(text, row.Words)).Hex is not { } hex) return (null, false);
         if (Has(text, @"\blight|\bpale|\bsky|فاتح|سماوي")) hex = Mix(hex, "#FFFFFF", 0.5);
         if (IsDark(text)) hex = Mix(hex, "#000000", 0.35);
