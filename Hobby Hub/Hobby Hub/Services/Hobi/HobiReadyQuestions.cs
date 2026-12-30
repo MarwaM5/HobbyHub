@@ -33,9 +33,15 @@ public static class HobiReadyQuestions
         return text is null ? null : new HobiChoice(HobiTools.Answer, JsonSerializer.SerializeToElement(new { answer = text }), null);
     }
 
+    // "Open the messages" and "اقرأ آخر رسالة" show the messages here in the chat. "Open the messages page" goes to the page.
+    private static bool IsReadingMessages(string message) =>
+        HobiActions.Has(message, @"^\s*(hobi,? |please |can you |i want to )*(open|read|show|see|check)\b[^:]*\b(messages?|inbox)\b|^\s*(هوبي،? |ممكن |بدي |لو سمحت )*[أإات]?(قر|فتح|ورجي|رني|شوف|عرض)\S* [^:]*(رسالة|رسائل|مسج)") &&
+        !HobiActions.Has(message, @"\bpage\b|صفحة|\bas read\b|مقروء");
+
     // Null = not one of the buttons, or a button of another role.
     public static HobiChoice? Find(string message, string role)
     {
+        if (role is AccountRoles.Admin or AccountRoles.Organizer && IsReadingMessages(message)) return new HobiChoice(HobiTools.MyAccount, JsonSerializer.SerializeToElement(new { topic = "messages" }), null);
         var words = HobiDetails.Plain(message);
         var found = Ready.FirstOrDefault(row => (row.Role is null || row.Role == role) &&
             (HobiDetails.Plain(row.English) == words || HobiDetails.Plain(row.Arabic) == words));

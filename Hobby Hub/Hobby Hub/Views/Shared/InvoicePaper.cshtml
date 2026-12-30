@@ -11,3 +11,5 @@
     <button type="button" class="hhBtn hhBtnPrimary" onclick="print()">@Html.Icon("print")<span>Print or save as PDF</span></button>
 </div></div>
 <div class="deskTop">@await Html.PartialAsync("~/Views/Shared/Payment/_Paper.cshtml", Model)</div>
+@* Hobi adds ?save=1 when somebody asks him for the PDF. *@
+<script>if (new URLSearchParams(location.search).has('save')) addEventListener('load', () => setTimeout(() => print(), 700));</script>

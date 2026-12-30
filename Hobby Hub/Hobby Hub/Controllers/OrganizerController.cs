@@ -384,8 +384,7 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         businessName = businessName?.Trim();
         contactName = contactName?.Trim();
         phone = phone?.Trim();
-        if (businessName is not { Length: >= 2 and <= 150 } ||
-            contactName is not { Length: >= 2 and <= 120 } ||
+        if (!OrganizerProfileRules.IsValidBusinessName(businessName) || !OrganizerProfileRules.IsValidContactName(contactName) ||
             phone is null || !JordanianMobile.IsValid(phone))
         {
             TempData["ProfileError"] = "Enter an organization name, contact name and a 10-digit Jordanian mobile number.";
@@ -402,10 +401,10 @@ public class OrganizerController(ApplicationDbContext database, CatalogReadServi
         var profile = await database.UserProfiles.SingleOrDefaultAsync(row => row.IdentityUserId == accountId, token);
         if (profile is null) return NotFound();
 
-        organizer.BusinessName = businessName;
+        organizer.BusinessName = businessName!;
         organizer.ContactName = contactName;
         organizer.Phone = phone;
-        profile.FullName = contactName;
+        profile.FullName = contactName!;
         await ProfilePhotoStorage.SaveChangesAsync(database, profile, profilePhoto, extension, token);
         TempData["ProfileSaved"] = "Your profile was updated.";
         return RedirectToAction(nameof(Profile));

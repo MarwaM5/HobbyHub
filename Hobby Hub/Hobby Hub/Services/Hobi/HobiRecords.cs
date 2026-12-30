@@ -10,7 +10,11 @@ public record HobiFact(string Key, string Value, decimal? Number = null, bool Ad
 
 // One thing with all its details: a class, a booking, a goal, a message. OtherNames = more words that find it.
 public record HobiRecord(string Title, string Href, List<HobiFact> Facts, string Type = "", string Hobby = "",
-    string State = "", DateTime? When = null, string OtherNames = "", string? Label = null);
+    string State = "", DateTime? When = null, string OtherNames = "", string? Label = null)
+{
+    // The whole message, for "read it to me". The list shows only its start.
+    public string? FullText { get; init; }
+}
 
 // What the model understood from the question. The website looks it up; the model never sees the result.
 public record HobiRequest(string? Name, List<string> Facts, string? Pick, List<string> Kinds, string? Hobby, string? State, string? Period)
@@ -37,7 +41,7 @@ public static class HobiDetails
         ["payout"] = ("Payout", "التحويل"), ["fee_paid"] = ("Publishing fee paid", "رسوم النشر المدفوعة"), ["fee_due"] = ("Publishing fee to pay", "رسوم النشر المطلوبة"),
         ["booking_closes"] = ("Booking closes", "يُغلق الحجز"), ["published_on"] = ("Published on", "نُشر في"), ["sent_on"] = ("Sent on", "أُرسل في"),
         ["on_home_page"] = ("On the home page", "على الصفحة الرئيسية"), ["organizer"] = ("Organizer", "المنظّم"), ["description"] = ("About it", "عنه"),
-        ["you_paid"] = ("You paid", "دفعت"), ["booked_on"] = ("Booked on", "حجزته في"),
+        ["you_paid"] = ("You paid", "دفعت"), ["booked_on"] = ("Booked on", "حجزته في"), ["booking_date"] = ("Booked on", "تاريخ الحجز"),
         ["progress"] = ("Steps done", "الخطوات المكتملة"), ["next_step"] = ("Next step", "الخطوة التالية"), ["all_steps"] = ("Steps", "الخطوات"),
         ["practised"] = ("Minutes practised", "دقائق التدريب"), ["session_minutes"] = ("Minutes for each session", "دقائق كل جلسة"),
         ["members"] = ("Members", "الأعضاء"), ["posts"] = ("Posts", "المنشورات"), ["category"] = ("Category", "الفئة"), ["saved_on"] = ("Saved on", "حُفظت في"),
@@ -58,7 +62,7 @@ public static class HobiDetails
         ["active"] = ("active", "نشط"), ["inactive"] = ("deactivated", "موقوف")
     };
 
-    private static readonly string[] Dates = ["date", "booked_on", "booking_closes", "published_on", "sent_on", "message_date", "joined_on", "saved_on"];
+    private static readonly string[] Dates = ["date", "booked_on", "booking_date", "booking_closes", "published_on", "sent_on", "message_date", "joined_on", "saved_on"];
 
     public static string Label(string key, bool arabic) => Say(arabic, Labels[key].English, Labels[key].Arabic);
 

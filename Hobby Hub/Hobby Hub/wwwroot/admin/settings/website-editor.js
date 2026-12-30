@@ -108,10 +108,29 @@
     find('#pen').innerHTML = `<div class="field"><label for="ink">${picture ? 'Picture address' : 'Text'}</label>
       <textarea id="ink" data-check="text" rows="${picture ? 2 : 4}" maxlength="${picture ? 512 : 5000}" aria-describedby="inkError">${escapeHtml(savedText(id))}</textarea>
       ${picture ? '<small>An address that starts with https:// or a picture of the site.</small>' : ''}<small class="err" id="inkError"></small></div>
-      <div class="pair"><button type="button" class="hhBtn isSoft" id="undo">Undo</button><button type="button" class="hhBtn hhBtnPrimary" id="saveText">${picture ? 'Save picture' : 'Save text'}</button></div>`;
+      <div class="pair"><button type="button" class="hhBtn isSoft" id="undo">Undo</button><button type="button" class="hhBtn hhBtnPrimary" id="saveText">${picture ? 'Save picture' : 'Save text'}</button></div>
+      <button type="button" class="hhBtn isSoft" id="original">${picture ? 'Original picture' : 'Original text'}</button>`;
+    showOriginal();
     find('#ink').focus({ preventScroll: true });
     listTexts();
     find('#texts [aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  // The button is there only when the saved text is not the original one.
+  const isOriginal = (id) => { const now = websiteContent.blocks[id], first = originalSiteBlocks[id]; return !first || now.body === first.body && (now.imageUrl || '') === (first.imageUrl || ''); };
+  const showOriginal = () => { find('#original').hidden = isOriginal(key); };
+  async function bringBack(button) {
+    const id = key;
+    button.disabled = true;
+    try {
+      settings = await save('content/' + encodeURIComponent(id), null, 'DELETE');
+      write(id, savedText(id));
+      openPen(id);
+      say('The original is back. Visitors see it now.');
+    } catch (error) {
+      put(find('#inkError'), error.message);
+      button.disabled = false;
+    }
   }
 
   async function saveText(button) {
@@ -123,6 +142,7 @@
       settings = await save('content/' + encodeURIComponent(id), { body: picture ? block.body : ink.value.trim(), imageUrl: picture ? ink.value.trim() : block.imageUrl || '' });
       write(id, savedText(id));
       listTexts();
+      showOriginal();
       say('Saved. Visitors see the change now.');
     } catch (error) {
       put(find('#inkError'), error.message);
@@ -192,6 +212,7 @@
     if (button.dataset.text) openPen(button.dataset.text);
     if (button.id === 'undo') { write(key, savedText(key)); find('#ink').value = savedText(key); checkField(find('#ink')); }
     if (button.id === 'saveText') saveText(button);
+    if (button.id === 'original') bringBack(button);
     if (button.id === 'saveColours') saveColours(button);
     if (button.dataset.first) {
       const [name, , , first] = COLOURS.find(([id]) => id === button.dataset.first);

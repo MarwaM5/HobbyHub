@@ -45,23 +45,17 @@ public class CommunityModerationController(ApplicationDbContext database, Commun
     {
         var name = input?.Name?.Trim();
         var description = input?.Description?.Trim() ?? "";
-        if (name is null or { Length: < 1 or > 150 } || description.Length > 2000)
+        if (!CommunityService.IsValidDetails(name, description))
             return BadRequest(new { message = "Write a group name of up to 150 characters and a description of up to 2000." });
-
-        var count = await database.Communities.Where(item => item.CommunityId == id)
-            .ExecuteUpdateAsync(update => update.SetProperty(item => item.Name, name)
-                .SetProperty(item => item.Description, description), token);
-        return count == 0 ? NotFound() : NoContent();
+        return await communities.SetDetailsAsync(id, name!, description, token) == 0 ? NotFound() : NoContent();
     }
+
     [HttpPost("/admin/community-records/{id:int}/status")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Status(int id, [FromBody] CommunityVisibilityInput? input, CancellationToken token)
     {
         if (input is null || !ModelState.IsValid) return BadRequest();
-        var status = input.Visible ? "Active" : "Archived";
-        var count = await database.Communities.Where(item => item.CommunityId == id)
-            .ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, status), token);
-        return count == 0 ? NotFound() : NoContent();
+        return await communities.SetStatusAsync(id, input.Visible, token) == 0 ? NotFound() : NoContent();
     }
 
     [HttpPost("/admin/community-posts/{id:int}/visibility")]
@@ -70,13 +64,7 @@ public class CommunityModerationController(ApplicationDbContext database, Commun
     public async Task<IActionResult> Visibility(int id, [FromBody] CommunityVisibilityInput? input, CancellationToken token)
     {
         if (input is null || !ModelState.IsValid) return BadRequest();
-        var status = input.Visible ? "Visible" : "Hidden";
-        // What a member deleted stays deleted.
-        var count = Request.Path.StartsWithSegments("/admin/community-replies")
-            ? await database.CommunityPostReplies.Where(item => item.ReplyId == id && item.Status != "Removed")
-                .ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, status), token)
-            : await database.CommunityPosts.Where(item => item.PostId == id && item.Status != "Removed")
-                .ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, status), token);
-        return count == 0 ? NotFound() : NoContent();
+        var isReply = Request.Path.StartsWithSegments("/admin/community-replies");
+        return await communities.SetVisibleAsync(id, isReply, input.Visible, token) == 0 ? NotFound() : NoContent();
     }
 }

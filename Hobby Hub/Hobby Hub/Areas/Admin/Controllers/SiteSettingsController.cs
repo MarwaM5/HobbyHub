@@ -38,6 +38,15 @@ public class SiteSettingsController(SiteSettingsService settings, ApplicationDbC
     public Task<IActionResult> Block(string key, [FromBody] SiteBlockUpdate? input, CancellationToken token) =>
         SaveAsync(input, (form, admin) => settings.SaveBlockAsync(key, form, admin, token), token);
 
+    [HttpDelete("content/{key}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RestoreBlock(string key, CancellationToken token)
+    {
+        if (await AdminIdAsync(token) is not { } admin) return Forbid();
+        await settings.RestoreBlockAsync(key, admin, token);
+        return NoContent();
+    }
+
     [HttpPost("faq")]
     [HttpPost("faq/{id}")]
     [ValidateAntiForgeryToken]

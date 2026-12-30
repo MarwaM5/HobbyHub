@@ -323,7 +323,7 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
         switch (topic)
         {
             case "bookings":
-                return All(await records.AllBookingsAsync(arabic, token), request, message, ["booked_class", "booked_on", "booking_price"], paymentsPage,
+                return All(await records.AllBookingsAsync(arabic, token), request, message, ["booked_class", "booking_date", "booking_price"], paymentsPage,
                     Say(arabic, "Bookings: ", "الحجوزات: "), Say(arabic, "I found no booking of {name}.", "لم أجد حجزًا باسم {name}."), arabic);
             case "messages":
                 return Messages(await records.ContactMessagesAsync(arabic, token), request, message,
@@ -520,6 +520,9 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
     {
         if (messages.Count == 0) return Private(Say(arabic, "There are no messages yet.", "لا توجد رسائل بعد."), [page]);
         string[] usual = ["message", "from", "message_date", "state"];
+        // "Open the messages" is an order. Only a class can be open for booking.
+        if (request.State is "open") request = request with { State = null };
+        if (OneMessage(messages, request, question, page, arabic) is { } one) return one;
         // "Read me the new messages" wants their words.
         if (request.Facts.Count == 0 && request.HasDetails) request = request with { Facts = ["message"] };
         var details = HobiDetails.Answer(messages, request, question, usual, page,
@@ -529,6 +532,28 @@ public class HobiAccountService(ApplicationDbContext database, MemberOverviewSer
         return Private(Say(arabic, $"{(page.Href.StartsWith("/admin") ? "Messages" : "Messages with HobbyHub")}: {messages.Count}.", $"{(page.Href.StartsWith("/admin") ? "الرسائل" : "الرسائل مع HobbyHub")}: {messages.Count}.") +
             (page.Href.StartsWith("/admin") ? Say(arabic, $" New: {isNew}.", $" الجديدة: {isNew}.") : "") + Say(arabic, $" The newest, {Keep(messages[0].Title)}: ", $" الأحدث، {Keep(messages[0].Title)}: ") + Keep(messages[0].Facts.First(fact => fact.Key == "message").Value),
             HobiDetails.Cards(messages, usual, page, arabic));
+    }
+
+    // "Open the message from Rana" and "read the last message": all its words, and a button that answers it. Null = no single message is meant.
+    private static HobiAnswer? OneMessage(List<HobiRecord> messages, HobiRequest request, string question, HobiCard page, bool arabic)
+    {
+        if (!HobiActions.Has(question, @"\b(read|open|show|see)\b|\bwhat did\b.*\b(say|write)\b|اقر|إقر|قرأ|افتح|ورجيني|أرني|ارني|اعرض|شو (حك|كت|بعت)")) return null;
+        var isAdmin = page.Href.StartsWith("/admin");
+        var fitting = messages.Where(record => request.State is null || record.State == request.State).ToList();
+        // The organizer reads what HobbyHub wrote, unless the question is about the own messages.
+        if (!isAdmin && request.State is null && !HobiActions.Has(question, @"\bi (wrote|sent)\b|كتبت|بعثت|بعتت")) fitting = fitting.Where(record => record.State == "from_hobbyhub").ToList();
+        var named = HobiDetails.Named(fitting, question, request).Found;
+        // "Rana" is enough for Rana Odeh when nobody else has this name.
+        if (named.Count == 0 && isAdmin) named = fitting.Where(record => HobiDetails.IsWritten(record.Title.Split(' ')[0], question)).ToList();
+        var isLast = request.Pick is "latest" || HobiActions.Has(question, @"\b(last|latest|newest)\b|آخر|اخر|أحدث|احدث");
+        if (named.Count == 0 && !isLast || named.Count > 1 && !isLast && named.Select(record => record.Title).Distinct().Count() > 1) return null;
+        if ((named.Count > 0 ? named : fitting).FirstOrDefault() is not { FullText: { } text } message) return null;
+        var more = named.Count > 1 ? Say(arabic, $"\nThis is the newest of {named.Count}.", $"\nهذه الأحدث من {named.Count}.") : "";
+        var title = $"{Keep(message.Title)}{(message.Label is null ? "" : " · " + Keep(message.Label))} · {Keep(message.Facts.First(fact => fact.Key == "message_date").Value)}";
+        // The button names this one message, so the answer can’t go to another person.
+        var reply = isAdmin ? Say(arabic, $"Reply to {message.Title} – {HobiReplies.Snippet(text)}", $"رد على {message.Title} – {HobiReplies.Snippet(text)}")
+            : message.Title is "Contact page" or "صفحة التواصل" ? Say(arabic, "Reply to HobbyHub", "رد على HobbyHub") : Say(arabic, $"Reply to HobbyHub about {message.Title}", $"رد على HobbyHub عن {message.Title}");
+        return Private($"{title}\n{Keep(text)}{more}", [page]) with { Questions = [reply], About = isAdmin ? $"{message.Title} – {HobiReplies.Snippet(text)}" : message.Title.Length <= 200 ? message.Title : null };
     }
 
     private static HobiAnswer All(List<HobiRecord> found, HobiRequest request, string message, string[] usual, HobiCard page, string title,

@@ -12,7 +12,7 @@ namespace Hobby_Hub.Areas.Admin.Controllers;
 [Area("Admin")]
 [Authorize(Roles = AccountRoles.Admin)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class DashboardController(ApplicationDbContext database, ContactAnswerService answers) : Controller
+public class DashboardController(ApplicationDbContext database, ContactAnswerService answers, ContactMessageService messages) : Controller
 {
     [HttpGet("/admin/dashboard/messages")]
     public async Task<IActionResult> Messages(CancellationToken token)
@@ -64,9 +64,7 @@ public class DashboardController(ApplicationDbContext database, ContactAnswerSer
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Archive(int id, CancellationToken token)
     {
-        var changed = await database.ContactMessages.Where(message => message.MessageId == id)
-            .ExecuteUpdateAsync(update => update.SetProperty(message => message.Status, "Archived"), token);
-        return changed == 1 ? NoContent() : NotFound(new { message = "This message is no longer available." });
+        return await messages.ArchiveAsync(id, token) == 1 ? NoContent() : NotFound(new { message = "This message is no longer available." });
     }
 
     [HttpPost("/admin/dashboard/messages/read")]
@@ -74,8 +72,7 @@ public class DashboardController(ApplicationDbContext database, ContactAnswerSer
     public async Task<IActionResult> MarkRead([FromBody] ReadContactMessages? input, CancellationToken token)
     {
         if (!ModelState.IsValid || input is not { ThroughId: > 0 }) return BadRequest();
-        await database.ContactMessages.Where(message => message.Status == "New" && message.MessageId <= input.ThroughId)
-            .ExecuteUpdateAsync(update => update.SetProperty(message => message.Status, "Read"), token);
+        await messages.MarkReadAsync(input.ThroughId, token);
         var unread = await database.ContactMessages.CountAsync(message => message.Status == "New", token);
         return Json(new { unread });
     }

@@ -3,9 +3,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Hobby_Hub.Services.Site;
 
-// Saves a message to the HobbyHub team. The Contact page and Hobi use the same method.
+// The messages to the HobbyHub team. The Contact page, the administrator's inbox and Hobi use the same methods.
 public class ContactMessageService(ApplicationDbContext database, TimeProvider clock)
 {
+    // The message leaves the list and stays in the database. Zero = it is not there.
+    public Task<int> ArchiveAsync(int messageId, CancellationToken token) => database.ContactMessages.Where(message => message.MessageId == messageId)
+        .ExecuteUpdateAsync(update => update.SetProperty(message => message.Status, "Archived"), token);
+
+    public Task<int> MarkReadAsync(int throughId, CancellationToken token) => database.ContactMessages.Where(message => message.Status == "New" && message.MessageId <= throughId)
+        .ExecuteUpdateAsync(update => update.SetProperty(message => message.Status, "Read"), token);
+
     public Task SaveAsync(int? memberId, string name, string email, string topic, string body, CancellationToken token)
     {
         var now = clock.GetUtcNow().UtcDateTime;

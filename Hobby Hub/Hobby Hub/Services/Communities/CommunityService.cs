@@ -238,6 +238,28 @@ public class CommunityService(ApplicationDbContext database)
                select reply.ReplyId).Any())
          select author.ProfileImage).SingleOrDefaultAsync(token);
 
+    // The administrator hides a post or a reply, or shows it again. What a member deleted stays deleted. Zero = it is not there.
+    public Task<int> SetVisibleAsync(int id, bool isReply, bool visible, CancellationToken token)
+    {
+        var status = visible ? "Visible" : "Hidden";
+        return isReply
+            ? database.CommunityPostReplies.Where(item => item.ReplyId == id && item.Status != "Removed").ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, status), token)
+            : database.CommunityPosts.Where(item => item.PostId == id && item.Status != "Removed").ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, status), token);
+    }
+
+    // Hides a whole community from the members, or shows it again.
+    public static bool IsValidDetails(string? name, string description) => name is { Length: >= 1 and <= 150 } && description.Length <= 2000;
+
+    public Task<int> SetDetailsAsync(int id, string name, string description, CancellationToken token) =>
+        database.Communities.Where(item => item.CommunityId == id)
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.Name, name).SetProperty(item => item.Description, description), token);
+
+    public Task<int> SetStatusAsync(int id, bool visible, CancellationToken token)
+    {
+        var status = visible ? "Active" : "Archived";
+        return database.Communities.Where(item => item.CommunityId == id).ExecuteUpdateAsync(update => update.SetProperty(item => item.Status, status), token);
+    }
+
     public Task<List<DiscussionPost>> ModerationAsync(int id, CancellationToken token) =>
         ReadPostsAsync(database.CommunityPosts.Where(post => post.CommunityId == id), null, moderation: true, token);
 
