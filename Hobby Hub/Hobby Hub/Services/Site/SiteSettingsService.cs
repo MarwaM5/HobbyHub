@@ -11,7 +11,7 @@ namespace Hobby_Hub.Services.Site;
 
 public class SiteSettingsService(ApplicationDbContext database, TimeProvider clock)
 {
-    private static readonly SiteTheme DefaultTheme = new("#1E6B52", "#E0A83A", "#FAF3E8", "#403A34",
+    public static readonly SiteTheme DefaultTheme = new("#1E6B52", "#E0A83A", "#FAF3E8", "#403A34",
         "#2F7D4F", "#B7791F", "#B3363A", "#0F766E");
     // The palette used before the redesign. Saved rows that still hold it follow the new defaults.
     private static readonly SiteTheme PreviousDefaultTheme = new("#ED7052", "#F6A15A", "#FFF8F1", "#332E2A",
@@ -19,6 +19,10 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
     private static readonly SiteContact DefaultContact = new("hello@hobbyhub.example", "0790000000");
     private static readonly SiteRates DefaultRates = new(1000, 1000, 15);
     private static readonly ContentCatalog Catalog = LoadContentCatalog();
+
+    // Every text that the administrator can change, with its page and its original words. Pictures are not in the list.
+    public static readonly IReadOnlyList<SiteBlock> OriginalTexts =
+        Catalog.Sections.Where(row => !row.Value.AllowsImage).Select(row => new SiteBlock(row.Key, row.Value.Page, row.Value.Text, null)).ToList();
 
     public async Task<PublicSiteSettings> ReadPublicAsync(CancellationToken token)
     {
@@ -68,6 +72,39 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
         ApplyTheme(settings, theme);
         settings.DefaultCommissionPercent = input.DefaultCommissionPercent;
         foreach (var category in categories) category.TintColor = input.CategoryTints[category.Slug];
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return null;
+    }
+
+    // Hobi changes one thing at a time, so everything else stays as it is.
+    public async Task<string?> SaveCommissionAsync(decimal percent, int adminId, CancellationToken token)
+    {
+        if (percent is < 0 or > 100 || decimal.Round(percent, 2) != percent) return "Enter a percentage from 0 to 100.";
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        (await LockSettingsAsync(adminId, token)).DefaultCommissionPercent = percent;
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return null;
+    }
+
+    public async Task<string?> SaveDailyPriceAsync(bool homepage, long fils, int adminId, CancellationToken token)
+    {
+        if (fils is < 0 or > 1_000_000) return "Enter a daily price between JOD 0 and JOD 1000.";
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        var settings = await LockSettingsAsync(adminId, token);
+        if (homepage) settings.HomepageDailyFils = fils;
+        else settings.FreeListingDailyFils = fils;
+        await database.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+        return null;
+    }
+
+    public async Task<string?> SaveColoursAsync(SiteTheme theme, int adminId, CancellationToken token)
+    {
+        if (!ValidTheme(theme)) return "Choose the colours again.";
+        await using var transaction = await database.Database.BeginTransactionAsync(token);
+        ApplyTheme(await LockSettingsAsync(adminId, token), theme);
         await database.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
         return null;
@@ -142,6 +179,12 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
         await transaction.CommitAsync(token);
         return null;
     }
+
+    // The saved text leaves the page, so the original one of the website shows again.
+    public Task RestoreBlockAsync(string key, int adminId, CancellationToken token) =>
+        database.ContentBlocks.Where(block => block.BlockKey == key && block.BlockType != "FAQ").ExecuteUpdateAsync(update => update
+            .SetProperty(block => block.IsActive, false).SetProperty(block => block.UpdatedByUserId, adminId)
+            .SetProperty(block => block.UpdatedAt, clock.GetUtcNow().UtcDateTime), token);
 
     public async Task<string?> SaveFaqAsync(string? id, SiteFaqInput? input, int adminId, CancellationToken token)
     {
@@ -271,5 +314,5 @@ public class SiteSettingsService(ApplicationDbContext database, TimeProvider clo
     }
 
     private sealed record ContentCatalog(Dictionary<string, EditableSection> Sections, List<SiteFaq> Faqs);
-    private sealed record EditableSection(string Page, bool AllowsImage);
+    private sealed record EditableSection(string Page, bool AllowsImage, string Text);
 }

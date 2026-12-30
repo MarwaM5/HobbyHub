@@ -151,6 +151,7 @@
     if (!text || waiting) return;
     waiting = send.disabled = true;
     talk.querySelector('.hobiAsk')?.remove();
+    talk.querySelectorAll('.hobiCard').forEach((card) => { card.dataset.old = ''; });
     say(text, true);
     field.value = '';
     feel('thinking');
@@ -163,6 +164,7 @@
       showQuestions(answer.questions);
       // Data of an account is not kept in the history, because the history goes to the model with the next question.
       history = [...history, { fromMe: true, text }, { fromMe: false, text: answer.remember ? answer.remember : answer.isPrivate ? '(HobbyHub showed the data of this account.)' : answer.reply.slice(0, 1500), about: answer.about }].slice(-8);
+      if (answer.open) follow();
       clearTimeout(slow);
       feel(answer.understood === false ? 'confused' : answer.changed || answer.cards?.length ? 'celebrate' : 'happy', 2600);
     } catch (problem) {
@@ -179,6 +181,16 @@
       // A long answer starts at its first line, not at its last card.
       if (first) talk.scrollTop += Math.min(0, first.getBoundingClientRect().top - talk.getBoundingClientRect().top - 18);
     }
+  }
+
+  // "Open the payment page": the first card opens by itself, after the answer can be read. Writing or pressing something stops it.
+  function follow() {
+    const card = talk.querySelector('.hobiCard:not([data-old])');
+    if (!card) return;
+    const opening = setTimeout(() => card.click(), 1600), stop = () => clearTimeout(opening);
+    card.addEventListener('click', stop, { once: true });
+    field.addEventListener('input', stop, { once: true });
+    chat.addEventListener('pointerdown', stop, { once: true });
   }
 
   async function request(message) {

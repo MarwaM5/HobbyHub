@@ -76,6 +76,13 @@ builder.Services.AddScoped<HobiRecordReader>();
 builder.Services.AddScoped<HobiAccountService>();
 builder.Services.AddScoped<ContactMessageService>();
 builder.Services.AddScoped<HobiMemberActions>();
+builder.Services.AddScoped<HobiOrganizerActions>();
+builder.Services.AddScoped<HobiAdminActions>();
+builder.Services.AddScoped<HobiRequestActions>();
+builder.Services.AddScoped<HobiWebsiteActions>();
+builder.Services.AddScoped<HobiCatalogActions>();
+builder.Services.AddScoped<HobiInvoices>();
+builder.Services.AddScoped<CatalogEditService>();
 builder.Services.AddScoped<HobiService>();
 builder.Services.AddRateLimiter(options =>
 {

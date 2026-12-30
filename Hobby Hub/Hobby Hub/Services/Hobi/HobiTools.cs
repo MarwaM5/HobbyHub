@@ -87,7 +87,7 @@ public static class HobiTools
         _ => ["state", "organizer", "date", "all_dates", "place", "level", "price", "booked", "seats_left", "capacity", "members_paid", "hobbyhub_part",
             "commission_percent", "organizer_part", "payout", "paid_out", "to_send", "fee_paid", "fee_due", "booking_closes", "published_on", "sent_on", "on_home_page",
             "description", "classes", "open_classes", "bookings", "joined_on", "members", "posts", "message", "from", "message_date",
-            "email", "phone", "contact_person", "account_state", "booked_class", "booked_on", "booking_price", OtherDetail]
+            "email", "phone", "contact_person", "account_state", "booked_class", "booking_date", "booking_price", OtherDetail]
     };
 
     private static string[] StatesFor(string role) => role == AccountRoles.User ? ["upcoming", "ended", "done", "in_progress"] :
@@ -191,12 +191,24 @@ public static class HobiTools
                     ["state"] = new { type = "string", @enum = StatesFor(role), description = "Only when the question asks for one state." },
                     ["period"] = new { type = "string", @enum = HobiPeriod.Keys, description = "Only when the question names a time, such as this month or هذا الشهر." }
                 }, "topic")));
-        // Only a member has actions. The organizer, the administrator and a visitor are never offered this tool.
-        if (role == AccountRoles.User)
-            tools.Insert(0, new(DoAction, "Do something for the member now: when they tell you to, or when they answer your question about it. For two actions, call it twice. Not for a question about how something works.",
+        // Each role gets only its own actions. A visitor has none, so a visitor is never offered this tool.
+        var actions = HobiActions.For(role);
+        object actionNames = new { type = "string", @enum = actions.Keys, description = string.Join("; ", actions.Select(action => $"{action.Key} = {action.Value.Help}")) };
+        const string WhenToDo = "now: when they tell you to, or when they answer your question about it. For two actions, call it twice. Not for a question about how something works.";
+        if (role is AccountRoles.Admin or AccountRoles.Organizer)
+            tools.Insert(0, new(DoAction, $"Do something for the {(role == AccountRoles.Admin ? "administrator" : "organizer")} {WhenToDo}",
                 Schema(new Dictionary<string, object>
                 {
-                    ["action"] = new { type = "string", @enum = HobiActions.Member.Keys, description = string.Join("; ", HobiActions.Member.Select(action => $"{action.Key} = {action.Value.Help}")) },
+                    ["action"] = actionNames,
+                    ["name"] = new { type = "string", description = "The person, class, message or post that is meant, copied from the message." },
+                    ["hobby"] = new { type = "string", description = "The hobby or the hobby of the community, in English. Only when the message names it." },
+                    ["text"] = new { type = "string", description = "The words to send, or the new name. Copy the person's own words exactly. Leave it out when there are none." }
+                }, "action")));
+        if (role == AccountRoles.User)
+            tools.Insert(0, new(DoAction, $"Do something for the member {WhenToDo}",
+                Schema(new Dictionary<string, object>
+                {
+                    ["action"] = actionNames,
                     ["name"] = new { type = "string", description = "The class, goal, or writer of a post, copied from the message." },
                     ["hobby"] = new { type = "string", description = "The hobby of the community, goal or class, in English." },
                     ["text"] = new { type = "string", description = "The words of the post, reply, note, message, goal or new name. Copy the member's own words exactly. Leave it out when there are none." },

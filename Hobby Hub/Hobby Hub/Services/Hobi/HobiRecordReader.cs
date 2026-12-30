@@ -142,7 +142,7 @@ public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlement
                 [
                     new("message", Short(line.Text)), new("from", line.Update is null ? Say(arabic, "You", "أنت") : "HobbyHub"),
                     new("message_date", DayAndTime(line.At, arabic), line.At.Ticks)
-                ], State: line.Update is null ? "from_me" : "from_hobbyhub", When: line.At)))
+                ], State: line.Update is null ? "from_me" : "from_hobbyhub", When: line.At) { FullText = line.Text }))
             .OrderByDescending(message => message.When).ToList();
 
     // The same list as the administrator's messages page: everything that is not archived, the newest first.
@@ -162,7 +162,7 @@ public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlement
             new("from", message.SenderName)
         ], State: message.Answered ? "answered" : message.Status == "New" ? "new" : "", When: message.SubmittedAt,
             OtherNames: message.SubjectOrTopic == "General" ? "" : message.SubjectOrTopic,
-            Label: message.SubjectOrTopic == "General" ? null : message.SubjectOrTopic)).ToList();
+            Label: message.SubjectOrTopic == "General" ? null : message.SubjectOrTopic) { FullText = message.Body }).ToList();
     }
 
     // Administrator only: each organizer with the same sums as the payments page.
@@ -226,7 +226,7 @@ public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlement
             select new { member.FullName, activity.Title, Type = activity.ActivityType, booking.BookedPriceFils, At = booking.ConfirmedAt ?? booking.CreatedAt })
             .ToListAsync(token)).Select(booking => new HobiRecord(booking.FullName, "/admin/payments",
             [
-                new("booked_class", booking.Title), new("booked_on", Day(booking.At, arabic), booking.At.Ticks),
+                new("booked_class", booking.Title), new("booking_date", Day(booking.At, arabic), booking.At.Ticks),
                 new("booking_price", booking.BookedPriceFils == 0 ? Price(0, arabic) : Money(booking.BookedPriceFils, arabic), booking.BookedPriceFils / 1000m, Adds: true, IsMoney: true)
             ], booking.Type, When: booking.At, OtherNames: booking.Title)).ToList();
 
@@ -244,7 +244,7 @@ public class HobiRecordReader(ApplicationDbContext database, OrganizerSettlement
             Hobby: community.Slug, OtherNames: community.Hobby)).ToList();
 
     // What each class earned, with the numbers of the organizer's payments page.
-    private async Task<Dictionary<int, OrganizerProceeds>> ProceedsAsync(int? organizerId, CancellationToken token)
+    public async Task<Dictionary<int, OrganizerProceeds>> ProceedsAsync(int? organizerId, CancellationToken token)
     {
         List<int> owners = organizerId is { } one ? [one] : await database.Activities.Where(activity => activity.OrganizerId != null &&
             database.Enrollments.Any(booking => booking.ActivityId == activity.ActivityId && booking.Status == "Confirmed" && booking.BookedPriceFils > 0))

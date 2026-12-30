@@ -1,7 +1,7 @@
-using System.Text.RegularExpressions;
 using Hobby_Hub.Areas.Admin.ViewModels;
 using Hobby_Hub.Data;
 using Hobby_Hub.Models;
+using Hobby_Hub.Services.Catalog;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +10,7 @@ namespace Hobby_Hub.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = AccountRoles.Admin)]
-public class CatalogController(ApplicationDbContext database, IWebHostEnvironment environment) : Controller
+public class CatalogController(ApplicationDbContext database, CatalogEditService catalog) : Controller
 {
     [HttpGet("/admin/catalog/items")]
     public async Task<IActionResult> List(CancellationToken cancellationToken)
@@ -37,132 +37,32 @@ public class CatalogController(ApplicationDbContext database, IWebHostEnvironmen
                 hobby.StartingRequirements, hobby.HomeImagePath, hobby.IsActive
             }).ToListAsync(cancellationToken);
 
-        return Json(new { categories, hobbies, images = GetHomeImages() });
+        return Json(new { categories, hobbies, images = catalog.HomeImages() });
     }
 
     [HttpPost("/admin/catalog/categories")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveCategory(CategoryForm form, CancellationToken cancellationToken)
-    {
-        if (!ModelState.IsValid) return InvalidForm();
-
-        var name = form.Name.Trim();
-        var category = await database.Categories.FindAsync([form.Id], cancellationToken);
-        if (form.Id != 0 && category is null) return NotFound();
-        if (await database.Categories.AnyAsync(item => item.Name == name && item.CategoryId != form.Id, cancellationToken))
-            return BadRequest(new { message = "A category already uses that name." });
-
-        if (category is null)
-        {
-            category = new Category { Slug = CreateSlug(name), IsActive = true };
-            database.Categories.Add(category);
-        }
-
-        category.Name = name;
-        category.IconKey = form.IconKey?.Trim();
-        category.TintColor = form.TintColor;
-        category.SortOrder = form.SortOrder;
-        return await SaveAsync(cancellationToken);
-    }
+    public async Task<IActionResult> SaveCategory(CategoryForm form, CancellationToken cancellationToken) =>
+        ModelState.IsValid ? Result(await catalog.SaveCategoryAsync(form, cancellationToken)) : InvalidForm();
 
     [HttpPost("/admin/catalog/hobbies")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveHobby(HobbyForm form, CancellationToken cancellationToken)
-    {
-        if (!ModelState.IsValid) return InvalidForm();
-
-        var hobby = await database.Hobbies.FindAsync([form.Id], cancellationToken);
-        if (form.Id != 0 && hobby is null) return NotFound();
-
-        var categoryExists = await database.Categories.AnyAsync(
-            item => item.CategoryId == form.CategoryId && item.IsActive, cancellationToken);
-        if (!categoryExists && hobby?.CategoryId != form.CategoryId)
-            return BadRequest(new { message = "Choose an active category." });
-
-        var name = form.Name.Trim();
-        if (await database.Hobbies.AnyAsync(item => item.Name == name && item.HobbyId != form.Id, cancellationToken))
-            return BadRequest(new { message = "A hobby already uses that name." });
-
-        if (hobby is null && string.IsNullOrEmpty(form.HomeImagePath))
-            return BadRequest(new { message = "Choose a homepage image for the new hobby." });
-
-        if (!string.IsNullOrEmpty(form.HomeImagePath) && form.HomeImagePath != hobby?.HomeImagePath &&
-            !GetHomeImages().Contains(form.HomeImagePath))
-            return BadRequest(new { message = "Choose a picture from the list." });
-
-        if (hobby is null)
-        {
-            hobby = new Hobby { Slug = CreateSlug(name), IsActive = true };
-            database.Hobbies.Add(hobby);
-        }
-
-        hobby.Name = name;
-        hobby.CategoryId = form.CategoryId;
-        hobby.IconKey = form.IconKey?.Trim();
-        hobby.Definition = form.Definition.Trim();
-        hobby.StarterStep = form.StarterStep.Trim();
-        hobby.StartingRequirements = form.StartingRequirements.Trim();
-        hobby.HomeImagePath = form.HomeImagePath;
-        if (form.Id == 0) database.Communities.Add(Hobby_Hub.Services.Communities.CommunitySetup.CreateFor(hobby));
-        return await SaveAsync(cancellationToken);
-    }
+    public async Task<IActionResult> SaveHobby(HobbyForm form, CancellationToken cancellationToken) =>
+        ModelState.IsValid ? Result(await catalog.SaveHobbyAsync(form, cancellationToken)) : InvalidForm();
 
     [HttpPost("/admin/catalog/categories/{id:int}/{actionName:regex(^(archive|restore)$)}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetCategoryStatus(int id, string actionName, CancellationToken cancellationToken)
-    {
-        var category = await database.Categories.FindAsync([id], cancellationToken);
-        if (category is null) return NotFound();
-        category.IsActive = actionName == "restore";
-        return await SaveAsync(cancellationToken);
-    }
+    public async Task<IActionResult> SetCategoryStatus(int id, string actionName, CancellationToken cancellationToken) =>
+        Result(await catalog.SetCategoryAsync(id, actionName == "restore", cancellationToken));
 
     [HttpPost("/admin/catalog/hobbies/{id:int}/{actionName:regex(^(archive|restore)$)}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetHobbyStatus(int id, string actionName, CancellationToken cancellationToken)
-    {
-        var hobby = await database.Hobbies.FindAsync([id], cancellationToken);
-        if (hobby is null) return NotFound();
-        var restore = actionName == "restore";
-        if (restore && !await database.Categories.AnyAsync(category =>
-            category.CategoryId == hobby.CategoryId && category.IsActive, cancellationToken))
-        {
-            return BadRequest(new { message = "Restore this hobby’s category first." });
-        }
+    public async Task<IActionResult> SetHobbyStatus(int id, string actionName, CancellationToken cancellationToken) =>
+        Result(await catalog.SetHobbyAsync(id, actionName == "restore", cancellationToken));
 
-        hobby.IsActive = restore;
-        return await SaveAsync(cancellationToken);
-    }
-
-    private string[] GetHomeImages()
-    {
-        var assets = Path.Combine(environment.WebRootPath, "animation", "assets");
-        return Directory.EnumerateFiles(assets, "featured-*")
-            .Where(path => Path.GetExtension(path) is ".webp" or ".jpg" or ".jpeg" or ".png")
-            .Select(path => "/animation/assets/" + Path.GetFileName(path))
-            .OrderBy(path => path).ToArray();
-    }
-
-    private async Task<IActionResult> SaveAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await database.SaveChangesAsync(cancellationToken);
-            return Ok(new { message = "Catalog updated." });
-        }
-        catch (DbUpdateException)
-        {
-            return Conflict(new { message = "The change could not be saved. Refresh the catalog and try again." });
-        }
-    }
+    private IActionResult Result(string? error) =>
+        error is null ? Ok(new { message = "Catalog updated." }) : BadRequest(new { message = error });
 
     private IActionResult InvalidForm() =>
         BadRequest(new { message = "Check the required fields and their lengths." });
-
-    private static string CreateSlug(string name)
-    {
-        var slug = Regex.Replace(name.ToLowerInvariant(), @"[^\p{L}\p{Nd}]+", "-").Trim('-');
-        if (slug.Length > 60) slug = slug[..60].TrimEnd('-');
-        return $"{slug}-{Guid.NewGuid().ToString("N")[..8]}";
-    }
 }

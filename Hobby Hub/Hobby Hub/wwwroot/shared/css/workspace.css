@@ -2427,6 +2427,10 @@ html[data-theme="dark"] .lens {
 .pair .hhBtn {
   flex: 1;
 }
+#pen #original {
+  width: 100%;
+  margin-top: 10px;
+}
 .review .pair .hhBtn {
   width: 104px;
   min-width: 0;

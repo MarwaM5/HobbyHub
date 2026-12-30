@@ -23,8 +23,6 @@ public class HobiMemberActions(ApplicationDbContext database, CommunityService c
     DiscoverySavedHobbies savedHobbies, FreeEnrollmentService freeEnrollment, PublishedActivityReadService activities,
     ContactMessageService contact, HobiHobbyNames hobbyNames)
 {
-    private const int MostChoices = 6;
-
     // Everything one action needs. Written = the message, and the messages before it when he asked something.
     private record Work(string AccountId, int MemberId, HobiOrder Order, HobiRequest Request, string Message, string Written,
         List<string> Earlier, List<CatalogCategoryViewModel> Categories, bool Arabic, CancellationToken Token)
@@ -40,17 +38,15 @@ public class HobiMemberActions(ApplicationDbContext database, CommunityService c
         var accountId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         if (accountId is null || HobiTools.RoleOf(user) != AccountRoles.User) return null;
         var (written, isAnswer) = HobiActions.Written(message, history);
-        orders = orders.Where(order => HobiActions.IsAskedFor(order.Action, message, written, isAnswer)).ToList();
+        if (orders.Count > 0) written = HobiActions.WrittenFor(AccountRoles.User, orders[0].Action, message, written);
+        orders = orders.Where(order => HobiActions.IsAskedFor(AccountRoles.User, order.Action, message, written, isAnswer)).ToList();
         if (orders.Count == 0 || await communities.MemberIdAsync(accountId, token) is not { } memberId) return null;
 
         var answers = new List<HobiAnswer>();
         foreach (var order in WithNamedHobbies(orders, written, categories))
             answers.Add(await DoAsync(new Work(accountId, memberId, order, request, message, written,
                 history.Where(line => line.FromMe).Select(line => line.Text!).Reverse().ToList(), categories, arabic, token)));
-        return answers.Count == 1 ? answers[0] : new HobiAnswer(string.Join("\n", answers.Select(answer => answer.Reply).Distinct()),
-            answers.Any(answer => answer.Understood), answers.SelectMany(answer => answer.Cards).DistinctBy(card => card.Href).ToList(),
-            answers.SelectMany(answer => answer.Questions).Distinct().ToList(), IsPrivate: true, Changed: answers.Any(answer => answer.Changed),
-            Remember: string.Join(" ", answers.Select(answer => answer.Remember)));
+        return HobiReplies.Together(answers);
     }
 
     // The name of a hobby in the message counts more than what the model chose. "Join chess and pottery" is two orders.
@@ -86,6 +82,7 @@ public class HobiMemberActions(ApplicationDbContext database, CommunityService c
         "start_session" or "pause_session" or "resume_session" or "extend_session" or "end_session" => SessionAsync(work),
         "send_message" => SendMessageAsync(work),
         "change_name" or "change_phone" => ChangeProfileAsync(work),
+        "change_photo" => Task.FromResult(HobiReplies.Open(work.Say("You choose the picture on your profile. I’m opening it.", "تختار الصورة من صفحة ملفك. سأفتحها لك."), Page("my_profile"))),
         _ => ReadNotificationsAsync(work)
     };
 
@@ -263,8 +260,8 @@ public class HobiMemberActions(ApplicationDbContext database, CommunityService c
 
         // Money never moves in the chat. He opens the payment page, and the member pays there.
         if (activity.PriceJod > 0 && activity.Seats > 0)
-            return Same(work.Say($"{title} costs {Price(activity.PriceJod, false)}. Pay on its page and your place is booked.",
-                $"سعر {title} هو {Price(activity.PriceJod, true)}. ادفع في صفحته ويصبح مقعدك محجوزًا."), [details with { Href = $"/Classes/Checkout/{activity.Id}" }]);
+            return HobiReplies.Open(work.Say($"{title} costs {Price(activity.PriceJod, false)}. I’m opening its payment page. Your place is booked when you pay.",
+                $"سعر {title} هو {Price(activity.PriceJod, true)}. سأفتح لك صفحة الدفع، ويصبح مقعدك محجوزًا بعد أن تدفع."), details with { Href = $"/Classes/Checkout/{activity.Id}" });
 
         return await freeEnrollment.EnrollAsync(activity.Id, work.AccountId, work.Token) switch
         {
@@ -431,12 +428,23 @@ public class HobiMemberActions(ApplicationDbContext database, CommunityService c
 
     private async Task<HobiAnswer> SendMessageAsync(Work work)
     {
-        if (OwnText(work) is not { Length: >= 2 } text) return Ask(work, "What should I write to the HobbyHub team?", "ماذا أكتب لفريق HobbyHub؟");
+        if (OwnText(work) is not { Length: >= 2 } text) return Ask(work, "What should I write to the HobbyHub team?", "ماذا أكتب لفريق HobbyHub؟") with { Remember = $"{HobiActions.AskedMark} What should I write to the HobbyHub team?) [send_message text]" };
         var sender = await database.UserProfiles.AsNoTracking().Where(profile => profile.UserId == work.MemberId)
             .Select(profile => new { profile.FullName, profile.IdentityUser.Email }).SingleAsync(work.Token);
         if (string.IsNullOrWhiteSpace(sender.Email)) return Changed(work, "contact");
-        await contact.SaveAsync(work.MemberId, sender.FullName, sender.Email, "General", text, work.Token);
-        return Done(work, work.Say("I sent this to the HobbyHub team: ", "أرسلت هذا إلى فريق HobbyHub: ") + Keep(text));
+        // "About the pottery class" is the subject that the team reads first.
+        var topic = "General";
+        if (work.Written.Split('\n').Reverse().Select(HobiOrderWords.TopicIn).FirstOrDefault(words => words is not null) is { } about)
+        {
+            var titles = await (from booking in database.Enrollments join activity in database.Activities on booking.ActivityId equals activity.ActivityId
+                where booking.UserId == work.MemberId select activity.Title).Distinct().ToListAsync(work.Token);
+            titles.AddRange((await activities.GetBrowseAsync(true, work.Token)).Select(card => card.Title));
+            topic = HobiReplies.Topic(about, titles);
+        }
+        await contact.SaveAsync(work.MemberId, sender.FullName, sender.Email, topic, text, work.Token);
+        return Done(work, (topic == "General" ? work.Say("I sent this to the HobbyHub team: ", "أرسلت هذا إلى فريق HobbyHub: ")
+            : work.Say($"I sent this to the HobbyHub team about {Keep(topic)}: ", $"أرسلت هذا إلى فريق HobbyHub عن {Keep(topic)}: ")) + Keep(text) +
+            work.Say("\nThe answer comes to your email.", "\nيصلك الرد على بريدك."));
     }
 
     private async Task<HobiAnswer> ChangeProfileAsync(Work work)
@@ -445,14 +453,14 @@ public class HobiMemberActions(ApplicationDbContext database, CommunityService c
         string reply;
         if (work.Order.Action == "change_phone")
         {
-            if (HobiPrivateWords.PhoneIn(work.Written) is not { } phone) return Ask(work, "What is the new number?", "ما هو الرقم الجديد؟");
+            if (HobiPrivateWords.PhoneIn(work.Written) is not { } phone) return Ask(work, "What is the new number? It has 10 digits, such as 0791234567.", "ما هو الرقم الجديد؟ يكون من 10 أرقام، مثل 0791234567.");
             if (!JordanianMobile.IsValid(phone)) return Ask(work, JordanianMobile.ErrorMessage, "اكتب 10 أرقام تبدأ بـ 077 أو 078 أو 079.");
             MemberProfileRules.SetPhone(profile, phone);
             reply = work.Say($"Your phone number is now {Keep(phone)}.", $"أصبح رقم هاتفك {Keep(phone)}.");
         }
         else
         {
-            if (work.Order.Text is not { } name || !HobiActions.IsOwnText(name, work.Written)) return Ask(work, "What is the new name?", "ما هو الاسم الجديد؟");
+            if (OwnText(work) is not { } name) return Ask(work, "What is the new name?", "ما هو الاسم الجديد؟");
             if (!MemberProfileRules.IsValidName(name)) return Ask(work, "Enter a name between 2 and 120 characters.", "اكتب اسمًا من حرفين إلى 120 حرفًا.");
             profile.FullName = name;
             reply = work.Say($"Your name is now {Keep(name)}.", $"أصبح اسمك {Keep(name)}.");
@@ -469,33 +477,24 @@ public class HobiMemberActions(ApplicationDbContext database, CommunityService c
 
     // ---------- Small helpers ----------
 
-    // Only the member's own words are published. Null = he has no words yet.
-    private static string? OwnText(Work work)
-    {
-        // The newest message first, and each message alone.
-        if (work.Written.Split('\n').Reverse().Prepend(work.Message).Select(HobiActions.Quoted).FirstOrDefault(words => words is not null) is { } quoted) return quoted;
-        return work.Order.Text is { Length: > 0 } text && HobiActions.IsOwnText(text, work.Written) ? text : null;
-    }
+    private static string? OwnText(Work work) => HobiActions.OwnText(work.Order, work.Message, work.Written);
 
     private static List<string?> Steps(IEnumerable<string> steps, int longest) =>
         steps.Select(step => step.Trim()).Where(step => step.Length > 0).Select(step => (string?)(step.Length > longest ? step[..longest].Trim() : step)).Take(10).ToList();
 
-    private static string Snippet(string body) => body.ReplaceLineEndings(" ") is { Length: > 60 } line ? line[..60].TrimEnd() + "…" : body.ReplaceLineEndings(" ");
+    private static string Snippet(string body) => HobiReplies.Snippet(body);
     private string HobbyName(Work work, string slug) => hobbyNames.NameIn(work.Categories.SelectMany(row => row.Hobbies).FirstOrDefault(item => item.Id == slug)?.Name ?? slug, work.Arabic);
 
-    private static HobiCard Page(string key) => HobiTools.PagesFor(AccountRoles.User).First(page => page.Key == key) is var page ? new HobiCard(page.Title, page.More, page.Href, true) : null!;
+    private static HobiCard Page(string key) => HobiReplies.Page(AccountRoles.User, key);
     private static HobiCard CommunityCard(CommunityCard community) => new(community.Name, community.Category, $"/Communities/Feed/{community.HobbySlug}", true);
     private static HobiCard GoalCard(JourneyGoalDetails goal) => GoalCard(goal.Id, goal.Title, goal.Hobby);
     private static HobiCard GoalCard(int id, string title, string hobby) => new(title, hobby, $"/Journey/Goal/{id}");
 
-    // The model learns only that it was done, never the private words.
-    private static HobiAnswer Done(Work work, string reply, params HobiCard[] cards) =>
-        new(reply, true, [.. cards], [], IsPrivate: true, Changed: true, Remember: $"(Done: {work.Order.Action}. Do not do it again.)", About: cards.FirstOrDefault()?.Title is { Length: <= 200 } title ? title : null);
+    private static HobiAnswer Done(Work work, string reply, params HobiCard[] cards) => HobiReplies.Done(work.Order, reply, cards);
 
-    private static HobiAnswer Same(string reply, HobiCard[] cards) => new(reply, true, [.. cards], [], IsPrivate: true, Remember: "(Nothing was changed.)");
+    private static HobiAnswer Same(string reply, HobiCard[] cards) => HobiReplies.Same(reply, cards);
 
-    private static HobiAnswer Ask(Work work, string english, string arabic, IEnumerable<string>? choices = null) =>
-        new(work.Say(english, arabic), true, [], choices?.Distinct().Take(MostChoices).ToList() ?? [], IsPrivate: true, Remember: $"{HobiActions.AskedMark} {english})");
+    private static HobiAnswer Ask(Work work, string english, string arabic, IEnumerable<string>? choices = null) => HobiReplies.Ask(work.Arabic, english, arabic, choices);
 
     // Somebody else changed it in the meantime, or a rule of the page said no.
     private static HobiAnswer Changed(Work work, string page) => Same(work.Say("That did not work, so nothing was changed. You can do it on this page.", "لم ينجح ذلك، ولم يتغيّر شيء. يمكنك فعله من هذه الصفحة."), [Page(page)]);
