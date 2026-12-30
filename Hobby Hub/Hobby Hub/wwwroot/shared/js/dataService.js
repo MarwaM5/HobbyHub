@@ -932,6 +932,16 @@ const siteThemeProperties = {
   success: '--hhSuccess', warning: '--hhWarning', error: '--hhError', info: '--hhInfo',
 };
 
+// Hobi uses it too, so the administrator sees a new colour on the open page at once.
+function applySiteTheme(theme) {
+  Object.assign(platformSettings.theme, theme);
+  const page = document.documentElement.style;
+  for (const [key, property] of Object.entries(siteThemeProperties)) page.setProperty(property, theme[key]);
+  // The darker shade (hover, small links) follows the main colour. The original one has its own shade in base.css.
+  if (theme.primary.toUpperCase() === '#1E6B52') page.removeProperty('--hhPrimaryDark');
+  else page.setProperty('--hhPrimaryDark', `color-mix(in srgb, ${theme.primary} 78%, black)`);
+}
+
 function applySiteSettings(site) {
   if (!site) {
     const snapshot = document.getElementById('publicSiteSettings');
@@ -949,12 +959,7 @@ function applySiteSettings(site) {
   faqs.splice(0, faqs.length, ...site.faqs);
   platformSettings.defaultCommissionPercent = site.rates.defaultCommissionPercent;
   Object.assign(platformSettings.requestPricing, site.rates);
-  if (site.theme) {
-    Object.assign(platformSettings.theme, site.theme);
-    for (const [key, property] of Object.entries(siteThemeProperties)) {
-      document.documentElement.style.setProperty(property, site.theme[key]);
-    }
-  }
+  if (site.theme) applySiteTheme(site.theme);
   document.querySelectorAll('[data-booking-commission]').forEach(node => {
     node.textContent = site.rates.defaultCommissionPercent + '%';
   });

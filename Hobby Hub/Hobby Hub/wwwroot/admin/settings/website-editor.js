@@ -189,6 +189,14 @@
     button.disabled = false;
   }
 
+  // Hobi changed the colours while this page is open.
+  document.addEventListener('hh:colours', (event) => {
+    Object.assign(theme, event.detail);
+    settings.site.theme = { ...event.detail };
+    findAll('[data-colour]').forEach((input) => { input.value = theme[input.dataset.colour]; });
+    if (find('#saveColours')) paint();
+  });
+
   /* ---------- Clicks and typing ---------- */
   box.addEventListener('input', (event) => {
     const input = event.target;

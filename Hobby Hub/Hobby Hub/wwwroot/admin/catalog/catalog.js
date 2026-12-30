@@ -64,7 +64,7 @@
     const word = isHobby ? 'hobby' : 'category';
     const form = sheet({
       title: item.id ? `Edit ${escapeHtml(item.name)}` : `Add a ${word}`,
-      body: isHobby ? hobbyBody(item) : categoryBody(item),
+      body: (isHobby ? hobbyBody(item) : categoryBody(item)) + (item.canDelete ? `<div class="field"><button type="button" class="hhBtn isDanger" data-delete>Delete ${word}</button><small>Nobody uses it yet, so it can be deleted for good.</small></div>` : ''),
       action: item.id ? 'Save changes' : 'Add',
       second: item.id ? `<button type="button" class="hhBtn ${item.isActive ? 'isDanger' : 'isSoft'}" data-status>${item.isActive ? 'Hide' : 'Show'} ${word}</button>` : '',
       async save(form) {
@@ -78,6 +78,7 @@
         await saved('Saved.');
       }
     });
+    find('[data-delete]', form)?.addEventListener('click', (event) => remove(item, event.currentTarget, form));
     find('[data-status]', form)?.addEventListener('click', async (event) => {
       event.target.disabled = true;
       try {
@@ -89,6 +90,24 @@
         event.target.disabled = false;
       }
     });
+  }
+
+  // The first press asks, the second one deletes.
+  async function remove(item, button, form) {
+    if (!button.dataset.sure) {
+      button.dataset.sure = 'yes';
+      button.textContent = 'Press again to delete it for good';
+      return;
+    }
+    button.disabled = true;
+    try {
+      await send(`${url}${kind}/${item.id}/delete`, new FormData());
+      Workspace.closeSheet();
+      await saved('Deleted.');
+    } catch (error) {
+      Workspace.put(find('.sheetError', form), error.message);
+      button.disabled = false;
+    }
   }
 
   async function move(id, by) {

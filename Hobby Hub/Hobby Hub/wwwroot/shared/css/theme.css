@@ -12,7 +12,7 @@ html[data-theme] {
 /* !important: colours saved by the administrator are for light mode and are written on <html> itself. */
 html[data-theme='dark'] {
   --hhPrimary: #36d6c4 !important;
-  --hhPrimaryDark: #6fe6d8;
+  --hhPrimaryDark: #6fe6d8 !important;
   --hhSecondary: #e9c47b !important;
   --hhBg: #101426 !important;
   --hhAppBg: #101426;

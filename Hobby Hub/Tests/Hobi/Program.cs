@@ -193,6 +193,7 @@ foreach (var (text, number) in new (string, decimal?)[] { ("change the commissio
 foreach (var (text, thing, name) in new (string, string, string?)[]
 {
     ("add a new hobby called Origami to the Creative category", "hobby|هواية", "Origami"), ("add the hobby Origami in Creative", "hobby|هواية", "Origami"), ("ضيف هواية جديدة اسمها أوريغامي على فئة الفنون", "hobby|هواية", "أوريغامي"),
+    ("add Violin as a hobby , in the Music and dance category", "hobby|هواية", "Violin"), ("add violin to the hobbies", "hobby|هواية", "violin"), ("please add Contemporary Dancing as a new hobby", "hobby|هواية", "Contemporary Dancing"), ("ضيف كمان كهواية على الموسيقى والرقص", "hobby|هواية", "كمان"), ("بدي أضيف العود على الهوايات", "hobby|هواية", "العود"),
     ("ضيف هواية Origami", "hobby|هواية", "Origami"), ("add a new hobby", "hobby|هواية", null), ("add a category called Science", "category|فئة", "Science"), ("ضيف فئة اسمها علوم", "category|فئة", "علوم")
 })
     Same(HobiOrderWords.NameOfNew(text, thing), name, text);
@@ -215,10 +216,12 @@ List<string> wrong = [];
 foreach (var (text, order) in new (string, string?)[]
 {
     ("change the commission to 12%", "change_prices"), ("غيّر العمولة إلى 12%", "change_prices"), ("بدي اغير نسبة العمولة ل 12", "change_prices"), ("set the home page price to 3 JOD", "change_prices"),
+    ("بدل الأخضر بدي أزرق", "change_colour"), ("بدي أزرق بدل الأخضر", "change_colour"), ("خلي الموقع أزرق", "change_colour"), ("make the website blue", "change_colour"), ("I want blue instead of green", "change_colour"), ("change the green to blue", "change_colour"), ("make the buttons purple", "change_colour"), ("is the website blue?", null),
     ("change the main colour to dark blue", "change_colour"), ("غير لون الموقع لأزرق", "change_colour"), ("Change the main colour back to #A3472B", "change_colour"), ("bring back the original colours", "restore_colour"), ("رجّع الألوان الأصلية", "restore_colour"), ("رجع اللون الاصلي", "restore_colour"), ("change the background to light blue", "change_colour"),
     ("change the text “Find Your Next” to “Find Your New”", "change_text"), ("غيّر النص «Find Your Next» إلى «Find Your New»", "change_text"), ("bring back the original text: Find Your New", "restore_text"), ("رجّع النص الأصلي: Find Your New", "restore_text"),
     ("add a new member: Rana Odeh, rana@example.test", "add_member"), ("ضيف يوزر جديد اسمه رنا", "add_member"), ("بدي أضيف عضو", "add_member"),
     ("add a new hobby called Origami to Creative", "add_hobby"), ("ضيف هواية اسمها أوريغامي", "add_hobby"), ("archive the hobby Chess", "archive_hobby"), ("اخفي هواية الشطرنج", "archive_hobby"), ("رجّع هواية الشطرنج", "restore_hobby"), ("rename the hobby Chess to Fast chess", "edit_hobby"),
+    ("add Contemporary Dancing as a hobby", "add_hobby"), ("ضيف كمان كهواية", "add_hobby"), ("delete the hobby Violin", "delete_hobby"), ("remove the hobby Violin", "delete_hobby"), ("احذف هواية كمان", "delete_hobby"), ("delete the category Science", "delete_category"), ("احذف فئة العلوم", "delete_category"),
     ("add a category called Science", "add_category"), ("أرشف فئة العلوم", "archive_category"), ("restore the category Science", "restore_category"), ("غيّر اسم فئة العلوم إلى التجارب", "edit_category"),
     ("hide the community Chess", "close_community"), ("اخفي مجتمع الشطرنج", "close_community"), ("أظهر مجتمع الشطرنج", "open_community"), ("rename the community Chess to Chess Club", "edit_community"),
     ("prepare the offer for Wheel Basics", "prepare_offer"), ("جهّز عرض كلاس الفخار", "prepare_offer"), ("send the offer for Wheel Basics", "send_offer"), ("ابعث عرض كلاس الفخار", "send_offer"), ("publish Wheel Basics", "publish_request"), ("انشر كلاس الفخار", "publish_request"),
@@ -272,6 +275,8 @@ foreach (var name in new[] { "blue", "navy", "purple", "light green", "yellow", 
             Require(SiteColours.Problem(place switch { "primary" => theme with { Primary = fitted }, "text" => theme with { Text = fitted }, _ => theme with { Background = fitted } }) is null, $"{name} is readable as {place}: {fitted}");
     }
 }
+foreach (var (text, name) in new[] { ("purple instead of green", "purple"), ("instead of blue I want green", "green"), ("بدل الأخضر بدي أزرق", "أزرق"), ("بدل الأزرق بدي أخضر", "أخضر"), ("بدي بنفسجي بدل اللون الأخضر", "بنفسجي"), ("بدل لأزرق", "أزرق") })
+    Require(SiteColours.Find(text).Hex == SiteColours.Find(name).Hex, $"The new colour, not the old one: {text}");
 Require(SiteColours.Find("make it #1f5fa8") == ("#1F5FA8", true) && SiteColours.Find("make it nice").Hex is null, "A colour code is taken as it is");
 var data = File.ReadAllText(Path.Combine(website, "wwwroot", "shared", "js", "data.js")).Replace("\\n", " ");
 Require(SiteSettingsService.OriginalTexts.Count > 150, "Every text of the pages has its original words");

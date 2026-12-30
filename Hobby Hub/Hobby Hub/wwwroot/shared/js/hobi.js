@@ -159,6 +159,10 @@
     let first = null;
     try {
       const answer = await request(text);
+      if (answer.theme && typeof applySiteTheme === 'function') {
+        applySiteTheme(answer.theme);
+        document.dispatchEvent(new CustomEvent('hh:colours', { detail: answer.theme }));
+      }
       first = say(answer.reply);
       showCards(answer.cards, /[ء-ي]/.test(answer.reply), answer.changed);
       showQuestions(answer.questions);
